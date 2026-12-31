@@ -200,7 +200,21 @@ def test_custom_risk_limits_and_percentage_reserve_are_enforced(tmp_path, monkey
     assert reserve_limit.status_code == 409
     assert "40% of wallet value" in reserve_limit.json()["detail"]
 
+    raised_reserve = client.put(
+        "/api/paper/risk-settings",
+        json={
+            "preset": "custom",
+            "reserve_mode": "percent",
+            "reserve_value": 80,
+            "max_position_divine": 60,
+            "max_invested_divine": 90,
+            "max_loss_per_position_divine": 5,
+            "max_open_positions": 3,
+        },
+    )
+    assert raised_reserve.status_code == 200
     portfolio = client.get("/api/paper").json()
     assert portfolio["risk_settings"]["preset"] == "custom"
     assert portfolio["risk_settings"]["max_position_divine"] == 60
     assert portfolio["wallet"]["divine_balance"] == 45
+    assert any("below the configured protected reserve" in warning for warning in portfolio["risk_warnings"])
