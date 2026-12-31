@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
 from collections.abc import Callable
@@ -141,9 +140,9 @@ class MarketBackgroundWorker:
                 break
             try:
                 self.run_once()
-            except (RuntimeError, ValueError, OSError, sqlite3.Error) as exc:
-                # run_once has already scheduled the Retry-After/backoff deadline.
-                logger.warning("Background market refresh failed: %s", exc)
+            except Exception as exc:  # noqa: BLE001
+                # Keep the long-running worker alive after unexpected adapter/storage errors.
+                logger.exception("Background market refresh failed: %s", exc)
                 continue
         with self._lock:
             self._state = "stopped"
