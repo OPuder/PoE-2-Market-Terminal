@@ -1,4 +1,4 @@
-"""Evidence-based currency momentum signals from stored market snapshots."""
+"""Evidence-based exchange-market momentum signals from stored snapshots."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ def scan_currency_pulse(
     limit: int = 30,
     now: datetime | None = None,
 ) -> list[dict[str, object]]:
-    """Rank currency trend candidates without claiming executable arbitrage.
+    """Rank exchange-market trend candidates without claiming executable arbitrage.
 
-    Currency prices remain in the feed's original quote currency. Repeated
+    Prices remain in the feed's original quote currency. Repeated
     unchanged snapshots count as time coverage, but confidence also considers
     how many distinct prices were actually observed.
     """
@@ -42,7 +42,7 @@ def scan_currency_pulse(
 
     current_time = _as_utc(now or datetime.now(UTC))
     cutoff = current_time - timedelta(hours=max_age_hours)
-    grouped: dict[tuple[str, str], list[MarketObservation]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str], list[MarketObservation]] = defaultdict(list)
 
     for observation in observations:
         if observation.category not in {MarketCategory.CURRENCY, MarketCategory.EXCHANGE}:
@@ -59,6 +59,7 @@ def scan_currency_pulse(
         key = (
             observation.item_name.casefold(),
             observation.price_currency.casefold(),
+            (observation.exchange_type or observation.category.value).casefold(),
         )
         grouped[key].append(observation)
 
