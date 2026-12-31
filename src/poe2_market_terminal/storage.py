@@ -1,11 +1,12 @@
-"""Small SQLite persistence layer for market snapshots."""
+"""SQLite persistence for market snapshots and mod-combination observations."""
 
 from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
 
-from .market import MarketObservation\nfrom .mod_valuation import ModComboObservation
+from .market import MarketObservation
+from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
@@ -43,6 +44,28 @@ class MarketStore:
                 """
                 CREATE INDEX IF NOT EXISTS idx_market_item_time
                 ON market_observations (league, item_name, observed_at)
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS mod_combo_observations (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    item_base TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    price_amount REAL NOT NULL,
+                    price_currency TEXT NOT NULL,
+                    divine_value REAL,
+                    price_kind TEXT NOT NULL,
+                    observed_at TEXT NOT NULL,
+                    payload TEXT NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_mod_combo_base_league_time
+                ON mod_combo_observations (item_base, league, observed_at)
                 """
             )
 
