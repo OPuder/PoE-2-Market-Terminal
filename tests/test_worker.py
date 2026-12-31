@@ -85,7 +85,7 @@ def test_worker_honours_rate_limit_cooldown(tmp_path):
 
 def test_worker_applies_exponential_backoff_after_other_errors(tmp_path):
     class BrokenClient:
-        def current_league(self):
+        def collect(self, league):
             raise RuntimeError("temporary network failure")
 
     worker = MarketBackgroundWorker(
