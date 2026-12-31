@@ -192,3 +192,23 @@
 .queue-combo-button{padding:6px 9px;font-size:8px}
 @media(max-width:850px){.research-queue-row{grid-template-columns:1fr}.research-queue-actions{justify-content:flex-start}}
 @media(max-width:520px){.research-queue-actions .button{flex:1}.research-queue-actions select{flex:1;max-width:none}}
+
+
+/* Hideout Warrior: source-backed currency trend candidates */
+
+.currency-pulse-panel{margin:18px 0;padding:18px}
+.currency-pulse-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.currency-pulse-card{display:grid;gap:9px;min-width:0;padding:13px;border:1px solid #343b30;border-radius:6px;background:#141a13}
+.currency-pulse-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.currency-pulse-top strong{color:#e4ddc8;font:600 12px var(--display);overflow-wrap:anywhere}
+.currency-pulse-top span{flex:none;padding:4px 6px;border:1px solid #49513c;border-radius:3px;color:#c5b98f;font-size:7px;letter-spacing:.6px}
+.currency-pulse-price{color:#e2d0a1;font:600 19px var(--display)}
+.currency-pulse-stats{display:flex;justify-content:space-between;gap:8px;color:#8f9986;font-size:8px}
+.currency-pulse-stats b{color:#d5ddca;font-weight:600}
+.currency-pulse-meta{color:#788373;font-size:8px;line-height:1.5}
+.pulse-buy_watch,.pulse-momentum_up{border-color:#526344;background:linear-gradient(145deg,#192318,#141a13)}
+.pulse-sell_watch,.pulse-momentum_down{border-color:#6b5140;background:linear-gradient(145deg,#241a16,#141a13)}
+.pulse-wait_for_stabilization{border-color:#5b5140}
+.pulse-rally_watch{border-color:#4c5365}
+@media(max-width:1100px){.currency-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.currency-pulse-panel{padding:12px}.currency-pulse-grid{grid-template-columns:1fr}.currency-pulse-price{font-size:17px}}
