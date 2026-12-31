@@ -43,7 +43,7 @@ class Settings:
     risk: RiskProfile
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         configured_data_dir = os.getenv("POE2_DATA_DIR")
         if configured_data_dir:
             data_dir = Path(configured_data_dir)
