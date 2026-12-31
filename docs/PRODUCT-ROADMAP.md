@@ -242,6 +242,20 @@ Still required:
 - More robust minimum-sample/freshness ranking labels and source provenance on every combo.
 - Do not automate unsupported Waystone or rare-item trade-site queries.
 
+### Implementation status — Tablet/Waystone research queue (2026-12-31)
+
+Implemented on `main`:
+- Exact family + base + tier + modifier combinations can be queued from Mod Lab.
+- Queue tasks are deduplicated by family/base/tier/league/mod set; higher priority is retained.
+- Tasks support queued, ready-for-review, observed, stale and failed states, plus priority and notes.
+- The UI can copy the exact search details and open the official league search page for manual filtering.
+- No background official trade-site query is sent; the user reviews and records any observed listing.
+
+Remaining:
+- Auto-suggest queue candidates based on stale/unpriced/low-sample data and watchlists.
+- Generate fully prefilled official trade filters only if a documented and permitted query format is available.
+- Connect queue review to verified listing observations and freshness state.
+
 ### 3.5 Price Alerts / Sniping Watch
 
 Let the user define a target price and receive a notification when a matching item is observed at or below it.
@@ -352,7 +366,7 @@ Open decisions:
 1. [x] Parser and family/tier/mod normalization.
 2. [x] Mod Lab family/tier presentation.
 3. [x] Exact-combination grouping and observed-premium ranking against comparable base.
-4. [ ] Internal research queue and user review flow.
+4. [x] Internal exact-combination queue, deduplication, status workflow and manual user review.
 5. [x] Supported feed scope documented; unsupported trade queries remain user-triggered.
 
 ### Milestone 5 — Price alerts
@@ -393,7 +407,7 @@ A feature is complete only when:
 
 ## 8. Immediate next actions
 
-1. Build the Tablet/Waystone research queue for stale, unpriced and high-interest exact combinations.
+1. Add automatic queue suggestions for stale, unpriced and low-sample exact combinations, without automated trade-site requests.
 2. Extend Crafting EV with verified mechanics/empirical probability inputs only where evidence exists, plus sensitivity analysis and richer price provenance.
 3. Persist clipboard parser metadata with verified listings and improve touch ergonomics.
 4. Implement durable price alerts and validate Windows notification/sound behavior.
@@ -476,7 +490,7 @@ Remaining:
 
 ## 11. Revised immediate implementation order
 
-1. Build the Tablet/Waystone research queue for exact family + tier + modifier combinations.
+1. Add evidence-based queue suggestions for stale, unpriced and low-sample Tablet/Waystone combinations.
 2. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
 3. Persist full clipboard parser metadata with verified listings and extend the hover preview.
 4. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
