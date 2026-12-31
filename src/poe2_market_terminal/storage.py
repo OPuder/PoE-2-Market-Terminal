@@ -192,7 +192,6 @@ class MarketStore:
             ).fetchone()
         return int(row["total"])
 
-
     def get_player_profile(self) -> dict[str, object]:
         with self._connect() as connection:
             row = connection.execute(
