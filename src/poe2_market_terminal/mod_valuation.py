@@ -54,7 +54,10 @@ def build_stash_regex(request: RegexRequest) -> dict[str, object]:
     if not terms:
         raise ValueError("Enter an item base or at least one modifier.")
 
-    escaped_terms = [re.escape(term).replace('"', r'\"') for term in terms]
+    escaped_terms = [
+        re.escape(term).replace(r"\ ", " ").replace('"', r'\\"')
+        for term in terms
+    ]
     pattern = " ".join(f'"{term}"' for term in escaped_terms)
     length = len(pattern)
     return {
