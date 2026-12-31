@@ -132,3 +132,75 @@ def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(tmp_path, m
     assert position["market_price_league"] == "Test League"
     assert position["market_price_observed_at"] is not None
     assert portfolio["summary"]["unrealized_pnl_divine"] == 4
+
+
+def test_custom_risk_limits_and_percentage_reserve_are_enforced(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "paper-risk-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 0},
+    )
+    client.post("/api/paper/initialize")
+
+    saved = client.put(
+        "/api/paper/risk-settings",
+        json={
+            "preset": "custom",
+            "reserve_mode": "percent",
+            "reserve_value": 40,
+            "max_position_divine": 60,
+            "max_invested_divine": 90,
+            "max_loss_per_position_divine": 5,
+            "max_open_positions": 3,
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["reserve_mode"] == "percent"
+    assert saved.json()["reserve_value"] == 40
+
+    first_buy = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Test Tablet",
+            "quantity": 1,
+            "unit_price": 55,
+            "price_currency": "Divine",
+        },
+    )
+    assert first_buy.status_code == 201
+    assert first_buy.json()["portfolio"]["wallet"]["divine_balance"] == 45
+
+    position_limit = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Test Tablet",
+            "quantity": 1,
+            "unit_price": 10,
+            "price_currency": "Divine",
+        },
+    )
+    assert position_limit.status_code == 409
+    assert "maximum 60 DIV per item" in position_limit.json()["detail"]
+
+    reserve_limit = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Another Item",
+            "quantity": 1,
+            "unit_price": 10,
+            "price_currency": "Divine",
+        },
+    )
+    assert reserve_limit.status_code == 409
+    assert "40% of wallet value" in reserve_limit.json()["detail"]
+
+    portfolio = client.get("/api/paper").json()
+    assert portfolio["risk_settings"]["preset"] == "custom"
+    assert portfolio["risk_settings"]["max_position_divine"] == 60
+    assert portfolio["wallet"]["divine_balance"] == 45
