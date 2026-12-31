@@ -22,7 +22,7 @@ Physical Damage: 100-200
     assert result["rarity"] == "Rare"
     assert result["item_name"] == "Doom Song"
     assert result["item_base"] == "Expert Dualstring Bow"
-    assert "+2 to Level of all Projectile Skills" in result["mods"]
+    assert "+2 to Level of all Projectile Skills" in result["mods"]\n    assert "Physical Damage: 100-200" not in result["mods"]
     assert result["requires_review"] is True
 
 

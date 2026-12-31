@@ -149,7 +149,7 @@ class PoeNinjaClient:
     def collect(
         self, league: str
     ) -> tuple[list[MarketObservation], list[ModComboObservation], dict[str, int]]:
-        exchange = self._get_json("exchange/current/overview", {"league": league, "type": "Currency"})
+        exchange = self._get_json(\n            "exchange/current/overview", {"league": league, "type": "Currency"}\n        )
         core = exchange.get("core", {}) if isinstance(exchange, dict) else {}
         primary = str(core.get("primary") or "") if isinstance(core, dict) else ""
         if not primary:

@@ -14,13 +14,50 @@ class ItemTextRequest(BaseModel):
 def _looks_like_modifier(line: str) -> bool:
     lowered = line.casefold()
     markers = (
-        "%", " to ", "adds ", "increased ", "reduced ", "gain ", "gains ",
-        "regenerate ", "recover ", "critical ", "attack speed", "cast speed",
-        "movement speed", "resistance", "armour", "evasion", "energy shield",
-        "damage", "projectile skills", "all skills", "maximum life", "maximum mana",
-        "block chance", "attributes", "stun threshold", "rarity of items",
+        "%",
+        " to ",
+        "adds ",
+        "increased ",
+        "reduced ",
+        "gain ",
+        "gains ",
+        "regenerate ",
+        "recover ",
+        "critical ",
+        "attack speed",
+        "cast speed",
+        "movement speed",
+        "resistance",
+        "armour",
+        "evasion",
+        "energy shield",
+        "damage",
+        "projectile skills",
+        "all skills",
+        "maximum life",
+        "maximum mana",
+        "block chance",
+        "attributes",
+        "stun threshold",
+        "rarity of items",
     )
-    if lowered.startswith(("item level", "requires ", "quality:", "sockets:", "rune:")):
+    if lowered.startswith(
+        (
+            "item level",
+            "requires ",
+            "quality:",
+            "sockets:",
+            "rune:",
+            "physical damage:",
+            "elemental damage:",
+            "armour:",
+            "evasion:",
+            "energy shield:",
+            "attack time:",
+            "critical hit chance:",
+            "weapon range:",
+        )
+    ):
         return False
     return any(marker in lowered for marker in markers) or bool(re.match(r"^[+−-]?\d", line))
 
@@ -38,7 +75,7 @@ def parse_item_text(request: ItemTextRequest) -> dict[str, object]:
     rarity = lines[rarity_index].split(":", 1)[1].strip()
     item_name = lines[rarity_index + 1]
     item_base = lines[rarity_index + 2]
-    mods = list(dict.fromkeys(line for line in lines[rarity_index + 3:] if _looks_like_modifier(line)))
+    mods = list(\n        dict.fromkeys(line for line in lines[rarity_index + 3 :] if _looks_like_modifier(line))\n    )
     return {
         "rarity": rarity,
         "item_name": item_name,
