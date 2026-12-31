@@ -85,7 +85,8 @@ def calculate_crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
         if hit_mean > miss_mean:
             break_even_hit_probability = (unit_cost - miss_mean) / (hit_mean - miss_mean) * 100.0
 
-    ordered = sorted(request.outcomes, key=lambda outcome: outcome.expected_sale_divine)
+    active_outcomes = [outcome for outcome in request.outcomes if outcome.probability_pct > 0]
+    ordered = sorted(active_outcomes, key=lambda outcome: outcome.expected_sale_divine)
     roi = expected_profit / unit_cost * 100.0 if unit_cost > 0 else None
     return {
         "item_family": request.item_family,
