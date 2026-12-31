@@ -24,6 +24,18 @@ class MarketStore:
         with self._connect() as connection:
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS player_profile (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    divine_orbs REAL NOT NULL DEFAULT 0,
+                    exalted_orbs REAL NOT NULL DEFAULT 0,
+                    chaos_orbs REAL NOT NULL DEFAULT 0,
+                    configured INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS market_observations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     source TEXT NOT NULL,
@@ -148,6 +160,46 @@ class MarketStore:
                 "SELECT COUNT(*) AS total FROM mod_combo_observations"
             ).fetchone()
         return int(row["total"])
+
+
+    def get_player_profile(self) -> dict[str, object]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT divine_orbs, exalted_orbs, chaos_orbs, configured, updated_at "
+                "FROM player_profile WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return {
+                "divine_orbs": 0.0, "exalted_orbs": 0.0, "chaos_orbs": 0.0,
+                "configured": False, "updated_at": None,
+            }
+        return {
+            "divine_orbs": float(row["divine_orbs"]),
+            "exalted_orbs": float(row["exalted_orbs"]),
+            "chaos_orbs": float(row["chaos_orbs"]),
+            "configured": bool(row["configured"]),
+            "updated_at": row["updated_at"],
+        }
+
+    def save_player_profile(
+        self, divine_orbs: float, exalted_orbs: float, chaos_orbs: float
+    ) -> dict[str, object]:
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO player_profile (
+                    id, divine_orbs, exalted_orbs, chaos_orbs, configured, updated_at
+                ) VALUES (1, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO UPDATE SET
+                    divine_orbs = excluded.divine_orbs,
+                    exalted_orbs = excluded.exalted_orbs,
+                    chaos_orbs = excluded.chaos_orbs,
+                    configured = 1,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (divine_orbs, exalted_orbs, chaos_orbs),
+            )
+        return self.get_player_profile()
 
     def count(self) -> int:
         with self._connect() as connection:
