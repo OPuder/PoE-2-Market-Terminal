@@ -1,6 +1,6 @@
 const modEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const modLines = (value) => value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-const divine = (value) => value == null ? "—" : `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} DIV`;
+const divine = (value) => value == null ? "—" : `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} DIV`;\nconst nativePrice = (value, currency) => `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} ${modEscape(currency)}`;
 
 async function loadModValuations() {
   const target = document.querySelector("#mod-valuation-rows");
@@ -13,9 +13,14 @@ async function loadModValuations() {
     document.querySelector("#mod-observation-count").textContent = `${samples} observations · ${rows.length} exact combinations`;
     target.innerHTML = rows.length ? rows.map((row) => {
       const mods = row.mods.length ? row.mods.map((mod) => `<span>${modEscape(mod)}</span>`).join("") : '<span>Base only</span>';
-      const range = row.min_divine == null ? '<span class="value-muted">No Divine conversion</span>' : `${divine(row.min_divine)} – ${divine(row.max_divine)}`;
+      const range = row.min_divine == null
+        ? `${nativePrice(row.min_price, row.price_currency)} – ${nativePrice(row.max_price, row.price_currency)}`
+        : `${divine(row.min_divine)} – ${divine(row.max_divine)}`;
+      const medianValue = row.median_divine == null
+        ? nativePrice(row.median_price, row.price_currency)
+        : divine(row.median_divine);
       const premium = row.premium_vs_base_divine == null ? '<span class="value-muted">—</span>' : `<span class="premium-positive">+${divine(row.premium_vs_base_divine)}</span>`;
-      return `<tr><td>${modEscape(row.item_base)}</td><td><div class="mod-combo">${mods}</div></td><td class="value-cell">${divine(row.median_divine)}</td><td>${range}</td><td>${row.sample_count} <span class="value-muted">(${row.priced_sample_count} priced)</span></td><td>${premium}</td><td>${modEscape(row.league)}<br><span class="value-muted">${modEscape(row.latest_source)} · ${new Date(row.latest_observed_at).toLocaleDateString()}</span></td></tr>`;
+      return `<tr><td>${modEscape(row.item_base)}</td><td><div class="mod-combo">${mods}</div></td><td class="value-cell">${medianValue}</td><td>${range}</td><td>${row.sample_count} <span class="value-muted">(${row.priced_sample_count} DIV-normalized)</span></td><td>${premium}</td><td>${modEscape(row.league)}<br><span class="value-muted">${modEscape(row.latest_source)} · ${new Date(row.latest_observed_at).toLocaleDateString()}</span></td></tr>`;
     }).join("") : '<tr><td colspan="7" class="table-empty">No mod-combination observations yet. Add a real item price above to start building your database.</td></tr>';
   } catch (error) {
     target.innerHTML = '<tr><td colspan="7" class="table-empty">Could not load mod valuations. Check the local API.</td></tr>';
