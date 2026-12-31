@@ -356,11 +356,11 @@ Open decisions:
 5. [x] Trade-search action respects the active league from Settings.
 
 ### Milestone 3 — Portfolio risk settings
-1. Persist risk profiles and custom values.
-2. Conservative/Balanced/Aggressive presets.
-3. Enforce limits server-side.
-4. Exposure preview and existing-position warnings.
-5. Test reserve/FX edge cases; ledger must remain unchanged.
+1. [x] Persist risk profiles and custom values.
+2. [x] Balanced/Aggressive presets and Custom; no Conservative preset in the first release.
+3. [x] Enforce position, invested-capital, open-position and reserve limits server-side.
+4. [x] Surface existing over-limit positions and reserve shortfalls; never auto-sell.
+5. [x] Test custom settings and percentage-reserve behavior; additional FX edge cases remain on the test backlog.
 
 ### Milestone 4 — Tablet/Waystone intelligence
 1. [x] Parser and family/tier/mod normalization.
