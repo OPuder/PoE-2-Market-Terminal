@@ -64,6 +64,13 @@ The app can sync the documented public poe.ninja PoE 2 economy endpoints for uni
 The documented public poe.ninja economy API does **not** expose rare-item affix market listings. Rare-item support therefore includes a Ctrl+C item-text importer that pre-fills the base and candidate modifiers for review; the user records a visible asking price. The app does not scrape undocumented trade endpoints, claim those prices are completed sales, or infer standalone affix prices from whole-item listings.
 
 
+## Ingame-style price check
+
+The Windows application starts an optional global hotkey companion. Hover an item in PoE 2 and press **Ctrl+C**, then **Ctrl+Shift+D** to open the local Ingame Price Check workspace with the copied item text. The parser extracts the item name, base and candidate modifiers for review and opens the official PoE 2 trade search page for the selected league. After checking the visible offers, enter a verified asking price to save a timestamped `listing` observation to SQLite.
+
+This first integration is a clipboard-driven price-check workflow, not an embedded trade-site scraper: it does not yet fetch or rank live trade listings automatically. Trade-site offers remain subject to user review, and saved asking prices are not represented as completed sales. The companion uses a Windows global hotkey and is only started by the packaged Windows entry point. The Exiled Exchange 2 project is MIT-licensed; this implementation is an independent integration and does not copy its Electron overlay or parser source.
+
+
 ### Category artwork
 
 The Market categories use Path of Exile 2 item artwork served by PoE2DB: Divine Orb, Temporalis, Silk Robe base art (gold-framed to represent rare gear), and Essence of the Abyss. Existing local SVGs remain as fallbacks if the remote artwork is unavailable. Artwork source pages: https://poe2db.tw/us/Divine_Orb, https://poe2db.tw/us/Temporalis, https://poe2db.tw/Silk_Robe, and https://poe2db.wiki/db/currency/essence-of-the-abyss. Please review the respective source terms before redistributing artwork outside personal/non-commercial use.
