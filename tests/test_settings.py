@@ -1,5 +1,5 @@
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from poe2_market_terminal.ingame_companion import normalize_hotkey, parse_hotkey
 from poe2_market_terminal.main import app
