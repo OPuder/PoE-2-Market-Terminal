@@ -21,6 +21,8 @@ class PriceListingRequest(BaseModel):
     price_amount: float = Field(gt=0, le=1_000_000_000)
     price_currency: str = Field(min_length=1, max_length=40)
     source_id: str | None = Field(default=None, max_length=200)
+    mods: list[str] = Field(default_factory=list, max_length=12)
+    tier: int | None = Field(default=None, ge=1, le=20)
 
 
 def prepare_price_check(request: PriceCheckRequest) -> dict[str, object]:
@@ -43,9 +45,11 @@ def prepare_price_check(request: PriceCheckRequest) -> dict[str, object]:
 def listing_observation(request: PriceListingRequest) -> MarketObservation:
     """Create a timestamped listing observation from a user-verified trade result."""
     lowered = request.item_name.casefold()
+    base = request.item_base.casefold()
     category = (
-        MarketCategory.UNIQUE
-        if request.item_base.casefold() in lowered
+        MarketCategory.WAYSTONE if "waystone" in base
+        else MarketCategory.TABLET if "tablet" in base
+        else MarketCategory.UNIQUE if request.item_base.casefold() in lowered
         else MarketCategory.RARE
     )
     return MarketObservation(
