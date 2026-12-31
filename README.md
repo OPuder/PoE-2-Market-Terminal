@@ -98,7 +98,9 @@ The worker only requests the documented public poe.ninja economy endpoints: all 
 The Overview includes two research panels:
 
 - **Currency Pulse** compares fresh currency and exchangeable-item listing snapshots with a rolling historical median and recent momentum. It surfaces cautious BUY WATCH / SELL WATCH / WAIT signals with source, age, sample count and confidence.
-- **Exchange Matrix** calculates indicative cross-rates when two currencies or exchangeable items have fresh listing observations from the same source, league and quote currency. The rate is expressed as units of the target currency per one unit of the source currency.
+- **Exchange Matrix** calculates indicative cross-rates across the documented exchange categories, including direct rates to/from the primary reference currency. It retains reported traded volume and most-traded-pair metadata, and expresses rates as units of target per one source item.
+
+The background worker now ingests all 15 exchange overview categories documented by poe.ninja for PoE 2, including Currency, Fragments and Breach/Catalysts. It uses the existing conservative hourly worker, sequential requests, conditional HTTP caching and Retry-After handling. The official schema exposes primary-reference values, reported traded volume, most-traded-pair rates and recent sparkline data; the terminal persists these fields for analysis.
 
 These are market-research signals, not executable trades. Aggregate listing snapshots do not provide a complete bid/ask order book, guaranteed fills, fees, liquidity depth or sale proceeds. The exchange matrix does not claim triangular arbitrage. It adds no additional background requests and reads the existing local SQLite history.
 
