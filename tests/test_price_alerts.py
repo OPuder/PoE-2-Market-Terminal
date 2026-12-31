@@ -4,7 +4,14 @@ from poe2_market_terminal.market import MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
 
-def make_observation(*, name="Temporalis", price=8, league="Standard", kind=PriceKind.LISTING, age_hours=0):
+def make_observation(
+    *,
+    name: str = "Temporalis",
+    price: float = 8,
+    league: str = "Standard",
+    kind: PriceKind = PriceKind.LISTING,
+    age_hours: int = 0,
+) -> MarketObservation:
     return MarketObservation(
         source="test-feed",
         league=league,
@@ -96,6 +103,7 @@ def test_alert_events_can_be_marked_read_and_alert_deleted(tmp_path):
     assert store.list_price_alert_events()[0]["read"] is True
     assert store.delete_price_alert(alert["id"]) is True
     assert store.list_price_alerts() == []
+    assert store.list_price_alert_events() == []
 
 
 def test_alert_created_after_existing_observation_does_not_replay_old_data(tmp_path):
