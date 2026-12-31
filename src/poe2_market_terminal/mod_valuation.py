@@ -32,7 +32,7 @@ class ModComboObservation(BaseModel):
     @classmethod
     def clean_mods(cls, values: list[str]) -> list[str]:
         cleaned = [value.strip() for value in values if value.strip()]
-        if len(cleaned) != len(set(value.casefold() for value in cleaned)):
+        if len(cleaned) != len({value.casefold() for value in cleaned}):
             raise ValueError("Duplicate modifiers are not allowed.")
         return cleaned
 
