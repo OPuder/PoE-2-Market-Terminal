@@ -101,3 +101,9 @@ def test_exchange_matrix_excludes_stale_observations_and_validates_inputs():
     assert build_exchange_matrix(rows, league="Standard", now=now)["pairs"] == []
     with pytest.raises(ValueError):
         build_exchange_matrix([], league="Standard", max_age_hours=0)
+
+
+
+def test_exchange_matrix_rejects_invalid_result_limit():
+    with pytest.raises(ValueError):
+        build_exchange_matrix([], league="Standard", limit=0)
