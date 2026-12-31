@@ -454,16 +454,13 @@ class MarketStore:
     def paper_realized_pnl(self) -> float:
         with self._connect() as connection:
             row = connection.execute(
-                "SELECT COALESCE(SUM(realized_pnl_divine), 0) AS total "
-                "FROM paper_transactions"
+                "SELECT COALESCE(SUM(realized_pnl_divine), 0) AS total FROM paper_transactions"
             ).fetchone()
         return float(row["total"])
 
     def paper_positions(self) -> list[dict[str, object]]:
         with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT * FROM paper_transactions ORDER BY id"
-            ).fetchall()
+            rows = connection.execute("SELECT * FROM paper_transactions ORDER BY id").fetchall()
         positions: dict[str, dict[str, object]] = {}
         for trade in rows:
             name = str(trade["item_name"])
