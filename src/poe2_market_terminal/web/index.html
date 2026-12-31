@@ -21,6 +21,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview <span class="nav-pip"></span></button>
         <button class="nav-item" data-view="market"><span class="nav-icon">⌕</span> Market explorer</button>
+        <button class="nav-item" data-view="mods"><span class="nav-icon">⌗</span> Mod intelligence</button>
         <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span> Watchlist</button>
         <button class="nav-item" data-view="portfolio"><span class="nav-icon">▤</span> Paper portfolio</button>
         <button class="nav-item" data-view="alerts"><span class="nav-icon">⌁</span> Alerts</button>
@@ -99,6 +100,37 @@
         <div class="panel market-table-panel"><div class="panel-head"><div><h3>Market observations</h3><p id="market-result-count">Loading collected records…</p></div><span class="muted-caption">VALUES IN DIVINE WHERE AVAILABLE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>CATEGORY</th><th>PRICE</th><th>PRICE TYPE</th><th>LEAGUE</th><th>SOURCE</th><th>OBSERVED</th></tr></thead><tbody id="market-rows"><tr><td colspan="7" class="table-empty">No market observations collected yet.</td></tr></tbody></table></div></div>
       </section>
 
+      <section class="view" id="view-mods">
+        <div class="page-heading"><div><div class="eyebrow">AFFIXES, BASES & COMBINATIONS</div><h1>Mod <em>intelligence.</em></h1><p>Compare observed prices for complete modifier combinations on the same item base — then generate a ready-to-paste PoE 2 stash search.</p></div><span class="page-icon">⌗</span></div>
+        <div class="mod-lab-grid">
+          <section class="panel mod-entry-panel">
+            <div class="panel-head"><div><h3>Record an item observation</h3><p>Save a real listing, completed trade or estimate with its full affix set.</p></div><span class="source-status">SOURCE ATTRIBUTED</span></div>
+            <form id="mod-observation-form" class="mod-form">
+              <div class="form-row"><label>Item base<input name="item_base" required maxlength="160" placeholder="e.g. Expert Dualstring Bow"></label><label>League<input name="league" required value="Standard" maxlength="120"></label></div>
+              <label>Item name <span class="optional-label">optional</span><input name="item_name" maxlength="200" placeholder="Full item name"></label>
+              <label>Modifiers <span class="optional-label">one per line · exact English client text recommended</span><textarea name="mods" rows="4" placeholder="+# to Level of all Projectile Skills&#10;+#% increased Attack Speed&#10;Adds # to # Physical Damage"></textarea></label>
+              <div class="form-row three"><label>Price<input name="price_amount" type="number" min="0.0001" step="any" required placeholder="12.5"></label><label>Currency<input name="price_currency" required value="Divine" placeholder="Divine"></label><label>Divine value<input name="divine_value" type="number" min="0.0001" step="any" placeholder="Optional"></label></div>
+              <div class="form-row"><label>Source<input name="source" required value="Manual observation" maxlength="120"></label><label>Price type<select name="price_kind"><option value="listing">Listing</option><option value="completed_trade">Completed trade</option><option value="estimate">Estimate</option></select></label></div>
+              <button class="button button-primary" type="submit">Save market observation <span>↗</span></button>
+              <p class="form-feedback" id="mod-form-feedback" role="status"></p>
+            </form>
+          </section>
+          <section class="panel regex-panel">
+            <div class="panel-head"><div><h3>PoE 2 stash regex builder</h3><p>Match the base and every selected modifier (AND logic).</p></div><span class="regex-limit">250 CHAR LIMIT</span></div>
+            <form id="mod-regex-form" class="mod-form">
+              <label>Item base <span class="optional-label">optional</span><input name="item_base" maxlength="160" placeholder="e.g. Dualstring Bow"></label>
+              <label>Required modifiers <span class="optional-label">one per line</span><textarea name="mods" rows="5" required placeholder="increased Attack Speed&#10;Physical Damage&#10;Projectile Skills"></textarea></label>
+              <button class="button button-secondary" type="submit">Generate regex</button>
+            </form>
+            <div class="regex-result" id="regex-result"><div class="regex-placeholder">Your copy-ready search string will appear here.</div></div>
+            <p class="regex-help">Paste the result into the PoE 2 stash or vendor search field. Each quoted group must match. Use the English client text for best results.</p>
+          </section>
+        </div>
+        <div class="section-heading mod-results-heading"><div><div class="eyebrow">OBSERVED MARKET VALUES</div><h2>Valuable combinations</h2></div><span class="muted-caption" id="mod-observation-count">0 observations</span></div>
+        <div class="panel market-table-panel mod-table-panel"><div class="table-wrap"><table><thead><tr><th>ITEM BASE</th><th>MOD COMBINATION</th><th>MEDIAN VALUE</th><th>OBSERVED RANGE</th><th>SAMPLES</th><th>VS BASE ONLY</th><th>LEAGUE / SOURCE</th></tr></thead><tbody id="mod-valuation-rows"><tr><td colspan="7" class="table-empty">No mod-combination observations yet. Add a real item price above to start building your database.</td></tr></tbody></table></div></div>
+        <div class="notice-panel"><b>How to read these values</b><p>Prices belong to the complete item, not to an isolated affix. The “vs base only” difference is shown only when comparable base-only observations exist in the same league. It is an observed price difference, not a guaranteed value contribution from the mods.</p></div>
+      </section>
+
       <section class="view" id="view-watchlist"><div class="page-heading"><div><div class="eyebrow">KEEP AN EYE ON IT</div><h1>Your <em>watchlist.</em></h1><p>Keep the items and currencies you care about close at hand.</p></div><span class="page-icon">☆</span></div><div class="feature-empty panel"><span>☆</span><h2>Your watchlist starts here</h2><p>Save market items as soon as live market sources and item search are connected.</p></div></section>
       <section class="view" id="view-portfolio"><div class="page-heading"><div><div class="eyebrow">PAPER TRADING</div><h1>Portfolio <em>overview.</em></h1><p>Practice your strategy with virtual Divine Orbs. Your real game inventory is never touched.</p></div><span class="page-icon">▤</span></div><div class="portfolio-cards"><article class="stat-card"><span class="card-kicker">STARTING BALANCE</span><strong>100.00 <small class="unit">DIV</small></strong><small>Virtual capital</small></article><article class="stat-card"><span class="card-kicker">AVAILABLE TO INVEST</span><strong>75.00 <small class="unit">DIV</small></strong><small>Maximum allocation</small></article><article class="stat-card"><span class="card-kicker">PROTECTED RESERVE</span><strong>25.00 <small class="unit">DIV</small></strong><small>Kept out of positions</small></article></div><div class="feature-empty panel"><span>◇</span><h2>No open paper positions</h2><p>When portfolio tracking is enabled, your entries, exits, P&amp;L and risk exposure will be shown here.</p></div></section>
       <section class="view" id="view-alerts"><div class="page-heading"><div><div class="eyebrow">NEVER MISS A MOVE</div><h1>Market <em>alerts.</em></h1><p>Plan price thresholds and get notified when the market reaches your target.</p></div><span class="page-icon">⌁</span></div><div class="feature-empty panel"><span>⌁</span><h2>Alerts are ready to be configured</h2><p>Alert rules will become active once reliable market feeds are connected. No fake signals, no made-up prices.</p></div></section>
@@ -109,5 +141,6 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/assets/app.js" defer></script>
+  <script src="/assets/mod-lab.js" defer></script>
 </body>
 </html>
