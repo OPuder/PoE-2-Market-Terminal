@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from datetime import UTC, datetime, timedelta
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from .config import Settings
 from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
@@ -140,9 +140,9 @@ class MarketBackgroundWorker:
                 break
             try:
                 self.run_once()
-            except Exception as exc:  # noqa: BLE001
+            except Exception:
                 # Keep the long-running worker alive after unexpected adapter/storage errors.
-                logger.exception("Background market refresh failed: %s", exc)
+                logger.exception("Background market refresh failed")
                 continue
         with self._lock:
             self._state = "stopped"
