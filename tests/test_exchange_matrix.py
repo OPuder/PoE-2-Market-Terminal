@@ -73,8 +73,19 @@ def test_exchange_matrix_does_not_mix_sources_quote_currencies_or_leagues():
     result = build_exchange_matrix(rows, league="Standard", now=now)
 
     names = {pair["from_currency"] for pair in result["pairs"]}
-    assert names == {"Exalted Orb", "Chaos Orb"}
-    assert result["pair_count"] == 2
+    assert names == {
+        "Exalted Orb",
+        "Chaos Orb",
+        "Divine Orb",
+        "Mirror Shard",
+        "Fracturing Orb",
+    }
+    assert result["pair_count"] == 10
+    assert not any(
+        pair["from_currency"] == "Exalted Orb"
+        and pair["to_currency"] in {"Mirror Shard", "Fracturing Orb"}
+        for pair in result["pairs"]
+    )
 
 
 def test_exchange_matrix_uses_latest_observation_and_reports_history_count():
@@ -128,3 +139,10 @@ def test_exchange_matrix_compares_currency_and_catalyst_types():
     )
     assert pair["rate"] == pytest.approx(9)
     assert pair["to_exchange_type"] == "Breach"
+    primary_rate = next(
+        pair
+        for pair in result["pairs"]
+        if pair["from_currency"] == "Catalyst of Quality"
+        and pair["to_currency"] == "Divine Orb"
+    )
+    assert primary_rate["rate"] == pytest.approx(0.02)
