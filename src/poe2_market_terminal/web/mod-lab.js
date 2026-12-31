@@ -1,6 +1,7 @@
 const modEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const modLines = (value) => value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-const divine = (value) => value == null ? "—" : `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} DIV`;\nconst nativePrice = (value, currency) => `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} ${modEscape(currency)}`;
+const divine = (value) => value == null ? "—" : `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} DIV`;
+const nativePrice = (value, currency) => `${Number(value).toLocaleString(undefined,{maximumFractionDigits:2})} ${modEscape(currency)}`;
 
 async function loadModValuations() {
   const target = document.querySelector("#mod-valuation-rows");
