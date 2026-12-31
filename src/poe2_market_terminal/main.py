@@ -20,6 +20,7 @@ from .mod_valuation import (
     summarize_mod_observations,
 )
 from .poe_ninja import PoeNinjaClient
+from .scanner import scan_price_deviations
 from .storage import MarketStore
 
 settings = Settings.from_env()
@@ -173,6 +174,27 @@ def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
 @app.get("/api/market/observations")
 def market_observations(limit: int = 100) -> list[dict[str, object]]:
     return [item.model_dump(mode="json") for item in store.recent_observations(limit)]
+
+
+@app.get("/api/scanner/opportunities")
+def scanner_opportunities(
+    min_deviation_pct: float = 15.0, limit: int = 100
+) -> dict[str, object]:
+    try:
+        opportunities = scan_price_deviations(
+            store.recent_observations(limit=10000),
+            min_deviation_pct=min_deviation_pct,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "opportunities": opportunities,
+        "count": len(opportunities),
+        "method": "Latest quote versus the median of prior observations for the same item, league and price type.",
+        "minimum_history": 3,
+        "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
+    }
 
 
 @app.get("/api/mods/valuations")
