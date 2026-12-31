@@ -282,6 +282,37 @@ class MarketStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_currency_rates(self) -> dict[str, float]:
+        """Return the latest observed Divine value for supported currencies."""
+        aliases = {
+            "divine orb": "divine",
+            "divine orbs": "divine",
+            "exalted orb": "exalted",
+            "exalted orbs": "exalted",
+            "chaos orb": "chaos",
+            "chaos orbs": "chaos",
+        }
+        rates = {"divine": 1.0}
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT payload FROM market_observations
+                WHERE category = 'currency'
+                ORDER BY observed_at DESC, id DESC
+                """
+            ).fetchall()
+        for row in rows:
+            observation = MarketObservation.model_validate_json(row["payload"])
+            name = observation.item_name.strip().casefold()
+            key = aliases.get(name)
+            if (
+                key
+                and key not in rates
+                and observation.price_currency.casefold() in {"divine", "divine orb", "divine-orb"}
+            ):
+                rates[key] = observation.price_amount
+        return rates
+
     def execute_paper_trade(
         self,
         *,
@@ -290,27 +321,36 @@ class MarketStore:
         quantity: float,
         unit_price: float,
         price_currency: str,
-        divine_rate: float,
+        rates: dict[str, float],
     ) -> dict[str, object]:
-        """Book a simulated buy/sell atomically; all risk limits use Divine equivalents."""
+        """Book a simulated buy/sell atomically; risk limits use Divine equivalents."""
         currency = price_currency.strip().casefold()
-        currency_columns = {
-            "divine": ("divine_balance", "Divine Orb"),
-            "divine orb": ("divine_balance", "Divine Orb"),
-            "exalted": ("exalted_balance", "Exalted Orb"),
-            "exalted orb": ("exalted_balance", "Exalted Orb"),
-            "chaos": ("chaos_balance", "Chaos Orb"),
-            "chaos orb": ("chaos_balance", "Chaos Orb"),
+        currency_keys = {
+            "divine": "divine",
+            "divine orb": "divine",
+            "exalted": "exalted",
+            "exalted orb": "exalted",
+            "chaos": "chaos",
+            "chaos orb": "chaos",
         }
-        if currency not in currency_columns:
+        currency_key = currency_keys.get(currency)
+        if currency_key is None:
             raise ValueError("Currency must be Divine, Exalted or Chaos.")
-        balance_column, canonical_currency = currency_columns[currency]
         if action not in {"buy", "sell"}:
             raise ValueError("Action must be buy or sell.")
-        if not item_name.strip() or quantity <= 0 or unit_price <= 0 or divine_rate <= 0:
-            raise ValueError("Item, quantity, price and Divine conversion rate must be positive.")
+        if not item_name.strip() or quantity <= 0 or unit_price <= 0:
+            raise ValueError("Item, quantity and unit price must be positive.")
+        divine_rate = rates.get(currency_key)
+        if divine_rate is None or divine_rate <= 0:
+            raise ValueError(f"No current Divine exchange rate is available for {currency_key.title()}.")
         total_currency = quantity * unit_price
         total_divine = total_currency * divine_rate
+        balance_columns = {
+            "divine": "divine_balance",
+            "exalted": "exalted_balance",
+            "chaos": "chaos_balance",
+        }
+        balance_column = balance_columns[currency_key]
 
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -323,28 +363,10 @@ class MarketStore:
                 "SELECT action, item_name, quantity, total_divine "
                 "FROM paper_transactions ORDER BY id"
             ).fetchall()
-            held_quantity = 0.0
-            cost_basis = 0.0
-            open_items: dict[str, float] = {}
-            deployed = 0.0
-            for row in transactions:
-                name = str(row["item_name"]).casefold()
-                qty = float(row["quantity"])
-                value = float(row["total_divine"])
-                if row["action"] == "buy":
-                    open_items[name] = open_items.get(name, 0.0) + qty
-                    deployed += value
-                else:
-                    previous_qty = open_items.get(name, 0.0)
-                    if previous_qty > 0:
-                        allocated_cost = deployed * 0.0
-                        del allocated_cost
-                        open_items[name] = max(0.0, previous_qty - qty)
-            # Rebuild remaining average cost basis per item from the ledger.
             positions: dict[str, dict[str, float]] = {}
             for row in transactions:
-                name = str(row["item_name"]).casefold()
-                position = positions.setdefault(name, {"quantity": 0.0, "cost": 0.0})
+                key = str(row["item_name"]).casefold()
+                position = positions.setdefault(key, {"quantity": 0.0, "cost": 0.0})
                 qty = float(row["quantity"])
                 value = float(row["total_divine"])
                 if row["action"] == "buy":
@@ -352,37 +374,45 @@ class MarketStore:
                     position["cost"] += value
                 elif position["quantity"] > 0:
                     sold = min(qty, position["quantity"])
-                    average = position["cost"] / position["quantity"]
+                    average_cost = position["cost"] / position["quantity"]
                     position["quantity"] -= sold
-                    position["cost"] -= average * sold
-            position = positions.get(item_name.strip().casefold(), {"quantity": 0.0, "cost": 0.0})
+                    position["cost"] -= average_cost * sold
+
+            position = positions.get(
+                item_name.strip().casefold(), {"quantity": 0.0, "cost": 0.0}
+            )
             held_quantity = position["quantity"]
             cost_basis = position["cost"]
-            open_positions = sum(1 for value in positions.values() if value["quantity"] > 1e-9)
+            deployed = sum(
+                value["cost"] for value in positions.values() if value["quantity"] > 1e-9
+            )
+            open_positions = sum(
+                1 for value in positions.values() if value["quantity"] > 1e-9
+            )
+            realized = None
+
             if action == "buy":
                 balance = float(wallet[balance_column])
                 if balance + 1e-9 < total_currency:
-                    raise ValueError(f"Not enough {canonical_currency} in the paper wallet.")
+                    raise ValueError(f"Not enough {currency_key.title()} Orbs in the paper wallet.")
                 if cost_basis + total_divine > 15.0 + 1e-9:
                     raise ValueError("Position limit exceeded: maximum 15 DIV per item.")
                 if deployed + total_divine > 75.0 + 1e-9:
                     raise ValueError("Portfolio allocation limit exceeded: maximum 75 DIV invested.")
-                if item_name.strip().casefold() not in positions and open_positions >= 8:
+                if held_quantity <= 1e-9 and open_positions >= 8:
                     raise ValueError("Position limit exceeded: maximum 8 open positions.")
                 liquid_after = (
                     float(wallet["divine_balance"])
-                    + float(wallet["exalted_balance"]) * 0.0
-                    + float(wallet["chaos_balance"]) * 0.0
+                    + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
+                    + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
+                    - total_divine
                 )
-                if balance_column == "divine_balance":
-                    liquid_after -= total_currency
-                if liquid_after < 25.0 and balance_column == "divine_balance":
+                if liquid_after < 25.0 - 1e-9:
                     raise ValueError("Protected reserve: keep at least 25 DIV uninvested.")
                 connection.execute(
                     f"UPDATE paper_wallet SET {balance_column} = {balance_column} - ? WHERE id = 1",
                     (total_currency,),
                 )
-                realized = None
             else:
                 if held_quantity + 1e-9 < quantity:
                     raise ValueError(f"Cannot sell {quantity:g}; only {held_quantity:g} held.")
@@ -392,6 +422,7 @@ class MarketStore:
                     f"UPDATE paper_wallet SET {balance_column} = {balance_column} + ? WHERE id = 1",
                     (total_currency,),
                 )
+
             cursor = connection.execute(
                 """
                 INSERT INTO paper_transactions (
@@ -400,14 +431,27 @@ class MarketStore:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    action, item_name.strip(), quantity, unit_price, canonical_currency,
-                    divine_rate, total_divine, realized,
+                    action,
+                    item_name.strip(),
+                    quantity,
+                    unit_price,
+                    currency_key.title(),
+                    divine_rate,
+                    total_divine,
+                    realized,
                 ),
             )
             transaction_id = int(cursor.lastrowid)
-        return {"id": transaction_id, "action": action, "item_name": item_name.strip(),
-                "quantity": quantity, "total_divine": total_divine,
-                "realized_pnl_divine": realized, "wallet": self.get_paper_wallet()}
+
+        return {
+            "id": transaction_id,
+            "action": action,
+            "item_name": item_name.strip(),
+            "quantity": quantity,
+            "total_divine": total_divine,
+            "realized_pnl_divine": realized,
+            "wallet": self.get_paper_wallet(),
+        }
 
     def paper_positions(self) -> list[dict[str, object]]:
         transactions = self.paper_transactions(limit=1000)
