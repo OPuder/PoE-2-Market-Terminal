@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], health: null, activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], health: null, profile: null, activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -55,13 +55,25 @@ function renderData() {
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
   renderMarket(); renderMods();
+  if (state.profile) {
+    $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
+    $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
+    $("#stash-chaos").textContent = Number(state.profile.chaos_orbs).toLocaleString();
+    const settingsForm = $("#profile-form");
+    if (settingsForm && document.activeElement?.form !== settingsForm) {
+      settingsForm.elements.divine_orbs.value = state.profile.divine_orbs;
+      settingsForm.elements.exalted_orbs.value = state.profile.exalted_orbs;
+      settingsForm.elements.chaos_orbs.value = state.profile.chaos_orbs;
+    }
+  }
 }
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); renderData();
+    if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
     toast("Could not refresh local market data.");
@@ -108,6 +120,43 @@ async function parsePastedItem() {
     $("#item-import-feedback").textContent = `Read ${result.rarity} item: ${result.mods.length} modifier candidates. Review and edit before saving.`;
   } catch (error) { $("#item-import-feedback").textContent = String(error.message); }
 }
+
+async function saveProfile(form, feedbackSelector, closeOnSuccess = false) {
+  const feedback = $(feedbackSelector);
+  const values = Object.fromEntries(new FormData(form).entries());
+  for (const key of ["divine_orbs", "exalted_orbs", "chaos_orbs"]) {
+    values[key] = Number(values[key]);
+    if (!Number.isFinite(values[key]) || values[key] < 0 || values[key] > 1_000_000_000) {
+      if (feedback) feedback.textContent = "Enter valid non-negative currency amounts.";
+      return;
+    }
+  }
+  try {
+    const response = await fetch("/api/profile", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(values),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not save your inventory.");
+    state.profile = result;
+    renderData();
+    if (feedback) feedback.textContent = "Inventory saved locally.";
+    if (closeOnSuccess) $("#first-run-overlay").hidden = true;
+    toast("Currency inventory saved.");
+  } catch (error) {
+    if (feedback) feedback.textContent = String(error.message || "Could not save inventory.");
+  }
+}
+$("#first-run-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveProfile(event.currentTarget, "#first-run-feedback", true);
+});
+$("#profile-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveProfile(event.currentTarget, "#profile-feedback");
+});
+
 refreshData();
 syncPoeNinja(false);
 window.setInterval(refreshData, 60000);
