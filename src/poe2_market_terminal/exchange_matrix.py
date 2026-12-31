@@ -1,0 +1,155 @@
+"""Indicative currency cross-rates from comparable market snapshots."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from itertools import combinations
+
+from .market import MarketCategory, MarketObservation, PriceKind
+
+
+def _utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def build_exchange_matrix(
+    observations: list[MarketObservation],
+    *,
+    league: str,
+    max_age_hours: int = 36,
+    now: datetime | None = None,
+    limit: int = 250,
+) -> dict[str, object]:
+    """Build pairwise indicative rates from quotes sharing source and quote currency.
+
+    If one unit of A is quoted at 0.18 Divine and one unit of B at 0.01
+    Divine, the indicative cross-rate is 18 B per A. This is a relative
+    valuation from one-sided aggregate listing snapshots, not a fillable
+    exchange offer or guaranteed arbitrage.
+    """
+    if not league.strip():
+        raise ValueError("league is required")
+    if not 1 <= max_age_hours <= 720:
+        raise ValueError("max_age_hours must be between 1 and 720")
+    if not 1 <= limit <= 1000:
+        raise ValueError("limit must be between 1 and 1000")
+
+    current_time = _utc(now or datetime.now(UTC))
+    cutoff = current_time - timedelta(hours=max_age_hours)
+    groups: dict[tuple[str, str, str], dict[str, list[MarketObservation]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for observation in observations:
+        if observation.category != MarketCategory.CURRENCY:
+            continue
+        if observation.price_kind != PriceKind.LISTING:
+            continue
+        if observation.league.casefold() != league.casefold():
+            continue
+        if observation.price_amount <= 0 or not observation.price_currency.strip():
+            continue
+        observed_at = _utc(observation.observed_at)
+        if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
+            continue
+        key = (
+            observation.source.casefold(),
+            observation.price_currency.casefold(),
+            observation.league.casefold(),
+        )
+        groups[key][observation.item_name.casefold()].append(observation)
+
+    pairs: list[dict[str, object]] = []
+    for (source_key, quote_key, _), histories in groups.items():
+        latest_by_name: dict[str, MarketObservation] = {}
+        sample_counts: dict[str, int] = {}
+        for name, history in histories.items():
+            history.sort(key=lambda item: _utc(item.observed_at))
+            latest_by_name[name] = history[-1]
+            sample_counts[name] = len(history)
+
+        names = sorted(latest_by_name)
+        for left_name, right_name in combinations(names, 2):
+            left = latest_by_name[left_name]
+            right = latest_by_name[right_name]
+            if left.price_currency.casefold() != right.price_currency.casefold():
+                continue
+            left_value = float(left.price_amount)
+            right_value = float(right.price_amount)
+            if left_value <= 0 or right_value <= 0:
+                continue
+            rate = left_value / right_value
+            if rate <= 0:
+                continue
+            observed_at = min(_utc(left.observed_at), _utc(right.observed_at))
+            samples = min(sample_counts[left_name], sample_counts[right_name])
+            age_hours = max(0.0, (current_time - observed_at).total_seconds() / 3600.0)
+            confidence = (
+                "high" if samples >= 12 and age_hours <= 3
+                else "medium" if samples >= 5 and age_hours <= 12
+                else "low"
+            )
+            pairs.append(
+                {
+                    "from_currency": left.item_name,
+                    "to_currency": right.item_name,
+                    "rate": rate,
+                    "rate_label": f"{rate:.6g} {right.item_name} per 1 {left.item_name}",
+                    "quote_currency": left.price_currency,
+                    "from_quote_value": left_value,
+                    "to_quote_value": right_value,
+                    "source": left.source if left.source == right.source else source_key,
+                    "league": left.league,
+                    "price_kind": PriceKind.LISTING.value,
+                    "sample_count": samples,
+                    "confidence": confidence,
+                    "observed_at": observed_at.isoformat(),
+                    "age_hours": age_hours,
+                    "route": f"Shared quote: {left.price_currency}",
+                    "executable": False,
+                }
+            )
+            pairs.append(
+                {
+                    "from_currency": right.item_name,
+                    "to_currency": left.item_name,
+                    "rate": 1.0 / rate,
+                    "rate_label": f"{1.0 / rate:.6g} {left.item_name} per 1 {right.item_name}",
+                    "quote_currency": right.price_currency,
+                    "from_quote_value": right_value,
+                    "to_quote_value": left_value,
+                    "source": right.source,
+                    "league": right.league,
+                    "price_kind": PriceKind.LISTING.value,
+                    "sample_count": samples,
+                    "confidence": confidence,
+                    "observed_at": observed_at.isoformat(),
+                    "age_hours": age_hours,
+                    "route": f"Shared quote: {right.price_currency}",
+                    "executable": False,
+                }
+            )
+
+    pairs.sort(key=lambda row: (str(row["from_currency"]).casefold(), str(row["to_currency"]).casefold()))
+    pairs = pairs[:limit]
+    currencies = sorted(
+        {
+            str(pair[field])
+            for pair in pairs
+            for field in ("from_currency", "to_currency")
+        },
+        key=str.casefold,
+    )
+    return {
+        "league": league,
+        "currencies": currencies,
+        "pairs": pairs,
+        "pair_count": len(pairs),
+        "quote_basis": "Only quotes with the same source, league and quote currency are compared.",
+        "limitations": [
+            "Rates are derived from aggregate listing snapshots, not executable bid/ask offers.",
+            "No fees, spreads, trade limits, stock depth or guaranteed fills are included.",
+            "The rate is an indicative cross-rate: units of the target currency per one source currency.",
+            "Different quote sources or quote currencies are never mixed.",
+        ],
+    }
