@@ -26,6 +26,7 @@ class MarketBackgroundWorker:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
+        self._run_lock = threading.Lock()
         self._next_run = datetime.now(UTC)
         self._last_success: str | None = None
         self._last_error: str | None = None
@@ -65,7 +66,16 @@ class MarketBackgroundWorker:
             self._state = "stopped"
 
     def run_once(self) -> dict[str, object]:
-        """Run one supported snapshot collection; exposed for deterministic tests."""
+        """Run one supported snapshot collection; never overlap a manual/background sync."""
+        if not self._run_lock.acquire(blocking=False):
+            raise RuntimeError("A market refresh is already running.")
+        try:
+            return self._run_once()
+        finally:
+            self._run_lock.release()
+
+    def _run_once(self) -> dict[str, object]:
+        """Perform one serialized snapshot collection."""
         with self._lock:
             self._state = "syncing"
         try:
