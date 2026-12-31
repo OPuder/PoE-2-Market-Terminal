@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], health: null, profile: null, paper: null, activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -32,6 +32,35 @@ function renderMarket() {
     const currency = item.divine_value != null ? "DIV" : item.price_currency;
     return `<tr><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No matching observations. Sync a supported market source to start collecting real prices.</td></tr>';
+}
+function renderScanner() {
+  const rows = state.scanner || [];
+  const below = rows.filter((row) => row.signal === "below_baseline").length;
+  const above = rows.length - below;
+  $("#scanner-count").textContent = String(rows.length);
+  $("#scanner-discount-count").textContent = String(below);
+  $("#scanner-premium-count").textContent = String(above);
+  $("#scanner-status").textContent = rows.length
+    ? `${rows.length} significant deviations · minimum 3 prior observations`
+    : "No qualifying deviations yet. More hourly snapshots improve the baseline.";
+  $("#scanner-rows").innerHTML = rows.length ? rows.map((row) => {
+    const isDiscount = row.signal === "below_baseline";
+    const deviation = Number(row.deviation_pct);
+    return `<tr><td>${escapeHtml(row.item_name)}<small class="table-subline">${escapeHtml(row.category)} · ${escapeHtml(row.league)}</small></td><td class="value-cell">${Number(row.current_price_divine).toFixed(2)} DIV</td><td>${Number(row.historical_median_divine).toFixed(2)} DIV</td><td><span class="type-pill ${isDiscount ? "completed_trade" : "estimate"}">${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</span></td><td>${row.history_samples}</td><td>${escapeHtml(titleCase(row.confidence))}</td><td>${escapeHtml(titleCase(row.price_kind))}<small class="table-subline">${escapeHtml(row.source)} · ${escapeHtml(niceDate(row.observed_at))}</small></td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="table-empty">No price deviations meet the selected threshold. Keep collecting snapshots or lower the threshold.</td></tr>';
+}
+async function loadScanner() {
+  const threshold = Number($("#scanner-threshold")?.value || 15);
+  $("#scanner-status").textContent = "Scanning stored price history…";
+  try {
+    const response = await fetch(`/api/scanner/opportunities?min_deviation_pct=${threshold}&limit=100`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Scanner request failed.");
+    state.scanner = result.opportunities || [];
+    renderScanner();
+  } catch (error) {
+    $("#scanner-status").textContent = error.message || "Scanner unavailable.";
+  }
 }
 function renderMods() {
   const rows = state.modValuations;
@@ -103,7 +132,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper();
+  renderMarket(); renderMods(); renderPaper(); renderScanner();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -122,6 +151,7 @@ async function refreshData() {
     const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper")]);
     if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok) throw new Error("The local API returned an error.");
     state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); renderData();
+    if (state.activeView === "scanner") await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
@@ -151,6 +181,7 @@ document.addEventListener("click", async (event) => {
   const open = event.target.closest("[data-open-view]"); if (open) setView(open.dataset.openView);
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
   if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
+  if (event.target.closest("#scanner-refresh")) await loadScanner();
   if (event.target.closest("#parse-item-button")) await parsePastedItem();
   if (event.target.closest("#paper-initialize")) {
     const feedback = $("#paper-init-feedback");
@@ -165,6 +196,7 @@ document.addEventListener("click", async (event) => {
   }
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
+$("#scanner-threshold")?.addEventListener("change", loadScanner);
 $("#refresh-button")?.addEventListener("click", refreshData);
 // Mod observation and regex forms are bound by mod-lab.js to avoid duplicate submissions.
 async function parsePastedItem() {
