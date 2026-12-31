@@ -170,8 +170,11 @@ class MarketStore:
             ).fetchone()
         if row is None:
             return {
-                "divine_orbs": 0.0, "exalted_orbs": 0.0, "chaos_orbs": 0.0,
-                "configured": False, "updated_at": None,
+                "divine_orbs": 0.0,
+                "exalted_orbs": 0.0,
+                "chaos_orbs": 0.0,
+                "configured": False,
+                "updated_at": None,
             }
         return {
             "divine_orbs": float(row["divine_orbs"]),
