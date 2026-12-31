@@ -269,9 +269,7 @@ class MarketStore:
         age_hours = (now - observed_at.astimezone(UTC)).total_seconds() / 3600
         if age_hours < -0.05:
             return
-        rows = connection.execute(
-            "SELECT * FROM price_alerts WHERE enabled = 1"
-        ).fetchall()
+        rows = connection.execute("SELECT * FROM price_alerts WHERE enabled = 1").fetchall()
         for alert in rows:
             if alert["expires_at"]:
                 try:
