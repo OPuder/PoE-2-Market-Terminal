@@ -49,8 +49,8 @@ class MarketBackgroundWorker:
                 "consecutive_failures": self._consecutive_failures,
                 "last_result": self._last_result,
                 "scope": (
-                    "Documented poe.ninja economy feeds only: currency, supported "
-                    "uniques and tablets."
+                    "Documented poe.ninja economy feeds only: supported exchange "
+                    "categories, uniques and tablets."
                 ),
                 "trade_site_queries": "Not automated. Waystone and rare-mod searches require user action.",
             }
