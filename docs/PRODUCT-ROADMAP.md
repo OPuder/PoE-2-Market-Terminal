@@ -38,7 +38,7 @@ Every surfaced signal must explain: what changed, compared with which baseline, 
 6. **Action cockpit:** ranked candidates, watchlists, precise alerts, paper-trading validation and a clear manual next step.
 
 ### Hard data boundaries
-- The documented poe.ninja economy feed currently supplies aggregate currency exchange and supported unique/tablet snapshots. It does not provide a complete live order book for rare items or exact Waystone/mod combinations.
+- The documented poe.ninja economy feed supplies aggregate exchange snapshots across 15 documented PoE 2 categories (including Fragments and Breach/Catalysts), plus supported unique/tablet snapshots. It does not provide a complete live order book for rare items or exact Waystone/mod combinations.
 - The current official trade workflow is user-initiated and manually reviewed. Do not promise instant live sniping or silently poll the trade site.
 - Listing prices, completed trades and estimates remain separate. Aggregate snapshots cannot prove executable arbitrage or sale proceeds.
 - Farm profitability requires credible yield/drop probabilities, input costs and realizable sale values. Until those exist, show demand/trend evidence and label the farm idea as research-only.
@@ -560,11 +560,11 @@ The product north star in Section 1.1 supersedes earlier generic scanner priorit
 ### First implementation slice (2027-01-01)
 
 Added on `main`:
-- A dedicated currency momentum engine reads only stored currency observations from the selected league.
+- A dedicated exchange-market momentum engine reads only stored Currency and other exchangeable-item observations from the selected league.
 - It requires at least four fresh snapshots, uses a rolling seven-day historical median and (when enough samples exist) compares recent three-snapshot momentum.
 - Signals are deliberately cautious: `buy_watch`, `sell_watch`, `wait_for_stabilization`, `rally_watch`, `momentum_up`, `momentum_down`, or neutral.
 - Each result includes the original quote currency, baseline deviation, momentum, sample count, distinct-price count, confidence, source and observation time.
-- The Overview now has a Currency Pulse panel. It uses existing stored data and does not add background requests.
+- The Overview now has a Currency Pulse panel covering all ingested exchange categories. It uses existing stored data and does not add separate background requests.
 - Added unit and API tests for discount/stabilization, stalled rallies, falling prices, league separation, stale data and validation.
 
 Important interpretation:
@@ -591,9 +591,9 @@ Important interpretation:
 
 Implemented on `main`:
 - Added `exchange_matrix.py` to calculate indicative cross-rates between currencies from stored market observations.
-- A rate is calculated only when both currencies have fresh listing observations from the same source, selected league and quote currency.
+- A rate is calculated only when both exchangeable assets have fresh listing observations from the same source, selected league and quote currency.
 - Rate direction is explicit: **units of target currency per one unit of source currency**. Example: if one Exalted Orb is quoted at 0.18 Divine and one Chaos Orb at 0.01 Divine, the indicative rate is 18 Chaos per Exalted.
-- The matrix reports both directions, quote basis, observation time, sample count, age and confidence.
+- The matrix reports both directions, exchange category, quote basis, observation time, sample count, age, confidence and available reported-volume metadata.
 - Added `GET /api/market/exchange-matrix` with league, freshness and result-limit controls.
 - Added the Overview Exchange Matrix panel.
 - Added unit and API tests covering reciprocal rates, latest observation selection, league/source/quote isolation, unsupported price kinds, stale data and validation.
