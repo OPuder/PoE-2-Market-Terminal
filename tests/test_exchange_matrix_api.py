@@ -29,7 +29,7 @@ def test_exchange_matrix_api_returns_pairwise_rates(tmp_path, monkeypatch):
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["pair_count"] == 2
+    assert payload["pair_count"] == 6
     rate = next(
         pair
         for pair in payload["pairs"]
