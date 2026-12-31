@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from poe2_market_terminal.ingame_companion import build_price_check_url
 from poe2_market_terminal.main import app
 from poe2_market_terminal.price_check import (
     PriceCheckRequest,
@@ -50,6 +51,22 @@ def test_listing_observation_keeps_listing_provenance():
     assert observation.price_kind.value == "listing"
     assert observation.category.value == "rare"
     assert observation.normalized_divine() == 3.5
+
+
+def test_hotkey_url_encodes_copied_item_text():
+    url = build_price_check_url(ITEM_TEXT)
+
+    assert url.startswith("http://127.0.0.1:8765/?price_check=")
+    assert "Rarity%3A%20Rare" in url
+
+
+def test_hotkey_url_rejects_empty_and_oversized_clipboard():
+    import pytest
+
+    with pytest.raises(ValueError):
+        build_price_check_url("  ")
+    with pytest.raises(ValueError):
+        build_price_check_url("x" * 20_001)
 
 
 def test_price_check_api_prepares_and_stores_observation(tmp_path, monkeypatch):
