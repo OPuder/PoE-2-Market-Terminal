@@ -1,0 +1,134 @@
+from poe2_market_terminal.storage import MarketStore
+
+
+def seeded_store(tmp_path):
+    store = MarketStore(tmp_path / "paper.db")
+    store.save_player_profile(100, 500, 5000)
+    store.initialize_paper_wallet()
+    return store
+
+
+def test_paper_wallet_is_seeded_once_and_separate_from_real_profile(tmp_path):
+    store = seeded_store(tmp_path)
+
+    wallet = store.get_paper_wallet()
+    assert wallet["divine_balance"] == 100
+    assert wallet["exalted_balance"] == 500
+    assert wallet["chaos_balance"] == 5000
+
+    store.save_player_profile(7, 8, 9)
+    store.initialize_paper_wallet()
+    assert store.get_paper_wallet()["divine_balance"] == 100
+    assert store.get_player_profile()["divine_orbs"] == 7
+
+
+def test_buy_and_sell_update_wallet_and_realized_profit(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    bought = store.execute_paper_trade(
+        action="buy",
+        item_name="Test Unique",
+        quantity=2,
+        unit_price=4,
+        price_currency="Divine",
+        rates=rates,
+    )
+    assert bought["total_divine"] == 8
+    assert bought["wallet"]["divine_balance"] == 92
+
+    sold = store.execute_paper_trade(
+        action="sell",
+        item_name="Test Unique",
+        quantity=1,
+        unit_price=5,
+        price_currency="Divine",
+        rates=rates,
+    )
+    assert sold["realized_pnl_divine"] == 1
+    assert sold["wallet"]["divine_balance"] == 97
+    position = store.paper_positions()[0]
+    assert position["quantity"] == 1
+    assert position["cost_divine"] == 4
+
+
+def test_paper_trade_can_spend_exalted_and_chaos_at_observed_rates(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    result = store.execute_paper_trade(
+        action="buy",
+        item_name="Chaos-priced item",
+        quantity=1,
+        unit_price=1000,
+        price_currency="Chaos",
+        rates=rates,
+    )
+
+    assert result["total_divine"] == 1
+    assert result["wallet"]["chaos_balance"] == 4000
+
+
+def test_paper_trading_rejects_insufficient_funds_and_risk_limit(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    try:
+        store.execute_paper_trade(
+            action="buy",
+            item_name="Too expensive",
+            quantity=1,
+            unit_price=76,
+            price_currency="Divine",
+            rates=rates,
+        )
+    except ValueError as exc:
+        assert "Position limit" in str(exc)
+    else:
+        raise AssertionError("Expected per-position risk limit to reject the trade.")
+
+    try:
+        store.execute_paper_trade(
+            action="buy",
+            item_name="No funds",
+            quantity=1,
+            unit_price=101,
+            price_currency="Divine",
+            rates=rates,
+        )
+    except ValueError as exc:
+        assert "Not enough" in str(exc) or "Position limit" in str(exc)
+    else:
+        raise AssertionError("Expected unaffordable trade to be rejected.")
+
+
+def test_paper_trade_rejects_unknown_exchange_rate_and_overselling(tmp_path):
+    store = seeded_store(tmp_path)
+
+    try:
+        store.execute_paper_trade(
+            action="buy",
+            item_name="Unknown rate item",
+            quantity=1,
+            unit_price=1,
+            price_currency="Chaos",
+            rates={"divine": 1.0},
+        )
+    except ValueError as exc:
+        assert "exchange rate" in str(exc)
+    else:
+        raise AssertionError("Expected missing currency rate to be rejected.")
+
+    try:
+        store.execute_paper_trade(
+            action="sell",
+            item_name="Not owned",
+            quantity=1,
+            unit_price=1,
+            price_currency="Divine",
+            rates={"divine": 1.0},
+        )
+    except ValueError as exc:
+        assert "only 0" in str(exc)
+    else:
+        raise AssertionError("Expected overselling to be rejected.")
