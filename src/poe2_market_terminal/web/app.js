@@ -94,30 +94,7 @@ document.addEventListener("click", async (event) => {
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
 $("#refresh-button")?.addEventListener("click", refreshData);
-$("#mod-observation-form")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget; const data = Object.fromEntries(new FormData(form).entries());
-  data.mods = String(data.mods || "").split("\n").map(value => value.trim()).filter(Boolean);
-  data.price_amount = Number(data.price_amount);
-  data.divine_value = data.divine_value ? Number(data.divine_value) : null;
-  try {
-    const response = await fetch("/api/mods/observations", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not save observation");
-    $("#mod-form-feedback").textContent = `Saved observation #${result.id}.`;
-    await refreshData();
-  } catch (error) { $("#mod-form-feedback").textContent = String(error.message); }
-});
-$("#mod-regex-form")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget).entries());
-  data.mods = String(data.mods || "").split("\n").map(value => value.trim()).filter(Boolean);
-  try {
-    const response = await fetch("/api/mods/regex", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
-    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not generate regex");
-    $("#regex-result").innerHTML = `<div class="regex-output">${escapeHtml(result.pattern)}</div><div class="regex-meta ${result.fits ? "" : "over-limit"}"><span>${result.length}/${result.max_length} characters · ${result.fits ? "Ready to paste" : "Too long for the game search field"}</span><button class="copy-regex" type="button" id="copy-regex-button" ${result.fits ? "" : "disabled"}>Copy</button></div>`;
-    $("#copy-regex-button")?.addEventListener("click", async () => { await navigator.clipboard.writeText(result.pattern); toast("Regex copied."); });
-  } catch (error) { $("#regex-result").textContent = String(error.message); }
-});
+// Mod observation and regex forms are bound by mod-lab.js to avoid duplicate submissions.
 async function parsePastedItem() {
   const text = $("#item-text-import")?.value || "";
   if (!text.trim()) { $("#item-import-feedback").textContent = "Paste the copied item text first."; return; }
