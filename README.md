@@ -91,3 +91,15 @@ The Market categories use Path of Exile 2 item artwork served by PoE2DB: Divine 
 ## Background market worker and rate-limit policy
 
 The worker only requests the documented public poe.ninja economy endpoints: currency exchange, supported unique equipment and supported tablet feeds. It does not send automated requests to the official PoE trade website, attempt to disguise traffic, or rotate requests to evade limits. Waystones and rare-item/mod-combination checks remain user-initiated: the app can parse copied item text and prepare the official search workflow, while the user reviews offers and saves verified observations. The worker status endpoint is `/api/worker/status`; it reports the configured interval, next run, last successful sync, failures and current cooldown.
+
+
+## Hideout Warrior intelligence
+
+The Overview includes two research panels:
+
+- **Currency Pulse** compares fresh currency listing snapshots with a rolling historical median and recent momentum. It surfaces cautious BUY WATCH / SELL WATCH / WAIT signals with source, age, sample count and confidence.
+- **Exchange Matrix** calculates indicative cross-rates when two currencies have fresh listing observations from the same source, league and quote currency. The rate is expressed as units of the target currency per one unit of the source currency.
+
+These are market-research signals, not executable trades. Aggregate listing snapshots do not provide a complete bid/ask order book, guaranteed fills, fees, liquidity depth or sale proceeds. The exchange matrix does not claim triangular arbitrage. It adds no additional background requests and reads the existing local SQLite history.
+
+The current implementation sequence and acceptance criteria are tracked in [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md). That file is the project source of truth and is updated as features, tests, limitations and release verification change.
