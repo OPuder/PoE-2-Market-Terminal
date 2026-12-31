@@ -25,9 +25,7 @@ def scan_price_deviations(
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
-    grouped: dict[
-        tuple[str, str, str], list[tuple[MarketObservation, float]]
-    ] = defaultdict(list)
+    grouped: dict[tuple[str, str, str], list[tuple[MarketObservation, float]]] = defaultdict(list)
     for observation in observations:
         if observation.price_kind.value not in SUPPORTED_KINDS:
             continue
