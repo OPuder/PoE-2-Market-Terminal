@@ -73,9 +73,9 @@ def summarize_mod_observations(
     observations: list[ModComboObservation],
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
-    groups: dict[tuple[str, str, str, str, str, int | None, tuple[str, ...]], list[ModComboObservation]] = (
-        defaultdict(list)
-    )
+    groups: dict[
+        tuple[str, str, str, str, str, int | None, tuple[str, ...]], list[ModComboObservation]
+    ] = defaultdict(list)
     for observation in observations:
         key = (
             observation.item_base.casefold(),
@@ -90,18 +90,38 @@ def summarize_mod_observations(
 
     summaries: list[dict[str, object]] = []
     base_medians: dict[tuple[str, str, str, str, str, int | None], float] = {}
-    for (base_key, league_key, price_kind, currency_key, family_key, tier, mods_key), records in groups.items():
+    for (
+        base_key,
+        league_key,
+        price_kind,
+        currency_key,
+        family_key,
+        tier,
+        mods_key,
+    ), records in groups.items():
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         if not mods_key and values:
-            base_medians[(base_key, league_key, price_kind, currency_key, family_key, tier)] = median(values)
+            base_medians[(base_key, league_key, price_kind, currency_key, family_key, tier)] = (
+                median(values)
+            )
 
-    for (base_key, league_key, price_kind, currency_key, family_key, tier, _), records in groups.items():
+    for (
+        base_key,
+        league_key,
+        price_kind,
+        currency_key,
+        family_key,
+        tier,
+        _,
+    ), records in groups.items():
         latest = max(records, key=lambda record: record.observed_at)
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         native_values = [record.price_amount for record in records]
         mods = sorted(latest.mods, key=str.casefold)
         baseline = (
-            base_medians.get((base_key, league_key, price_kind, currency_key, family_key, tier)) if mods else None
+            base_medians.get((base_key, league_key, price_kind, currency_key, family_key, tier))
+            if mods
+            else None
         )
         median_value = median(values) if values else None
         summaries.append(
