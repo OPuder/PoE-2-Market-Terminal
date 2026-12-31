@@ -127,7 +127,11 @@ def currency_observations_from_overview(
                 category=MarketCategory.CURRENCY,
                 price_amount=price,
                 price_currency=primary_currency,
-                divine_value=price if primary_currency.casefold() in {"divine", "divine orb", "divine-orb"} else None,
+                divine_value=(
+                    price
+                    if primary_currency.casefold() in {"divine", "divine orb", "divine-orb"}
+                    else None
+                ),
                 price_kind=PriceKind.LISTING,
             )
         )
