@@ -633,17 +633,18 @@ class MarketStore:
                         "Cannot verify the 25 DIV reserve until an observed exchange "
                         f"rate is available for {', '.join(unpriced_balances)}."
                     )
-                wallet_value = (
+                liquid_value = (
                     float(wallet["divine_balance"])
                     + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
                     + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
                 )
+                portfolio_value_at_cost = liquid_value + deployed
                 required_reserve = (
                     float(risk["reserve_value"])
                     if risk["reserve_mode"] == "amount"
-                    else wallet_value * float(risk["reserve_value"]) / 100.0
+                    else portfolio_value_at_cost * float(risk["reserve_value"]) / 100.0
                 )
-                liquid_after = wallet_value - total_divine
+                liquid_after = liquid_value - total_divine
                 if liquid_after < required_reserve - 1e-9:
                     reserve_label = (
                         f"{required_reserve:g} DIV"
