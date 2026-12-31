@@ -66,3 +66,22 @@ def test_mod_combo_summary_uses_exact_combo_and_base_only_comparison():
 def test_mods_are_deduplicated_case_insensitively():
     with pytest.raises(ValueError, match="Duplicate modifiers"):
         observation("Expert Bow", ["Attack Speed", "attack speed"], 1, datetime.now(UTC))
+
+def test_listing_and_completed_trade_values_are_not_mixed():
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
+    listing = observation("Expert Bow", ["Attack Speed"], 20, timestamp)
+    completed = ModComboObservation(
+        source="completed sale",
+        league="Standard",
+        item_base="Expert Bow",
+        mods=["Attack Speed"],
+        price_amount=12,
+        price_currency="Divine",
+        price_kind="completed_trade",
+        observed_at=timestamp,
+    )
+
+    summaries = summarize_mod_observations([listing, completed])
+
+    assert len(summaries) == 2
+    assert {row["price_kind"] for row in summaries} == {"listing", "completed_trade"}
