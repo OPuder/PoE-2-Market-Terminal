@@ -81,3 +81,13 @@ def test_tablet_rows_are_classified_as_tablets_not_uniques():
     )
     assert market[0].category.value == "tablet"
     assert combos[0].item_family == "tablet"
+
+
+
+def test_retry_after_parser_accepts_seconds_and_uses_safe_fallback():
+    from poe2_market_terminal.poe_ninja import _retry_after_seconds
+
+    assert _retry_after_seconds("1800") == 1800
+    assert _retry_after_seconds("30") == 60
+    assert _retry_after_seconds(None) == 3600
+    assert _retry_after_seconds("invalid") == 3600
