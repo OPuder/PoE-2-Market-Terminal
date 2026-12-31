@@ -71,27 +71,28 @@ def summarize_mod_observations(
     observations: list[ModComboObservation],
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
-    groups: dict[tuple[str, str, tuple[str, ...]], list[ModComboObservation]] = defaultdict(list)
+    groups: dict[tuple[str, str, str, tuple[str, ...]], list[ModComboObservation]] = defaultdict(list)
     for observation in observations:
         key = (
             observation.item_base.casefold(),
             observation.league.casefold(),
+            observation.price_kind.value,
             tuple(sorted(mod.casefold() for mod in observation.mods)),
         )
         groups[key].append(observation)
 
     summaries: list[dict[str, object]] = []
-    base_medians: dict[tuple[str, str], float] = {}
-    for (base_key, league_key, mods_key), records in groups.items():
+    base_medians: dict[tuple[str, str, str], float] = {}
+    for (base_key, league_key, price_kind, mods_key), records in groups.items():
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         if not mods_key and values:
-            base_medians[(base_key, league_key)] = median(values)
+            base_medians[(base_key, league_key, price_kind)] = median(values)
 
-    for (base_key, league_key, _), records in groups.items():
+    for (base_key, league_key, price_kind, _), records in groups.items():
         latest = max(records, key=lambda record: record.observed_at)
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         mods = sorted(latest.mods, key=str.casefold)
-        baseline = base_medians.get((base_key, league_key)) if mods else None
+        baseline = base_medians.get((base_key, league_key, price_kind)) if mods else None
         median_value = median(values) if values else None
         summaries.append(
             {
@@ -108,7 +109,7 @@ def summarize_mod_observations(
                     if median_value is not None and baseline is not None
                     else None
                 ),
-                "price_kind": latest.price_kind.value,
+                "price_kind": price_kind,
                 "latest_source": latest.source,
                 "latest_observed_at": latest.observed_at.isoformat(),
             }
