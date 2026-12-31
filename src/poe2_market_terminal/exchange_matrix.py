@@ -85,8 +85,10 @@ def build_exchange_matrix(
             samples = min(sample_counts[left_name], sample_counts[right_name])
             age_hours = max(0.0, (current_time - observed_at).total_seconds() / 3600.0)
             confidence = (
-                "high" if samples >= 12 and age_hours <= 3
-                else "medium" if samples >= 5 and age_hours <= 12
+                "high"
+                if samples >= 12 and age_hours <= 3
+                else "medium"
+                if samples >= 5 and age_hours <= 12
                 else "low"
             )
             pairs.append(
@@ -130,14 +132,15 @@ def build_exchange_matrix(
                 }
             )
 
-    pairs.sort(key=lambda row: (str(row["from_currency"]).casefold(), str(row["to_currency"]).casefold()))
+    pairs.sort(
+        key=lambda row: (
+            str(row["from_currency"]).casefold(),
+            str(row["to_currency"]).casefold(),
+        )
+    )
     pairs = pairs[:limit]
     currencies = sorted(
-        {
-            str(pair[field])
-            for pair in pairs
-            for field in ("from_currency", "to_currency")
-        },
+        {str(pair[field]) for pair in pairs for field in ("from_currency", "to_currency")},
         key=str.casefold,
     )
     return {
