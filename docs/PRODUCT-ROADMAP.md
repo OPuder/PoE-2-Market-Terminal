@@ -1,6 +1,6 @@
 # Product Roadmap & Requirements — PoE 2 Market Terminal
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 This is the central product and engineering backlog. It records the implemented baseline, known limitations, requested features, open decisions, dependencies, and acceptance criteria. Planned items are not implemented merely because they appear here.
 
@@ -546,14 +546,18 @@ Remaining:
 - Changing one cost, probability, or market price updates the calculation consistently.
 - Tests cover zero/unknown probabilities, missing price data, low sample sizes, mutually exclusive affixes, and batch-size changes.
 
-## 11. Revised immediate implementation order
+## 11. Revised implementation order — Hideout Warrior
 
-1. [x] Implement the first durable Price Alerts slice: persisted rules, fresh-observation matching, dedupe/re-arm, expiry, history and an in-app Alerts workspace.
-2. Validate notification and sound behavior in the packaged Windows app; add exact base/mod/tier matching and robust end-to-end tests.
-3. Add evidence-based queue suggestions for stale, unpriced and low-sample Tablet/Waystone combinations.
-4. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
-5. Persist full clipboard parser metadata with verified listings and extend the hover preview.
-6. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
+The product north star in Section 1.1 supersedes earlier generic scanner priorities. Keep the sequence below current as delivery changes:
+
+1. [x] Currency Pulse: historical trend, median deviation, short-term momentum and confidence from stored currency snapshots.
+2. [x] Currency Exchange Matrix: comparable pairwise cross-rates, source/league/quote-currency isolation, freshness and explicit non-executable caveats.
+3. [ ] Exact item/base/family/tier/mod-aware alert matching, including currency-specific watch rules.
+4. [ ] Market regime dashboard: trend, momentum, volatility and breadth by currency/category.
+5. [ ] Opportunity ranking with supported costs, FX, sample quality, liquidity proxies and estimated net margin.
+6. [ ] Imported/manual listing sniper workflow: compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
+7. [ ] Evidence-based farm/craft research: compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
+8. [ ] Validate alert delivery, minimized behavior and sound in the packaged Windows app.
 
 ## 12. Hideout Warrior milestone — Currency Pulse
 
@@ -583,3 +587,33 @@ Important interpretation:
 6. Evidence-based farm/craft research: compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
 7. Validate alerts, minimized behavior and sound in the packaged Windows app.
 
+
+## 13. Hideout Warrior milestone — Currency Exchange Matrix
+
+### Implementation status (2027-01-01)
+
+Implemented on `main`:
+- Added `exchange_matrix.py` to calculate indicative cross-rates between currencies from stored market observations.
+- A rate is calculated only when both currencies have fresh listing observations from the same source, selected league and quote currency.
+- Rate direction is explicit: **units of target currency per one unit of source currency**. Example: if one Exalted Orb is quoted at 0.18 Divine and one Chaos Orb at 0.01 Divine, the indicative rate is 18 Chaos per Exalted.
+- The matrix reports both directions, quote basis, observation time, sample count, age and confidence.
+- Added `GET /api/market/exchange-matrix` with league, freshness and result-limit controls.
+- Added the Overview Exchange Matrix panel.
+- Added unit and API tests covering reciprocal rates, latest observation selection, league/source/quote isolation, unsupported price kinds, stale data and validation.
+- No new polling loop or trade-site request was introduced; the feature reads the existing SQLite observation history.
+
+Interpretation and limitations:
+- This is a relative cross-rate derived from aggregate listing snapshots. It is not a live bid/ask quote, a fillable exchange route or proof of arbitrage.
+- The current calculation does not include fees, spread, stock/depth, trade limits, execution time or sale certainty.
+- A cross-rate derived from a shared quote basis is mathematically useful for comparing values but does not, by itself, create a profitable triangular route.
+- The current implementation does not yet rank the best route for the user's actual stash or calculate net Divine profit.
+- Confidence reflects observation count and freshness only; it is not a guarantee of liquidity or execution.
+
+Verification:
+- New unit and API tests are committed. The latest GitHub Actions run must complete successfully before this milestone is marked CI-verified.
+- Windows package and release must also complete before the feature is called release-verified.
+- Installed-app acceptance testing remains outstanding until verified on the user's Windows machine.
+
+### Next milestone
+
+Build exact alert matching for currencies and item combinations, then use the exchange matrix as one input to a fee-aware opportunity engine. Do not mark an exchange as profitable unless both sides have defensible, sufficiently fresh prices and all known costs are included.
