@@ -72,3 +72,12 @@ def test_currency_exchange_overview_creates_currency_listing_observations():
     assert rows[0].price_currency == "Divine Orb"
     assert rows[0].divine_value == 0.18
     assert rows[0].price_kind.value == "listing"
+
+
+def test_tablet_rows_are_classified_as_tablets_not_uniques():
+    market, combos = observations_from_overview(
+        {"lines": [{"name": "Dread Tablet", "baseType": "Precursor Tablet", "primaryValue": 2.5, "explicitModifiers": ["Area contains an additional Expedition"]}]},
+        league="Standard", item_type="PrecursorTablets", primary_currency="divine",
+    )
+    assert market[0].category.value == "tablet"
+    assert combos[0].item_family == "tablet"
