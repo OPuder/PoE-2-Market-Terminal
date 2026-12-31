@@ -103,3 +103,13 @@ def test_native_price_is_kept_when_divine_conversion_is_unknown():
     assert summary["median_price"] == 125
     assert summary["price_currency"] == "Exalted"
     assert summary["median_divine"] is None
+
+
+def test_mod_combo_groups_are_separated_by_item_family_and_tier():
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
+    tablet = ModComboObservation(source="market", league="Standard", item_base="Precursor Tablet", item_family="tablet", tier=5, mods=["Expedition"], price_amount=2, price_currency="Divine", observed_at=timestamp)
+    waystone = ModComboObservation(source="market", league="Standard", item_base="Waystone", item_family="waystone", tier=5, mods=["Expedition"], price_amount=8, price_currency="Divine", observed_at=timestamp)
+    summaries = summarize_mod_observations([tablet, waystone])
+    assert len(summaries) == 2
+    assert {row["item_family"] for row in summaries} == {"tablet", "waystone"}
+    assert {row["tier"] for row in summaries} == {5}
