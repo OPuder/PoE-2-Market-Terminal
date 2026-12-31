@@ -1,4 +1,4 @@
-"""Historical price-deviation scanner based on repeated, source-attributed observations."""
+"""Historical price-deviation scanner based on repeated observations."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def scan_price_deviations(
     min_history: int = 3,
     limit: int = 100,
 ) -> list[dict[str, object]]:
-    """Compare each latest quote with its own prior median in the same league and price kind."""
+    """Compare the latest quote with prior median in the same league and price kind."""
     if not 0 <= min_deviation_pct <= 90:
         raise ValueError("min_deviation_pct must be between 0 and 90")
     if not 2 <= min_history <= 100:
@@ -25,7 +25,9 @@ def scan_price_deviations(
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
-    grouped: dict[tuple[str, str, str], list[tuple[MarketObservation, float]]] = defaultdict(list)
+    grouped: dict[
+        tuple[str, str, str], list[tuple[MarketObservation, float]]
+    ] = defaultdict(list)
     for observation in observations:
         if observation.price_kind.value not in SUPPORTED_KINDS:
             continue
@@ -52,6 +54,12 @@ def scan_price_deviations(
         deviation_pct = (current_price - baseline) / baseline * 100
         if abs(deviation_pct) < min_deviation_pct:
             continue
+        if len(prior_values) >= 13:
+            confidence = "high"
+        elif len(prior_values) >= 6:
+            confidence = "medium"
+        else:
+            confidence = "low"
         opportunities.append(
             {
                 "item_name": latest.item_name,
@@ -63,9 +71,7 @@ def scan_price_deviations(
                 "deviation_pct": deviation_pct,
                 "discount_pct": max(0.0, -deviation_pct),
                 "history_samples": len(prior_values),
-                "confidence": (
-                    "high" if len(prior_values) >= 13 else "medium" if len(prior_values) >= 6 else "low"
-                ),
+                "confidence": confidence,
                 "source": latest.source,
                 "observed_at": latest.observed_at.isoformat(),
                 "signal": "below_baseline" if deviation_pct < 0 else "above_baseline",
