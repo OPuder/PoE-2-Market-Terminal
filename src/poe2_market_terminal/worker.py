@@ -86,7 +86,15 @@ class MarketBackgroundWorker:
             self._state = "syncing"
         try:
             client = self.client_factory()
-            league = self.settings.league or client.current_league()
+            preferences = self.store.get_app_settings()
+            league_selection = str(preferences["league_selection"])
+            league = (
+                self.settings.league
+                if self.settings.league
+                else client.current_league()
+                if league_selection == "current"
+                else league_selection
+            )
             observations, combinations, category_counts = client.collect(league)
             for observation in observations:
                 self.store.add_observation(observation)
