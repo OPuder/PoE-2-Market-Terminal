@@ -212,3 +212,21 @@
 .pulse-rally_watch{border-color:#4c5365}
 @media(max-width:1100px){.currency-pulse-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.currency-pulse-panel{padding:12px}.currency-pulse-grid{grid-template-columns:1fr}.currency-pulse-price{font-size:17px}}
+
+
+/* Hideout Warrior: indicative cross-currency matrix */
+.currency-exchange-panel{margin:18px 0;padding:18px}
+.currency-exchange-table-wrap{width:100%;overflow-x:auto}
+.currency-exchange-table{width:100%;border-collapse:collapse;min-width:560px}
+.currency-exchange-table th{padding:10px 12px;text-align:left;color:#879080;font-size:8px;letter-spacing:1px;font-weight:600;border-bottom:1px solid #343b30}
+.currency-exchange-table td{padding:11px 12px;border-bottom:1px solid #292f27;color:#c5cbbd;font-size:10px}
+.currency-exchange-table tbody tr:hover{background:#1b2119}
+.currency-exchange-table td strong{color:#e2d0a1;font:600 13px var(--display)}
+.currency-exchange-table td span{color:#828c7b;font-size:8px}
+.currency-exchange-table td small{display:block;margin-top:3px;color:#778171;font-size:8px}
+.exchange-confidence{display:inline-block;padding:3px 6px;border:1px solid #49513c;border-radius:3px;text-transform:uppercase;letter-spacing:.5px}
+.confidence-high{color:#a7c58e!important;border-color:#536947!important}
+.confidence-medium{color:#c7b989!important}
+.confidence-low{color:#a49b88!important}
+.exchange-disclaimer{margin:12px 0 0;color:#7f8878;font-size:9px;line-height:1.6}
+@media(max-width:520px){.currency-exchange-panel{padding:12px}}
