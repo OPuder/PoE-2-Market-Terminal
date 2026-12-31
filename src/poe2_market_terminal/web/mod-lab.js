@@ -21,7 +21,7 @@ async function loadModValuations() {
         ? nativePrice(row.median_price, row.price_currency)
         : divine(row.median_divine);
       const premium = row.premium_vs_base_divine == null ? '<span class="value-muted">—</span>' : `<span class="premium-positive">+${divine(row.premium_vs_base_divine)}</span>`;
-      return `<tr><td>${modEscape(row.item_base)}</td><td><div class="mod-combo">${mods}</div></td><td class="value-cell">${medianValue}</td><td>${range}</td><td>${row.sample_count} <span class="value-muted">(${row.priced_sample_count} DIV-normalized)</span></td><td>${premium}</td><td>${modEscape(row.league)}<br><span class="value-muted">${modEscape(row.latest_source)} · ${new Date(row.latest_observed_at).toLocaleDateString()}</span></td></tr>`;
+      return `<tr><td>${modEscape(row.item_base)}<small class="table-subline">${modEscape(row.item_family || "equipment")} · Tier ${row.tier ?? "—"}</small></td><td><div class="mod-combo">${mods}</div></td><td class="value-cell">${medianValue}</td><td>${range}</td><td>${row.sample_count} <span class="value-muted">(${row.priced_sample_count} DIV-normalized)</span></td><td>${premium}</td><td>${modEscape(row.league)}<br><span class="value-muted">${modEscape(row.latest_source)} · ${new Date(row.latest_observed_at).toLocaleDateString()}</span></td></tr>`;
     }).join("") : '<tr><td colspan="7" class="table-empty">No mod-combination observations yet. Add a real item price above to start building your database.</td></tr>';
   } catch (error) {
     target.innerHTML = '<tr><td colspan="7" class="table-empty">Could not load mod valuations. Check the local API.</td></tr>';
