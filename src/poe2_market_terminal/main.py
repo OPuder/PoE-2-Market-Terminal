@@ -101,6 +101,22 @@ class AppSettingsRequest(BaseModel):
         return normalize_hotkey(value)
 
 
+class ResearchQueueCreateRequest(BaseModel):
+    item_family: str = Field(pattern="^(tablet|waystone)$")
+    item_base: str = Field(min_length=1, max_length=160)
+    tier: int = Field(ge=1, le=20)
+    mods: list[str] = Field(default_factory=list, max_length=12)
+    league: str = Field(min_length=1, max_length=120)
+    priority: int = Field(default=50, ge=1, le=100)
+    reason: str = Field(default="manual", min_length=1, max_length=80)
+    notes: str = Field(default="", max_length=500)
+
+
+class ResearchQueueUpdateRequest(BaseModel):
+    status: str = Field(pattern="^(queued|ready_for_review|observed|stale|failed)$")
+    notes: str | None = Field(default=None, max_length=500)
+
+
 class CraftingRecipeSaveRequest(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     request: CraftingEVRequest
@@ -367,6 +383,36 @@ def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> 
         "minimum_history": 3,
         "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
     }
+
+
+@app.get("/api/research-queue")
+def get_research_queue(status: str | None = None) -> list[dict[str, object]]:
+    return store.list_research_tasks(status)
+
+
+@app.post("/api/research-queue")
+def add_research_queue_task(request: ResearchQueueCreateRequest) -> dict[str, object]:
+    return store.add_research_task(**request.model_dump())
+
+
+@app.patch("/api/research-queue/{task_id}")
+def update_research_queue_task(
+    task_id: int, request: ResearchQueueUpdateRequest
+) -> dict[str, object]:
+    try:
+        result = store.update_research_task(task_id, **request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Research task not found.")
+    return result
+
+
+@app.delete("/api/research-queue/{task_id}")
+def delete_research_queue_task(task_id: int) -> dict[str, bool]:
+    if not store.delete_research_task(task_id):
+        raise HTTPException(status_code=404, detail="Research task not found.")
+    return {"deleted": True}
 
 
 @app.get("/api/crafting/recipes")
