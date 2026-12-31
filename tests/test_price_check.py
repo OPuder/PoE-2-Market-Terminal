@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from poe2_market_terminal.item_import import ItemTextRequest, parse_item_text
 from poe2_market_terminal.ingame_companion import build_price_check_url
+from poe2_market_terminal.item_import import ItemTextRequest, parse_item_text
 from poe2_market_terminal.main import app
 from poe2_market_terminal.price_check import (
     PriceCheckRequest,
