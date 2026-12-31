@@ -33,7 +33,7 @@ class CraftingEVRequest(BaseModel):
     outcomes: list[CraftingOutcome] = Field(min_length=2, max_length=10)
 
     @model_validator(mode="after")
-    def validate_probability_distribution(self) -> "CraftingEVRequest":
+    def validate_probability_distribution(self) -> CraftingEVRequest:
         total = sum(outcome.probability_pct for outcome in self.outcomes)
         if abs(total - 100.0) > 0.01:
             raise ValueError(f"Outcome probabilities must add up to 100% (currently {total:g}%).")
