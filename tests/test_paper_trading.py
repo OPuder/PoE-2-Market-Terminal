@@ -134,7 +134,6 @@ def test_paper_trade_rejects_unknown_exchange_rate_and_overselling(tmp_path):
         raise AssertionError("Expected overselling to be rejected.")
 
 
-
 def test_buy_rejects_unpriced_stash_when_divine_reserve_cannot_be_verified(tmp_path):
     store = seeded_store(tmp_path)
 
@@ -150,4 +149,6 @@ def test_buy_rejects_unpriced_stash_when_divine_reserve_cannot_be_verified(tmp_p
     except ValueError as exc:
         assert "Cannot verify the 25 DIV reserve" in str(exc)
     else:
-        raise AssertionError("Expected unpriced stash currencies to block reserve calculation.")
+        raise AssertionError(
+            "Expected unpriced stash currencies to block reserve calculation."
+        )
