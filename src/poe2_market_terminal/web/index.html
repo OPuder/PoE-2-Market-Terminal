@@ -151,6 +151,17 @@
         <div class="page-heading"><div><div class="eyebrow">DISCOVER & COMPARE</div><h1>Market <em>explorer.</em></h1><p>Search your collected observations and compare asking prices with completed trades.</p></div><span class="page-icon">⌕</span></div>
         <div class="toolbar panel"><label class="search-box"><span>⌕</span><input id="market-search" type="search" placeholder="Search items, currencies, sources…"></label><select id="category-filter" aria-label="Filter by category"><option value="">All categories</option><option value="currency">Currency</option><option value="unique">Unique</option><option value="rare">Rare</option><option value="crafting">Crafting</option><option value="other">Other</option></select><select id="kind-filter" aria-label="Filter by price type"><option value="">All price types</option><option value="listing">Listings</option><option value="completed_trade">Completed trades</option><option value="estimate">Estimates</option></select></div>
         <div class="panel market-table-panel"><div class="panel-head"><div><h3>Market observations</h3><p id="market-result-count">Loading collected records…</p></div><span class="muted-caption">VALUES IN DIVINE WHERE AVAILABLE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>CATEGORY</th><th>PRICE</th><th>PRICE TYPE</th><th>LEAGUE</th><th>SOURCE</th><th>OBSERVED</th></tr></thead><tbody id="market-rows"><tr><td colspan="7" class="table-empty">No market observations collected yet.</td></tr></tbody></table></div></div>
+        <section class="panel market-item-preview" id="market-item-preview" hidden aria-live="polite">
+          <div class="panel-head">
+            <div><div class="eyebrow">ITEM INSPECTION</div><h3 id="market-preview-title">Select an item</h3><p id="market-preview-subtitle">Hover, click or focus a market row to inspect its recorded details.</p></div>
+            <div class="preview-actions"><button class="button button-secondary" id="market-preview-compare" type="button" disabled>Add to compare</button><button class="icon-button" id="market-preview-close" type="button" aria-label="Close item preview">×</button></div>
+          </div>
+          <div id="market-preview-content" class="market-preview-content"></div>
+        </section>
+        <section class="panel market-compare-panel" id="market-compare-panel" hidden>
+          <div class="panel-head"><div><div class="eyebrow">SIDE-BY-SIDE</div><h3>Item comparison</h3><p id="market-compare-count">Compare 2–4 collected items.</p></div><button class="button button-secondary" id="market-compare-clear" type="button">Clear comparison</button></div>
+          <div id="market-compare-content" class="table-wrap"></div>
+        </section>
       </section>
 
       <section class="view" id="view-mods">
