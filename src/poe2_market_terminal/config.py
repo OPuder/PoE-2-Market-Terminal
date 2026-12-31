@@ -57,7 +57,7 @@ class Settings:
             data_dir=data_dir,
             database_path=database_path,
             league=os.getenv("POE2_LEAGUE") or None,
-            refresh_seconds=max(60, int(os.getenv("POE2_REFRESH_SECONDS", "3600"))),
+            refresh_seconds=max(3600, int(os.getenv("POE2_REFRESH_SECONDS", "3600"))),
             risk=RiskProfile(
                 starting_capital_divine=float(os.getenv("POE2_STARTING_CAPITAL_DIVINE", "100"))
             ),
