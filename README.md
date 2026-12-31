@@ -62,7 +62,9 @@ The global price-check hotkey defaults to Ctrl+Shift+D and supports validated mo
 
 The **Mod Intelligence** workspace stores observed prices for complete item-base + modifier combinations, grouped by league. It reports sample count, Divine-normalized median and range, and — only where base-only observations exist — the observed price difference versus that base. A complete item price is never misrepresented as the standalone value of one affix.
 
-The regex builder creates Path of Exile 2 stash/vendor search groups for the selected base and every selected modifier, with AND matching and a 250-character length check. Paste a fitting result into the in-game search field. Use the English client wording for the most reliable matches. Mod prices are only as good as the observations entered or imported; the app does not fabricate missing values.
+The regex builder creates Path of Exile 2 stash/vendor search groups for the selected base and every selected modifier, with AND matching and a 250-character length check. Paste a fitting result into the in-game search field. Use the English client wording for the most reliable matches. Tablet and Waystone combinations are grouped by exact family, base, tier and modifiers. The Mod Lab sorts by observed premium over a comparable base-only item, not raw listing price; this is not a guaranteed profit estimate.
+
+The Crafting EV panel calculates batch cost, expected net profit, ROI, loss probability, target-profit probability, expected valuable hits and break-even hit chance. Users enter their own probability distribution and expected realizable sale prices; the distribution must total 100%. The inventory fill helper uses manually entered free slots and item dimensions. Strategies can be saved, loaded and compared (2–4 at a time). No official modifier odds are invented, and no crafting/trading actions are automated. Verified game-mechanics odds, sensitivity analysis and fully sourced market-price integration remain future work.
 
 
 ## Live PoE 2 market ingestion
