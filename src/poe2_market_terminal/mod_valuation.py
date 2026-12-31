@@ -54,10 +54,7 @@ def build_stash_regex(request: RegexRequest) -> dict[str, object]:
     if not terms:
         raise ValueError("Enter an item base or at least one modifier.")
 
-    escaped_terms = [
-        re.escape(term).replace(r"\ ", " ").replace('"', r'\\"')
-        for term in terms
-    ]
+    escaped_terms = [re.escape(term).replace(r"\ ", " ").replace('"', r'\\"') for term in terms]
     pattern = " ".join(f'"{term}"' for term in escaped_terms)
     length = len(pattern)
     return {
@@ -74,9 +71,9 @@ def summarize_mod_observations(
     observations: list[ModComboObservation],
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
-    groups: dict[
-        tuple[str, str, str, str, tuple[str, ...]], list[ModComboObservation]
-    ] = defaultdict(list)
+    groups: dict[tuple[str, str, str, str, tuple[str, ...]], list[ModComboObservation]] = (
+        defaultdict(list)
+    )
     for observation in observations:
         key = (
             observation.item_base.casefold(),
@@ -100,9 +97,7 @@ def summarize_mod_observations(
         native_values = [record.price_amount for record in records]
         mods = sorted(latest.mods, key=str.casefold)
         baseline = (
-            base_medians.get((base_key, league_key, price_kind, currency_key))
-            if mods
-            else None
+            base_medians.get((base_key, league_key, price_kind, currency_key)) if mods else None
         )
         median_value = median(values) if values else None
         summaries.append(
