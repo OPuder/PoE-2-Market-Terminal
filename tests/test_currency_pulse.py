@@ -102,17 +102,16 @@ def test_currency_pulse_validates_thresholds_and_requires_enough_history():
 
 
 def test_currency_pulse_includes_exchange_category_items():
-    catalyst = row(
-        "Catalyst of Quality",
-        0.02,
-        0,
-        category=MarketCategory.EXCHANGE,
-    ).model_copy(update={"exchange_type": "Breach"})
-    results = scan_currency_pulse(
-        [row("Catalyst of Quality", price, hour) for hour, price in enumerate([0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.02])]
-        + [catalyst],
-        league="Standard",
-    )
+    history = [
+        row(
+            "Catalyst of Quality",
+            price,
+            hour,
+            category=MarketCategory.EXCHANGE,
+        ).model_copy(update={"exchange_type": "Breach"})
+        for hour, price in enumerate([0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.02])
+    ]
+    results = scan_currency_pulse(history, league="Standard")
 
     assert results
     assert results[0]["exchange_type"] == "Breach"
