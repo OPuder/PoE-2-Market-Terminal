@@ -191,14 +191,32 @@ function renderPaper() {
   $("#overview-paper-deployed").textContent = Number(paper.summary.deployed_divine ?? 0).toFixed(2);
   $("#overview-paper-positions").textContent = String((paper.positions || []).length);
   $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}`;
+  const risk = paper.risk_settings || {
+    max_position_divine: 15,
+    max_invested_divine: 75,
+    reserve_mode: "amount",
+    reserve_value: 25,
+    max_loss_per_position_divine: 3,
+    max_open_positions: 8,
+  };
+  $("#paper-risk-max-position").textContent = Number(risk.max_position_divine).toFixed(2) + " DIV";
+  $("#paper-risk-max-invested").textContent = Number(risk.max_invested_divine).toFixed(2) + " DIV";
+  $("#paper-risk-reserve").textContent = risk.reserve_mode === "percent"
+    ? Number(risk.reserve_value).toFixed(1) + "%"
+    : Number(risk.reserve_value).toFixed(2) + " DIV";
+  $("#paper-risk-max-open").textContent = String(risk.max_open_positions);
+  const warnings = paper.risk_warnings || [];
+  $("#paper-risk-warning").textContent = "Loss warning: " + Number(risk.max_loss_per_position_divine).toFixed(2) + " DIV per position. Warnings never trigger an automatic sale. " + warnings.join(" ");
   const positions = paper.positions || [];
-  $("#paper-position-count").textContent = `${positions.length} open position${positions.length === 1 ? "" : "s"} · max 8`;
+  $("#paper-position-count").textContent = `${positions.length} open position${positions.length === 1 ? "" : "s"} · max ${risk.max_open_positions}`;
   $("#paper-position-rows").innerHTML = positions.length ? positions.map((p) => {
     const pnl = p.unrealized_pnl_divine;
+    const lossLimit = Number(risk.max_loss_per_position_divine || 0);
+    const lossWarning = pnl != null && pnl < -lossLimit;
     const quoteMeta = p.market_price_source
       ? `<small class="table-subline">${escapeHtml(titleCase(p.market_price_kind))} · ${escapeHtml(p.market_price_source)} · ${escapeHtml(p.market_price_league)} · ${escapeHtml(niceDate(p.market_price_observed_at))}</small>`
       : '<small class="table-subline">No verified listing or completed-trade quote</small>';
-    return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "—" : div(p.market_value_divine)}${quoteMeta}</td><td>${pnl == null ? "—" : `<span class="${pnl < -3 ? "type-pill estimate" : ""}" title="${pnl < -3 ? "Loss warning: below -3 DIV. No automatic sale." : ""}">${div(pnl)}${pnl < -3 ? " · WARNING" : ""}</span>`}</td></tr>`;
+    return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "—" : div(p.market_value_divine)}${quoteMeta}</td><td>${pnl == null ? "—" : `<span class="${lossWarning ? "type-pill estimate" : ""}" title="${lossWarning ? "Loss warning: below -" + lossLimit + " DIV. No automatic sale." : ""}">${div(pnl)}${lossWarning ? " · WARNING" : ""}</span>`}</td></tr>`;
   }).join("") : '<tr><td colspan="5" class="table-empty">No open paper positions.</td></tr>';
   const trades = paper.transactions || [];
   $("#paper-transaction-rows").innerHTML = trades.length ? trades.map((t) => `<tr><td>${escapeHtml(niceDate(t.created_at))}</td><td><span class="type-pill ${t.action === "buy" ? "listing" : "completed_trade"}">${escapeHtml(titleCase(t.action))}</span></td><td>${escapeHtml(t.item_name)}</td><td>${Number(t.quantity).toLocaleString()}</td><td>${Number(t.total_divine).toFixed(2)} DIV</td><td>${t.realized_pnl_divine == null ? "—" : div(t.realized_pnl_divine)}</td></tr>`).join("") : '<tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr>';
@@ -231,6 +249,25 @@ function renderSettings() {
     form.elements.hotkey.value = settings.hotkey;
     form.elements.notifications_enabled.checked = Boolean(settings.notifications_enabled);
     form.elements.sound_enabled.checked = Boolean(settings.sound_enabled);
+  }
+  const risk = state.paper?.risk_settings;
+  const riskForm = $("#paper-risk-form");
+  if (risk && riskForm && document.activeElement?.form !== riskForm) {
+    riskForm.elements.preset.value = risk.preset;
+    riskForm.elements.reserve_mode.value = risk.reserve_mode;
+    riskForm.elements.reserve_value.value = risk.reserve_value;
+    riskForm.elements.max_position_divine.value = risk.max_position_divine;
+    riskForm.elements.max_invested_divine.value = risk.max_invested_divine;
+    riskForm.elements.max_loss_per_position_divine.value = risk.max_loss_per_position_divine;
+    riskForm.elements.max_open_positions.value = risk.max_open_positions;
+  }
+  const exposureWarning = $("#paper-risk-exposure-warning");
+  if (exposureWarning) exposureWarning.textContent = (state.paper?.risk_warnings || []).join(" ");
+  const reserveHelp = $("#reserve-value-help");
+  if (reserveHelp && risk) {
+    reserveHelp.textContent = risk.reserve_mode === "percent"
+      ? "This percentage of the total wallet value remains protected."
+      : "This fixed Divine amount remains protected.";
   }
   const status = $("#hotkey-status");
   if (status) {
@@ -413,6 +450,70 @@ async function saveProfile(form, feedbackSelector, closeOnSuccess = false) {
     if (feedback) feedback.textContent = String(error.message || "Could not save inventory.");
   }
 }
+const riskForm = $("#paper-risk-form");
+const riskPresets = {
+  balanced: {
+    reserve_mode: "amount", reserve_value: 25, max_position_divine: 15,
+    max_invested_divine: 75, max_loss_per_position_divine: 3, max_open_positions: 8,
+  },
+  aggressive: {
+    reserve_mode: "percent", reserve_value: 10, max_position_divine: 25,
+    max_invested_divine: 90, max_loss_per_position_divine: 5, max_open_positions: 12,
+  },
+};
+function applyRiskPreset(preset) {
+  const values = riskPresets[preset];
+  if (!values || !riskForm) return;
+  for (const [key, value] of Object.entries(values)) riskForm.elements[key].value = value;
+  const help = $("#reserve-value-help");
+  if (help) help.textContent = values.reserve_mode === "percent"
+    ? "This percentage of the total wallet value remains protected."
+    : "This fixed Divine amount remains protected.";
+}
+riskForm?.elements.preset.addEventListener("change", (event) => {
+  if (event.currentTarget.value !== "custom") applyRiskPreset(event.currentTarget.value);
+});
+riskForm?.addEventListener("input", (event) => {
+  if (event.target.name && event.target.name !== "preset") riskForm.elements.preset.value = "custom";
+});
+riskForm?.elements.reserve_mode.addEventListener("change", () => {
+  const help = $("#reserve-value-help");
+  if (help) help.textContent = riskForm.elements.reserve_mode.value === "percent"
+    ? "This percentage of the total wallet value remains protected."
+    : "This fixed Divine amount remains protected.";
+});
+riskForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const payload = {
+    preset: String(data.get("preset")),
+    reserve_mode: String(data.get("reserve_mode")),
+    reserve_value: Number(data.get("reserve_value")),
+    max_position_divine: Number(data.get("max_position_divine")),
+    max_invested_divine: Number(data.get("max_invested_divine")),
+    max_loss_per_position_divine: Number(data.get("max_loss_per_position_divine")),
+    max_open_positions: Number(data.get("max_open_positions")),
+  };
+  const feedback = $("#paper-risk-feedback");
+  feedback.textContent = "Saving and validating risk limits…";
+  try {
+    const response = await fetch("/api/paper/risk-settings", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not save risk limits.");
+    state.paper = {...(state.paper || {}), risk_settings: result};
+    await loadPaper();
+    renderSettings();
+    feedback.textContent = "Risk limits saved. Existing positions and transaction history were not changed.";
+    toast("Paper risk settings saved.");
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not save risk limits.");
+  }
+});
 $("#app-settings-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
