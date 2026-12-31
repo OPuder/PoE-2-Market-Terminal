@@ -13,7 +13,7 @@ from .market import MarketCategory, MarketObservation, PriceKind
 from .mod_valuation import ModComboObservation
 
 BASE_URL = "https://poe.ninja/poe2/api/economy"
-USER_AGENT = "PoE2MarketTerminal/0.1.0 (local desktop market research)"
+USER_AGENT = "PoE2MarketTerminal/0.1.0 (+https://github.com/OPuder/PoE-2-Market-Terminal)"
 
 
 class PoeNinjaRateLimitError(RuntimeError):
@@ -157,6 +157,23 @@ def _optional_float(value: object) -> float | None:
     return parsed if parsed > 0 else None
 
 
+def _nonnegative_float(value: object) -> float | None:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed >= 0 else None
+
+
+def _display_currency_name(value: str) -> str:
+    known = {
+        "divine": "Divine Orb",
+        "chaos": "Chaos Orb",
+        "exalted": "Exalted Orb",
+    }
+    return known.get(value.casefold(), value)
+
+
 def _core_item_names(core: object) -> dict[str, str]:
     if not isinstance(core, dict):
         return {}
@@ -182,7 +199,9 @@ def _primary_currency_name(payload: dict[str, object], fallback: str = "") -> st
     primary_id = str(core.get("primary") or fallback).strip()
     if not primary_id:
         return fallback
-    return _core_item_names(core).get(primary_id, primary_id)
+    return _core_item_names(core).get(
+        primary_id, _display_currency_name(primary_id)
+    )
 
 
 def exchange_observations_from_overview(
@@ -225,7 +244,9 @@ def exchange_observations_from_overview(
         if isinstance(max_volume_id, dict):
             max_volume_name = str(max_volume_id.get("name") or "").strip() or None
         elif max_volume_id is not None:
-            max_volume_name = item_names.get(str(max_volume_id), str(max_volume_id))
+            max_volume_name = item_names.get(
+                str(max_volume_id), _display_currency_name(str(max_volume_id))
+            )
         else:
             max_volume_name = None
         divine = primary.casefold() in {"divine", "divine orb", "divine-orb"}
@@ -240,7 +261,7 @@ def exchange_observations_from_overview(
                 price_currency=primary,
                 divine_value=price if divine else None,
                 exchange_type=exchange_type,
-                volume_primary_value=_optional_float(line.get("volumePrimaryValue")),
+                volume_primary_value=_nonnegative_float(line.get("volumePrimaryValue")),
                 max_volume_currency=max_volume_name,
                 max_volume_rate=_optional_float(line.get("maxVolumeRate")),
                 sparkline=line.get("sparkline"),
