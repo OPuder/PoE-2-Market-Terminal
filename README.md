@@ -2,6 +2,8 @@
 
 A local-first market intelligence and paper-trading terminal for Path of Exile 2.
 
+> **Product roadmap:** See [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md) for the consolidated feature requirements, current baseline, limitations, open decisions, acceptance criteria, and delivery plan.
+
 ## Goals
 
 - Monitor currency, uniques, rares, and crafting materials.
