@@ -108,7 +108,12 @@ def test_crafting_ev_api_returns_user_assumption_results():
             "probability_source": "Manual test assumption",
             "outcomes": [
                 {"label": "Low", "probability_pct": 80, "expected_sale_divine": 0.3},
-                {"label": "Valuable", "probability_pct": 20, "expected_sale_divine": 2, "is_valuable_hit": True},
+                {
+                    "label": "Valuable",
+                    "probability_pct": 20,
+                    "expected_sale_divine": 2,
+                    "is_valuable_hit": True,
+                },
             ],
         },
     )
