@@ -1,0 +1,65 @@
+from datetime import UTC, datetime
+
+import pytest
+
+from poe2_market_terminal.mod_valuation import (
+    ModComboObservation,
+    RegexRequest,
+    build_stash_regex,
+    summarize_mod_observations,
+)
+
+
+def observation(item_base, mods, price, observed_at):
+    return ModComboObservation(
+        source="test market",
+        league="Standard",
+        item_base=item_base,
+        mods=mods,
+        price_amount=price,
+        price_currency="Divine",
+        observed_at=observed_at,
+    )
+
+
+def test_regex_uses_quoted_and_groups_for_base_and_each_mod():
+    result = build_stash_regex(
+        RegexRequest(
+            item_base="Expert Bow",
+            mods=["+2 to Projectile Skills", "increased Attack Speed"],
+        )
+    )
+    assert result["pattern"] == (
+        '"Expert\\ Bow" "\\+2\\ to\\ Projectile\\ Skills" '
+        '"increased\\ Attack\\ Speed"'
+    )
+    assert result["fits"] is True
+    assert result["length"] == len(result["pattern"])
+
+
+def test_regex_reports_when_game_limit_is_exceeded():
+    result = build_stash_regex(
+        RegexRequest(item_base="A very long item base", mods=["a very long modifier"], max_length=10)
+    )
+    assert result["fits"] is False
+    assert result["length"] > result["max_length"]
+
+
+def test_mod_combo_summary_uses_exact_combo_and_base_only_comparison():
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
+    records = [
+        observation("Expert Bow", [], 2, timestamp),
+        observation("Expert Bow", [], 4, timestamp),
+        observation("Expert Bow", ["+2 to Projectile Skills", "Attack Speed"], 12, timestamp),
+        observation("Expert Bow", ["Attack Speed", "+2 to Projectile Skills"], 16, timestamp),
+    ]
+    summaries = summarize_mod_observations(records)
+    combo = next(row for row in summaries if row["mods"])
+    assert combo["sample_count"] == 2
+    assert combo["median_divine"] == 14
+    assert combo["premium_vs_base_divine"] == 12
+
+
+def test_mods_are_deduplicated_case_insensitively():
+    with pytest.raises(ValueError, match="Duplicate modifiers"):
+        observation("Expert Bow", ["Attack Speed", "attack speed"], 1, datetime.now(UTC))
