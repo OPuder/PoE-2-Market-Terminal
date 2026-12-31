@@ -103,7 +103,6 @@ def test_retry_after_parser_accepts_seconds_and_uses_safe_fallback():
     assert _retry_after_seconds("invalid") == 3600
 
 
-
 def test_exchange_overview_resolves_core_item_names_and_keeps_liquidity_metadata():
     from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
 
