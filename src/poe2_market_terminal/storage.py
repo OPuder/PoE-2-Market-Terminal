@@ -452,10 +452,21 @@ class MarketStore:
             "wallet": self.get_paper_wallet(),
         }
 
+    def paper_realized_pnl(self) -> float:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COALESCE(SUM(realized_pnl_divine), 0) AS total "
+                "FROM paper_transactions"
+            ).fetchone()
+        return float(row["total"])
+
     def paper_positions(self) -> list[dict[str, object]]:
-        transactions = self.paper_transactions(limit=1000)
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM paper_transactions ORDER BY id"
+            ).fetchall()
         positions: dict[str, dict[str, object]] = {}
-        for trade in reversed(transactions):
+        for trade in rows:
             name = str(trade["item_name"])
             key = name.casefold()
             position = positions.setdefault(
