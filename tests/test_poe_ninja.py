@@ -94,7 +94,6 @@ def test_tablet_rows_are_classified_as_tablets_not_uniques():
     assert combos[0].item_family == "tablet"
 
 
-
 def test_retry_after_parser_accepts_seconds_and_uses_safe_fallback():
     from poe2_market_terminal.poe_ninja import _retry_after_seconds
 
