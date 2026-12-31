@@ -75,7 +75,11 @@ def parse_item_text(request: ItemTextRequest) -> dict[str, object]:
     rarity = lines[rarity_index].split(":", 1)[1].strip()
     item_name = lines[rarity_index + 1]
     item_base = lines[rarity_index + 2]
-    mods = list(\n        dict.fromkeys(line for line in lines[rarity_index + 3 :] if _looks_like_modifier(line))\n    )
+    mods = list(
+        dict.fromkeys(
+            line for line in lines[rarity_index + 3 :] if _looks_like_modifier(line)
+        )
+    )
     return {
         "rarity": rarity,
         "item_name": item_name,
