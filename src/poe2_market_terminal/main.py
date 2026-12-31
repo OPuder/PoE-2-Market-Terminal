@@ -46,6 +46,14 @@ def health() -> dict[str, str | int]:
 
 
 
+class PaperTradeRequest(BaseModel):
+    action: str
+    item_name: str = Field(min_length=1, max_length=200)
+    quantity: float = Field(gt=0, le=1_000_000_000)
+    unit_price: float = Field(gt=0, le=1_000_000_000)
+    price_currency: str = Field(min_length=1, max_length=40)
+
+
 class PlayerProfileRequest(BaseModel):
     divine_orbs: float = Field(ge=0, le=1_000_000_000)
     exalted_orbs: float = Field(ge=0, le=1_000_000_000)
@@ -60,6 +68,86 @@ def get_player_profile() -> dict[str, object]:
 @app.put("/api/profile")
 def save_player_profile(profile: PlayerProfileRequest) -> dict[str, object]:
     return store.save_player_profile(profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs)
+
+
+
+@app.get("/api/paper")
+def get_paper_portfolio() -> dict[str, object]:
+    wallet = store.get_paper_wallet()
+    rates = store.get_currency_rates()
+    positions = store.paper_positions()
+    transactions = store.paper_transactions()
+    cash_divine = None
+    deployed_divine = sum(float(position["cost_divine"]) for position in positions)
+    if wallet is not None:
+        cash_divine = (
+            float(wallet["divine_balance"])
+            + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
+            + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
+        )
+    market_prices: dict[str, float] = {}
+    for observation in store.recent_observations(limit=10000):
+        key = observation.item_name.casefold()
+        if key not in market_prices:
+            value = observation.normalized_divine()
+            if value is not None:
+                market_prices[key] = value
+    for position in positions:
+        market_price = market_prices.get(str(position["item_name"]).casefold())
+        position["market_price_divine"] = market_price
+        position["market_value_divine"] = (
+            market_price * float(position["quantity"]) if market_price is not None else None
+        )
+        position["unrealized_pnl_divine"] = (
+            float(position["market_value_divine"]) - float(position["cost_divine"])
+            if position["market_value_divine"] is not None else None
+        )
+    return {
+        "initialized": wallet is not None,
+        "wallet": wallet,
+        "rates": rates,
+        "positions": positions,
+        "transactions": transactions,
+        "summary": {
+            "cash_divine": cash_divine,
+            "deployed_divine": deployed_divine,
+            "equity_at_cost_divine": (
+                cash_divine + deployed_divine if cash_divine is not None else None
+            ),
+            "realized_pnl_divine": sum(
+                float(row["realized_pnl_divine"] or 0) for row in transactions
+            ),
+            "unrealized_pnl_divine": sum(
+                float(position["unrealized_pnl_divine"] or 0) for position in positions
+            ),
+        },
+    }
+
+
+@app.post("/api/paper/initialize")
+def initialize_paper_portfolio() -> dict[str, object]:
+    try:
+        store.initialize_paper_wallet()
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return get_paper_portfolio()
+
+
+@app.post("/api/paper/trades", status_code=201)
+def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
+    rates = store.get_currency_rates()
+    try:
+        result = store.execute_paper_trade(
+            action=trade.action.casefold(),
+            item_name=trade.item_name,
+            quantity=trade.quantity,
+            unit_price=trade.unit_price,
+            price_currency=trade.price_currency,
+            rates=rates,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"trade": result, "portfolio": get_paper_portfolio()}
 
 
 @app.get("/api/market/observations")
