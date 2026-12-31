@@ -199,9 +199,7 @@ def _primary_currency_name(payload: dict[str, object], fallback: str = "") -> st
     primary_id = str(core.get("primary") or fallback).strip()
     if not primary_id:
         return fallback
-    return _core_item_names(core).get(
-        primary_id, _display_currency_name(primary_id)
-    )
+    return _core_item_names(core).get(primary_id, _display_currency_name(primary_id))
 
 
 def exchange_observations_from_overview(
@@ -234,9 +232,7 @@ def exchange_observations_from_overview(
             continue
         item_id = line.get("id") or line.get("currencyTypeId")
         metadata_name = item_names.get(str(item_id)) if item_id is not None else None
-        name = str(
-            line.get("currencyTypeName") or line.get("name") or metadata_name or ""
-        ).strip()
+        name = str(line.get("currencyTypeName") or line.get("name") or metadata_name or "").strip()
         price = _optional_float(line.get("primaryValue"))
         if not name or price is None:
             continue
@@ -356,8 +352,7 @@ class PoeNinjaClient:
             primary_for_type = _primary_currency_name(overview, primary)
             if not primary_for_type:
                 raise RuntimeError(
-                    f"Could not determine the price currency for {exchange_type} "
-                    "from poe.ninja."
+                    f"Could not determine the price currency for {exchange_type} from poe.ninja."
                 )
             if not primary:
                 primary = primary_for_type
