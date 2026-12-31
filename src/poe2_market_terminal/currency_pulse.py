@@ -9,6 +9,10 @@ from statistics import median
 from .market import MarketCategory, MarketObservation, PriceKind
 
 
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
 def scan_currency_pulse(
     observations: list[MarketObservation],
     *,
@@ -36,9 +40,7 @@ def scan_currency_pulse(
     if not 1 <= limit <= 200:
         raise ValueError("limit must be between 1 and 200")
 
-    current_time = now or datetime.now(UTC)
-    if current_time.tzinfo is None:
-        current_time = current_time.replace(tzinfo=UTC)
+    current_time = _as_utc(now or datetime.now(UTC))
     cutoff = current_time - timedelta(hours=max_age_hours)
     grouped: dict[tuple[str, str], list[MarketObservation]] = defaultdict(list)
 
@@ -51,9 +53,7 @@ def scan_currency_pulse(
             continue
         if observation.price_amount <= 0 or not observation.price_currency.strip():
             continue
-        observed_at = observation.observed_at
-        if observed_at.tzinfo is None:
-            observed_at = observed_at.replace(tzinfo=UTC)
+        observed_at = _as_utc(observation.observed_at)
         if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
             continue
         key = (observation.item_name.casefold(), observation.price_currency.casefold())
@@ -61,15 +61,12 @@ def scan_currency_pulse(
 
     signals: list[dict[str, object]] = []
     for history in grouped.values():
-        history.sort(key=lambda item: item.observed_at)
+        history.sort(key=lambda item: _as_utc(item.observed_at))
         # Keep a rolling seven-day window so old regimes do not dominate.
-        latest_at = history[-1].observed_at
-        if latest_at.tzinfo is None:
-            latest_at = latest_at.replace(tzinfo=UTC)
+        latest_at = _as_utc(history[-1].observed_at)
         window_start = latest_at - timedelta(days=7)
         history = [
-            item for item in history
-            if (item.observed_at.replace(tzinfo=UTC) if item.observed_at.tzinfo is None else item.observed_at) >= window_start
+            item for item in history if _as_utc(item.observed_at) >= window_start
         ]
         if len(history) < min_samples:
             continue
@@ -88,10 +85,18 @@ def scan_currency_pulse(
             recent_window = [float(item.price_amount) for item in history[-3:]]
             previous_level = float(median(previous_window))
             if previous_level > 0:
-                momentum_pct = (float(median(recent_window)) - previous_level) / previous_level * 100.0
+                momentum_pct = (
+                    (float(median(recent_window)) - previous_level)
+                    / previous_level
+                    * 100.0
+                )
 
         if deviation_pct <= -min_change_pct:
-            signal = "buy_watch" if momentum_pct is None or momentum_pct >= -2.0 else "wait_for_stabilization"
+            signal = (
+                "buy_watch"
+                if momentum_pct is None or momentum_pct >= -2.0
+                else "wait_for_stabilization"
+            )
         elif deviation_pct >= min_change_pct:
             signal = "sell_watch" if momentum_pct is None or momentum_pct <= 2.0 else "rally_watch"
         elif momentum_pct is not None and momentum_pct >= min_change_pct:
@@ -104,8 +109,10 @@ def scan_currency_pulse(
         distinct_prices = len({round(float(item.price_amount), 8) for item in history})
         sample_count = len(history)
         confidence = (
-            "high" if sample_count >= 12 and distinct_prices >= 4
-            else "medium" if sample_count >= 7 and distinct_prices >= 3
+            "high"
+            if sample_count >= 12 and distinct_prices >= 4
+            else "medium"
+            if sample_count >= 7 and distinct_prices >= 3
             else "low"
         )
         age_hours = max(0.0, (current_time - latest_at).total_seconds() / 3600.0)
