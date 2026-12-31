@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 
@@ -64,6 +65,18 @@ class MarketStore:
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS crafting_recipes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    request_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS paper_risk_settings (
@@ -349,6 +362,63 @@ class MarketStore:
                 """,
                 (status,),
             )
+
+    def list_crafting_recipes(self) -> list[dict[str, object]]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT id, name, request_json, created_at, updated_at "
+                "FROM crafting_recipes ORDER BY updated_at DESC, id DESC"
+            ).fetchall()
+        return [
+            {
+                "id": int(row["id"]),
+                "name": str(row["name"]),
+                "request": json.loads(row["request_json"]),
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ]
+
+    def save_crafting_recipe(
+        self, name: str, request: dict[str, object]
+    ) -> dict[str, object]:
+        clean_name = name.strip()
+        if not clean_name:
+            raise ValueError("Recipe name is required.")
+        if len(clean_name) > 80:
+            raise ValueError("Recipe name must be 80 characters or fewer.")
+        serialized = json.dumps(request, ensure_ascii=False, sort_keys=True)
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO crafting_recipes (name, request_json)
+                VALUES (?, ?)
+                ON CONFLICT(name) DO UPDATE SET
+                    request_json = excluded.request_json,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (clean_name, serialized),
+            )
+            row = connection.execute(
+                "SELECT id, name, request_json, created_at, updated_at "
+                "FROM crafting_recipes WHERE name = ? COLLATE NOCASE",
+                (clean_name,),
+            ).fetchone()
+        return {
+            "id": int(row["id"]),
+            "name": str(row["name"]),
+            "request": json.loads(row["request_json"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def delete_crafting_recipe(self, recipe_id: int) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM crafting_recipes WHERE id = ?", (recipe_id,)
+            )
+            return cursor.rowcount > 0
 
     def get_paper_risk_settings(self) -> dict[str, object]:
         with self._connect() as connection:
