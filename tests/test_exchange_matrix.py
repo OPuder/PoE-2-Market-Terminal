@@ -119,7 +119,6 @@ def test_exchange_matrix_rejects_invalid_result_limit():
         build_exchange_matrix([], league="Standard", limit=0)
 
 
-
 def test_exchange_matrix_compares_currency_and_catalyst_types():
     now = datetime.now(UTC)
     rows = [
