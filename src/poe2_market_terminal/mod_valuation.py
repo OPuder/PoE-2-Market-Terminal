@@ -71,7 +71,9 @@ def summarize_mod_observations(
     observations: list[ModComboObservation],
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
-    groups: dict[tuple[str, str, str, tuple[str, ...]], list[ModComboObservation]] = defaultdict(list)
+    groups: dict[
+        tuple[str, str, str, tuple[str, ...]], list[ModComboObservation]
+    ] = defaultdict(list)
     for observation in observations:
         key = (
             observation.item_base.casefold(),
