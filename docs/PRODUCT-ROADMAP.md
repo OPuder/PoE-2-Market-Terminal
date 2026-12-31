@@ -463,13 +463,9 @@ A feature is complete only when:
 - CI is green and a release artifact is produced where relevant.
 - Documentation explains limitations and user workflow.
 
-## 8. Immediate next actions
+## 8. Earlier immediate actions — superseded
 
-1. Add automatic queue suggestions for stale, unpriced and low-sample exact combinations, without automated trade-site requests.
-2. Extend Crafting EV with verified mechanics/empirical probability inputs only where evidence exists, plus sensitivity analysis and richer price provenance.
-3. Persist clipboard parser metadata with verified listings and improve touch ergonomics.
-4. Implement durable price alerts and validate Windows notification/sound behavior.
-5. Upgrade scanner and trading intelligence with realistic net-profit and confidence labels.
+The earlier generic action list has been superseded by the Hideout Warrior implementation order in Section 11. Do not use this section to determine the current next task. The current delivery status, completed work and next step are maintained in Sections 11–13.
 
 ---
 This roadmap is the working source of truth. Update status as code and tests are completed; never mark planned features complete without verified implementation.
@@ -576,6 +572,7 @@ Important interpretation:
 - A SELL WATCH means the quote is above its recent baseline and the short-term rally has stalled. It is not a guaranteed buyer or sale.
 - Currency prices remain in the feed's native quote currency. This slice does not yet calculate cross-currency executable spreads, fees, liquidity or net profit.
 - CI and packaged Windows validation must pass before this slice is considered release-verified.
+- CI run #288 initially stopped at Ruff formatting checks in the newly added test files; the test formatting was corrected. A follow-up run was queued. No release is claimed for this slice until the follow-up quality gate and Windows packaging complete.
 
 ### Next Hideout Warrior delivery sequence
 
@@ -612,6 +609,7 @@ Interpretation and limitations:
 Verification:
 - New unit and API tests are committed. The latest GitHub Actions run must complete successfully before this milestone is marked CI-verified.
 - Windows package and release must also complete before the feature is called release-verified.
+- CI run #295 exposed only Ruff formatting differences in the three new exchange-matrix test files; the test files were reformatted and the follow-up CI run #298 was queued. Test execution and Windows packaging are not yet confirmed for this milestone.
 - Installed-app acceptance testing remains outstanding until verified on the user's Windows machine.
 
 ### Next milestone
