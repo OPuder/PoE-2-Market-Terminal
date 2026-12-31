@@ -19,7 +19,7 @@ from .mod_valuation import (
     build_stash_regex,
     summarize_mod_observations,
 )
-from .poe_ninja import PoeNinjaClient
+from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
 from .price_check import (
     PriceCheckRequest,
     PriceListingRequest,
@@ -28,9 +28,11 @@ from .price_check import (
 )
 from .scanner import scan_price_deviations
 from .storage import MarketStore
+from .worker import MarketBackgroundWorker
 
 settings = Settings.from_env()
 store = MarketStore(settings.database_path)
+market_worker = MarketBackgroundWorker(store, settings)
 web_dir = Path(__file__).parent / "web"
 
 app = FastAPI(title="PoE 2 Market Terminal", version=__version__)
@@ -243,10 +245,31 @@ def mod_valuations(limit: int = 500) -> list[dict[str, object]]:
     return summarize_mod_observations(observations)
 
 
+@app.on_event("startup")
+def start_market_worker() -> None:
+    market_worker.start()
+
+
+@app.on_event("shutdown")
+def stop_market_worker() -> None:
+    market_worker.stop()
+
+
+@app.get("/api/worker/status")
+def market_worker_status() -> dict[str, object]:
+    return market_worker.status()
+
+
 @app.get("/api/sources/poe-ninja/leagues")
 def poe_ninja_leagues() -> list[dict[str, str]]:
     try:
         return PoeNinjaClient().leagues()
+    except PoeNinjaRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -254,22 +277,17 @@ def poe_ninja_leagues() -> list[dict[str, str]]:
 @app.post("/api/sources/poe-ninja/sync")
 def sync_poe_ninja() -> dict[str, object]:
     try:
-        client = PoeNinjaClient()
-        league = settings.league or client.current_league()
-        observations, combinations, category_counts = client.collect(league)
+        result = market_worker.run_once()
+    except PoeNinjaRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    for observation in observations:
-        store.add_observation(observation)
-    for combination in combinations:
-        store.add_mod_observation(combination)
     return {
-        "source": "poe.ninja economy API",
-        "league": league,
-        "market_observations_added": len(observations),
-        "mod_combinations_added": len(combinations),
-        "categories": category_counts,
+        **result,
         "price_kind": "listing",
         "rare_items": "Not supplied by the documented public poe.ninja economy API. Paste item text and record a verified asking price in Mod Intelligence.",
     }
