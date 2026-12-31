@@ -42,14 +42,14 @@ def test_exchange_matrix_calculates_both_directions_from_shared_quote():
     result = build_exchange_matrix(rows, league="Standard", now=now)
 
     forward = next(
-        pair for pair in result["pairs"]
-        if pair["from_currency"] == "Exalted Orb"
-        and pair["to_currency"] == "Chaos Orb"
+        pair
+        for pair in result["pairs"]
+        if pair["from_currency"] == "Exalted Orb" and pair["to_currency"] == "Chaos Orb"
     )
     reverse = next(
-        pair for pair in result["pairs"]
-        if pair["from_currency"] == "Chaos Orb"
-        and pair["to_currency"] == "Exalted Orb"
+        pair
+        for pair in result["pairs"]
+        if pair["from_currency"] == "Chaos Orb" and pair["to_currency"] == "Exalted Orb"
     )
     assert forward["rate"] == pytest.approx(18)
     assert reverse["rate"] == pytest.approx(1 / 18)
@@ -86,10 +86,7 @@ def test_exchange_matrix_uses_latest_observation_and_reports_history_count():
     ]
 
     result = build_exchange_matrix(rows, league="Standard", now=now)
-    pair = next(
-        pair for pair in result["pairs"]
-        if pair["from_currency"] == "Exalted Orb"
-    )
+    pair = next(pair for pair in result["pairs"] if pair["from_currency"] == "Exalted Orb")
     assert pair["from_quote_value"] == pytest.approx(0.18)
     assert pair["sample_count"] == 1
     assert pair["confidence"] == "low"
