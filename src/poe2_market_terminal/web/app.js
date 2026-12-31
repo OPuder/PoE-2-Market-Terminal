@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -405,6 +405,28 @@ function renderCurrencyPulse() {
     </article>`;
   }).join("");
 }
+function renderExchangeMatrix() {
+  const container = $("#currency-exchange-rows");
+  const status = $("#currency-exchange-status");
+  if (!container || !status) return;
+  const matrix = state.exchangeMatrix || {};
+  const pairs = matrix.pairs || [];
+  status.textContent = pairs.length ? pairs.length + " CROSS-RATES" : "WAITING FOR DATA";
+  if (!pairs.length) {
+    container.innerHTML = '<div class="empty-state"><strong>Exchange matrix is waiting for comparable quotes</strong><p>Sync the supported currency feed. At least two currencies must have fresh listing quotes in the same league, source and quote currency.</p></div>';
+    return;
+  }
+  container.innerHTML = `<div class="currency-exchange-table-wrap"><table class="currency-exchange-table">
+    <thead><tr><th>FROM</th><th>TO</th><th>INDICATIVE RATE</th><th>QUOTE BASIS</th><th>CONFIDENCE</th></tr></thead>
+    <tbody>${pairs.slice(0, 16).map((pair) => `<tr>
+      <td>${escapeHtml(pair.from_currency)}</td>
+      <td>${escapeHtml(pair.to_currency)}</td>
+      <td><strong>${Number(pair.rate).toLocaleString(undefined,{maximumFractionDigits:5})}</strong> <span>per 1</span></td>
+      <td>${escapeHtml(pair.quote_currency)}</td>
+      <td><span class="exchange-confidence confidence-${escapeHtml(pair.confidence)}">${escapeHtml(pair.confidence)}</span><small>${pair.sample_count} snapshots</small></td>
+    </tr>`).join("")}</tbody>
+  </table></div>`;
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -414,7 +436,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderSettings();
+  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderExchangeMatrix(); renderSettings();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -430,9 +452,9 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); renderData();
     await reloadAlerts();
     await loadLeagueChoices();
     if (state.activeView === "scanner") await loadScanner();
