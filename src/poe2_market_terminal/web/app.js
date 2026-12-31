@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -531,24 +531,7 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const data = new FormData(form);
-  const outcomes = [0, 1, 2].map((index) => ({
-    label: String(data.get("outcome_label_" + index) || "").trim(),
-    probability_pct: Number(data.get("probability_pct_" + index)),
-    expected_sale_divine: Number(data.get("expected_sale_divine_" + index)),
-    is_valuable_hit: form.elements["is_valuable_hit_" + index].checked,
-  }));
-  const payload = {
-    item_family: String(data.get("item_family")),
-    item_base: String(data.get("item_base") || "").trim(),
-    tier: Number(data.get("tier")),
-    target_mod_combo: String(data.get("target_mod_combo") || "").trim() || null,
-    batch_size: Number(data.get("batch_size")),
-    base_cost_divine: Number(data.get("base_cost_divine")),
-    crafting_cost_divine: Number(data.get("crafting_cost_divine")),
-    target_profit_per_item_divine: Number(data.get("target_profit_per_item_divine")),
-    probability_source: String(data.get("probability_source") || "Manual assumption").trim(),
-    outcomes,
-  };
+  const payload = craftingRequestFromForm(form);
   const feedback = $("#crafting-ev-feedback");
   const resultNode = $("#crafting-ev-result");
   feedback.textContent = "Calculating batch economics…";
@@ -586,6 +569,137 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
   } catch (error) {
     feedback.textContent = String(error.message || "Could not calculate batch EV.");
   }
+});
+function craftingRequestFromForm(form) {
+  const data = new FormData(form);
+  return {
+    item_family: String(data.get("item_family")),
+    item_base: String(data.get("item_base") || "").trim(),
+    tier: Number(data.get("tier")),
+    target_mod_combo: String(data.get("target_mod_combo") || "").trim() || null,
+    batch_size: Number(data.get("batch_size")),
+    base_cost_divine: Number(data.get("base_cost_divine")),
+    crafting_cost_divine: Number(data.get("crafting_cost_divine")),
+    target_profit_per_item_divine: Number(data.get("target_profit_per_item_divine")),
+    probability_source: String(data.get("probability_source") || "Manual assumption").trim(),
+    outcomes: [0, 1, 2].map((index) => ({
+      label: String(data.get("outcome_label_" + index) || "").trim(),
+      probability_pct: Number(data.get("probability_pct_" + index)),
+      expected_sale_divine: Number(data.get("expected_sale_divine_" + index)),
+      is_valuable_hit: form.elements["is_valuable_hit_" + index].checked,
+    })),
+  };
+}
+async function loadSavedCraftingRecipes() {
+  const select = $("#crafting-saved-recipes");
+  if (!select) return;
+  try {
+    const response = await fetch("/api/crafting/recipes");
+    if (!response.ok) throw new Error("Could not load saved strategies.");
+    state.savedCraftingRecipes = await response.json();
+    select.innerHTML = state.savedCraftingRecipes.map((recipe) => `<option value="${recipe.id}">${escapeHtml(recipe.name)} · ${escapeHtml(recipe.request.item_family)} · T${recipe.request.tier} · ${escapeHtml(recipe.request.item_base)}</option>`).join("");
+  } catch (error) {
+    $("#crafting-recipe-feedback").textContent = error.message || "Saved strategies unavailable."; 
+  }
+}
+function selectedCraftingRecipes() {
+  const select = $("#crafting-saved-recipes");
+  const ids = [...(select?.selectedOptions || [])].map((option) => Number(option.value));
+  return state.savedCraftingRecipes.filter((recipe) => ids.includes(recipe.id));
+}
+function loadCraftingRecipeIntoForm(recipe) {
+  const form = $("#crafting-ev-form");
+  const request = recipe.request;
+  form.elements.item_family.value = request.item_family;
+  form.elements.item_base.value = request.item_base;
+  form.elements.tier.value = request.tier;
+  form.elements.target_mod_combo.value = request.target_mod_combo || "";
+  form.elements.batch_size.value = request.batch_size;
+  form.elements.base_cost_divine.value = request.base_cost_divine;
+  form.elements.crafting_cost_divine.value = request.crafting_cost_divine;
+  form.elements.target_profit_per_item_divine.value = request.target_profit_per_item_divine;
+  form.elements.probability_source.value = request.probability_source;
+  for (let index = 0; index < 3; index += 1) {
+    const outcome = request.outcomes[index] || {label: "Outcome " + (index + 1), probability_pct: 0, expected_sale_divine: 0, is_valuable_hit: false};
+    form.elements["outcome_label_" + index].value = outcome.label;
+    form.elements["probability_pct_" + index].value = outcome.probability_pct;
+    form.elements["expected_sale_divine_" + index].value = outcome.expected_sale_divine;
+    form.elements["is_valuable_hit_" + index].checked = Boolean(outcome.is_valuable_hit);
+  }
+  $("#crafting-strategy-name").value = recipe.name;
+}
+$("#crafting-save-strategy")?.addEventListener("click", async () => {
+  const form = $("#crafting-ev-form");
+  if (!form.reportValidity()) return;
+  const name = $("#crafting-strategy-name").value.trim();
+  const feedback = $("#crafting-recipe-feedback");
+  if (!name) { feedback.textContent = "Enter a strategy name first."; return; }
+  feedback.textContent = "Saving strategy…";
+  try {
+    const response = await fetch("/api/crafting/recipes", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name, request: craftingRequestFromForm(form)}),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
+      throw new Error(detail || "Could not save strategy.");
+    }
+    feedback.textContent = "Strategy saved locally. Saving an existing name updates that strategy."; 
+    await loadSavedCraftingRecipes();
+    const select = $("#crafting-saved-recipes");
+    if (select) for (const option of select.options) option.selected = Number(option.value) === result.id;
+    toast("Crafting strategy saved.");
+  } catch (error) { feedback.textContent = String(error.message || "Could not save strategy."); }
+});
+$("#crafting-load-strategy")?.addEventListener("click", () => {
+  const selected = selectedCraftingRecipes();
+  if (selected.length !== 1) { $("#crafting-recipe-feedback").textContent = "Select exactly one strategy to load."; return; }
+  loadCraftingRecipeIntoForm(selected[0]);
+  $("#crafting-recipe-feedback").textContent = "Loaded " + selected[0].name + ". Review assumptions before calculating."; 
+});
+$("#crafting-compare-strategies")?.addEventListener("click", async () => {
+  const selected = selectedCraftingRecipes();
+  const feedback = $("#crafting-recipe-feedback");
+  if (selected.length < 2 || selected.length > 4) { feedback.textContent = "Select between two and four strategies to compare."; return; }
+  feedback.textContent = "Calculating selected strategies…";
+  try {
+    const results = await Promise.all(selected.map(async (recipe) => {
+      const response = await fetch("/api/crafting/ev", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(recipe.request)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not calculate " + recipe.name);
+      return {recipe, result};
+    }));
+    const fields = [
+      ["Item", (r) => r.recipe.request.item_base + " · " + r.recipe.request.item_family + " T" + r.recipe.request.tier],
+      ["Batch size", (r) => r.result.batch_size],
+      ["Unit cost", (r) => Number(r.result.unit_cost_divine).toFixed(2) + " DIV"],
+      ["Batch cost", (r) => Number(r.result.batch_cost_divine).toFixed(2) + " DIV"],
+      ["Expected net profit", (r) => Number(r.result.expected_net_profit_batch_divine).toFixed(2) + " DIV"],
+      ["Expected ROI", (r) => r.result.roi_pct == null ? "—" : Number(r.result.roi_pct).toFixed(2) + "%"],
+      ["Probability of loss", (r) => Number(r.result.probability_of_loss_pct).toFixed(1) + "%"],
+      ["Valuable hit chance", (r) => Number(r.result.valuable_hit_probability_pct).toFixed(1) + "%"],
+      ["Expected hits", (r) => Number(r.result.expected_valuable_hits).toFixed(2)],
+      ["Break-even hit chance", (r) => r.result.break_even_hit_probability_pct == null ? "—" : Number(r.result.break_even_hit_probability_pct).toFixed(2) + "%"],
+    ];
+    $("#crafting-recipe-comparison").innerHTML = `<div class="panel-head"><div><h4>Strategy comparison</h4><p>All values use each saved strategy’s own manual probability and resale assumptions.</p></div></div><div class="table-wrap"><table class="comparison-table"><thead><tr><th>METRIC</th>${results.map((r) => `<th>${escapeHtml(r.recipe.name)}</th>`).join("")}</tr></thead><tbody>${fields.map(([label, getter]) => `<tr><th>${escapeHtml(label)}</th>${results.map((r) => `<td>${escapeHtml(getter(r))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    $("#crafting-recipe-comparison").hidden = false;
+    feedback.textContent = "Compared " + selected.length + " saved strategies."; 
+  } catch (error) { feedback.textContent = String(error.message || "Could not compare strategies."); }
+});
+$("#crafting-delete-strategies")?.addEventListener("click", async () => {
+  const selected = selectedCraftingRecipes();
+  const feedback = $("#crafting-recipe-feedback");
+  if (!selected.length) { feedback.textContent = "Select one or more strategies to delete."; return; }
+  try {
+    for (const recipe of selected) {
+      const response = await fetch("/api/crafting/recipes/" + recipe.id, {method:"DELETE"});
+      if (!response.ok) throw new Error("Could not delete " + recipe.name);
+    }
+    $("#crafting-recipe-comparison").hidden = true;
+    feedback.textContent = "Selected strategies deleted."; 
+    await loadSavedCraftingRecipes();
+  } catch (error) { feedback.textContent = String(error.message || "Could not delete strategies."); }
 });
 $("#app-settings-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -727,6 +841,7 @@ if (copiedItemText) {
   }
 }
 refreshData();
+loadSavedCraftingRecipes();
 loadWorkerStatus();
 window.setInterval(refreshData, 60000);
 window.setInterval(loadWorkerStatus, 60000);
