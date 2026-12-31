@@ -380,9 +380,9 @@ function renderCurrencyPulse() {
   if (!container || !status) return;
   const rows = state.currencyPulse || [];
   const actionable = rows.filter((row) => row.signal !== "neutral");
-  status.textContent = rows.length ? rows.length + " CURRENCIES TRACKED" : "WAITING FOR HISTORY";
+  status.textContent = rows.length ? rows.length + " MARKET ASSETS TRACKED" : "WAITING FOR HISTORY";
   if (!actionable.length) {
-    container.innerHTML = '<div class="empty-state"><strong>No actionable currency trend yet</strong><p>Signals need at least four fresh snapshots. Keep the supported exchange feed running; no trade-site polling is used.</p></div>';
+    container.innerHTML = '<div class="empty-state"><strong>No actionable exchange-market trend yet</strong><p>Signals need at least four fresh snapshots. Keep the supported exchange feeds running; no trade-site polling is used.</p></div>';
     return;
   }
   const labels = {
@@ -419,13 +419,14 @@ function renderExchangeMatrix() {
     return;
   }
   container.innerHTML = `<div class="currency-exchange-table-wrap"><table class="currency-exchange-table">
-    <thead><tr><th>FROM</th><th>TO</th><th>INDICATIVE RATE</th><th>QUOTE BASIS</th><th>CONFIDENCE</th></tr></thead>
+    <thead><tr><th>FROM</th><th>TO</th><th>INDICATIVE RATE</th><th>QUOTE BASIS</th><th>REPORTED VOLUME</th><th>CONFIDENCE</th></tr></thead>
     <tbody>${pairs.slice(0, 16).map((pair) => `<tr>
-      <td>${escapeHtml(pair.from_currency)}</td>
-      <td>${escapeHtml(pair.to_currency)}</td>
+      <td>${escapeHtml(pair.from_currency)}<small>${escapeHtml(titleCase(pair.from_exchange_type || "Currency"))}</small></td>
+      <td>${escapeHtml(pair.to_currency)}<small>${escapeHtml(titleCase(pair.to_exchange_type || "Currency"))}</small></td>
       <td><strong>${Number(pair.rate).toLocaleString(undefined,{maximumFractionDigits:5})}</strong> <span>per 1</span></td>
       <td>${escapeHtml(pair.quote_currency)}</td>
-      <td><span class="exchange-confidence confidence-${escapeHtml(pair.confidence)}">${escapeHtml(pair.confidence)}</span><small>${pair.sample_count} snapshots</small></td>
+      <td><small>From: ${pair.from_volume_primary_value == null ? "—" : Number(pair.from_volume_primary_value).toLocaleString(undefined,{maximumFractionDigits:2})}</small><small>To: ${pair.to_volume_primary_value == null ? "—" : Number(pair.to_volume_primary_value).toLocaleString(undefined,{maximumFractionDigits:2})}</small></td>
+      <td><span class="exchange-confidence confidence-${escapeHtml(pair.confidence)}">${escapeHtml(pair.confidence)}</span><small>${pair.sample_count} snapshots</small><small>${escapeHtml(niceDate(pair.observed_at))}</small></td>
     </tr>`).join("")}</tbody>
   </table></div>`;
 }
