@@ -408,7 +408,13 @@ def market_currency_pulse(
 ) -> dict[str, object]:
     active_league = league or str(_settings_response()["active_league"])
     if not active_league or active_league == "Current league unavailable":
-        raise HTTPException(status_code=503, detail="The active league could not be resolved.")
+        return {
+            "league": active_league,
+            "signals": [],
+            "count": 0,
+            "method": "Currency trend analysis requires an available active league.",
+            "limitations": ["The active league could not be resolved; no signals were calculated."],
+        }
     try:
         signals = scan_currency_pulse(
             store.recent_observations(limit=10000),
