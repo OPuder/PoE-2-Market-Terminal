@@ -235,21 +235,20 @@ class MarketStore:
             )
         return self.get_player_profile()
 
-
     def initialize_paper_wallet(self) -> dict[str, object]:
         """Seed the independent paper wallet once from the manually entered stash."""
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            existing = connection.execute(
-                "SELECT id FROM paper_wallet WHERE id = 1"
-            ).fetchone()
+            existing = connection.execute("SELECT id FROM paper_wallet WHERE id = 1").fetchone()
             if existing is None:
                 profile = connection.execute(
                     "SELECT divine_orbs, exalted_orbs, chaos_orbs, configured "
                     "FROM player_profile WHERE id = 1"
                 ).fetchone()
                 if profile is None or not profile["configured"]:
-                    raise ValueError("Set your real currency stash before initializing paper trading.")
+                    raise ValueError(
+                        "Set your real currency stash before initializing paper trading."
+                    )
                 connection.execute(
                     """
                     INSERT INTO paper_wallet (
@@ -258,17 +257,19 @@ class MarketStore:
                     ) VALUES (1, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        profile["divine_orbs"], profile["exalted_orbs"], profile["chaos_orbs"],
-                        profile["divine_orbs"], profile["exalted_orbs"], profile["chaos_orbs"],
+                        profile["divine_orbs"],
+                        profile["exalted_orbs"],
+                        profile["chaos_orbs"],
+                        profile["divine_orbs"],
+                        profile["exalted_orbs"],
+                        profile["chaos_orbs"],
                     ),
                 )
         return self.get_paper_wallet()
 
     def get_paper_wallet(self) -> dict[str, object] | None:
         with self._connect() as connection:
-            row = connection.execute(
-                "SELECT * FROM paper_wallet WHERE id = 1"
-            ).fetchone()
+            row = connection.execute("SELECT * FROM paper_wallet WHERE id = 1").fetchone()
         if row is None:
             return None
         return dict(row)
@@ -342,7 +343,9 @@ class MarketStore:
             raise ValueError("Item, quantity and unit price must be positive.")
         divine_rate = rates.get(currency_key)
         if divine_rate is None or divine_rate <= 0:
-            raise ValueError(f"No current Divine exchange rate is available for {currency_key.title()}.")
+            raise ValueError(
+                f"No current Divine exchange rate is available for {currency_key.title()}."
+            )
         total_currency = quantity * unit_price
         total_divine = total_currency * divine_rate
         balance_columns = {
@@ -354,9 +357,7 @@ class MarketStore:
 
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            wallet = connection.execute(
-                "SELECT * FROM paper_wallet WHERE id = 1"
-            ).fetchone()
+            wallet = connection.execute("SELECT * FROM paper_wallet WHERE id = 1").fetchone()
             if wallet is None:
                 raise ValueError("Initialize the paper wallet from your stash first.")
             transactions = connection.execute(
@@ -378,17 +379,13 @@ class MarketStore:
                     position["quantity"] -= sold
                     position["cost"] -= average_cost * sold
 
-            position = positions.get(
-                item_name.strip().casefold(), {"quantity": 0.0, "cost": 0.0}
-            )
+            position = positions.get(item_name.strip().casefold(), {"quantity": 0.0, "cost": 0.0})
             held_quantity = position["quantity"]
             cost_basis = position["cost"]
             deployed = sum(
                 value["cost"] for value in positions.values() if value["quantity"] > 1e-9
             )
-            open_positions = sum(
-                1 for value in positions.values() if value["quantity"] > 1e-9
-            )
+            open_positions = sum(1 for value in positions.values() if value["quantity"] > 1e-9)
             realized = None
 
             if action == "buy":
@@ -398,7 +395,9 @@ class MarketStore:
                 if cost_basis + total_divine > 15.0 + 1e-9:
                     raise ValueError("Position limit exceeded: maximum 15 DIV per item.")
                 if deployed + total_divine > 75.0 + 1e-9:
-                    raise ValueError("Portfolio allocation limit exceeded: maximum 75 DIV invested.")
+                    raise ValueError(
+                        "Portfolio allocation limit exceeded: maximum 75 DIV invested."
+                    )
                 if held_quantity <= 1e-9 and open_positions >= 8:
                     raise ValueError("Position limit exceeded: maximum 8 open positions.")
                 liquid_after = (
@@ -475,11 +474,16 @@ class MarketStore:
                     position["quantity"] = held - sold
                     position["cost_divine"] = float(position["cost_divine"]) - average * sold
         return [
-            {**value, "average_cost_divine": (
-                float(value["cost_divine"]) / float(value["quantity"])
-                if float(value["quantity"]) > 0 else 0.0
-            )}
-            for value in positions.values() if float(value["quantity"]) > 1e-9
+            {
+                **value,
+                "average_cost_divine": (
+                    float(value["cost_divine"]) / float(value["quantity"])
+                    if float(value["quantity"]) > 0
+                    else 0.0
+                ),
+            }
+            for value in positions.values()
+            if float(value["quantity"]) > 1e-9
         ]
 
     def count(self) -> int:
