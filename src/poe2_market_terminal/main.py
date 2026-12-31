@@ -100,6 +100,16 @@ class AppSettingsRequest(BaseModel):
         return normalize_hotkey(value)
 
 
+class PaperRiskSettingsRequest(BaseModel):
+    preset: str = Field(pattern="^(balanced|aggressive|custom)$")
+    reserve_mode: str = Field(pattern="^(amount|percent)$")
+    reserve_value: float = Field(ge=0, le=1_000_000_000)
+    max_position_divine: float = Field(gt=0, le=1_000_000_000)
+    max_invested_divine: float = Field(gt=0, le=1_000_000_000)
+    max_loss_per_position_divine: float = Field(ge=0, le=1_000_000_000)
+    max_open_positions: int = Field(ge=1, le=1000)
+
+
 class PlayerProfileRequest(BaseModel):
     divine_orbs: float = Field(ge=0, le=1_000_000_000)
     exalted_orbs: float = Field(ge=0, le=1_000_000_000)
@@ -149,6 +159,21 @@ def get_player_profile() -> dict[str, object]:
 @app.put("/api/profile")
 def save_player_profile(profile: PlayerProfileRequest) -> dict[str, object]:
     return store.save_player_profile(profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs)
+
+
+@app.get("/api/paper/risk-settings")
+def get_paper_risk_settings() -> dict[str, object]:
+    return store.get_paper_risk_settings()
+
+
+@app.put("/api/paper/risk-settings")
+def save_paper_risk_settings(request: PaperRiskSettingsRequest) -> dict[str, object]:
+    if request.reserve_mode == "percent" and request.reserve_value > 100:
+        raise HTTPException(status_code=422, detail="Reserve percentage cannot exceed 100%.")
+    try:
+        return store.save_paper_risk_settings(**request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/paper")
@@ -208,12 +233,25 @@ def get_paper_portfolio() -> dict[str, object]:
         if all(value is not None for value in unrealized_values)
         else None
     )
+    risk_settings = store.get_paper_risk_settings()
+    risk_warnings: list[str] = []
+    if deployed_divine > float(risk_settings["max_invested_divine"]) + 1e-9:
+        risk_warnings.append("Current deployed capital exceeds the configured invested-capital limit.")
+    if any(
+        float(position["cost_divine"]) > float(risk_settings["max_position_divine"]) + 1e-9
+        for position in positions
+    ):
+        risk_warnings.append("At least one open position exceeds the configured per-position limit.")
+    if len(positions) > int(risk_settings["max_open_positions"]):
+        risk_warnings.append("The number of open positions exceeds the configured limit.")
     return {
         "initialized": wallet is not None,
         "wallet": wallet,
         "rates": rates,
         "positions": positions,
         "transactions": transactions,
+        "risk_settings": risk_settings,
+        "risk_warnings": risk_warnings,
         "summary": {
             "cash_divine": cash_divine,
             "deployed_divine": deployed_divine,
