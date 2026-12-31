@@ -106,7 +106,7 @@
           <section class="panel">
             <div class="panel-head"><div><h3>1 · Read copied item</h3><p>In game, hover an item and press Ctrl+C, then paste it here.</p></div></div>
             <form id="price-check-form" class="profile-form">
-              <label>League<input name="league" value="poe2" maxlength="100" required></label>
+              <label>Active league<input name="league" id="price-check-league" value="poe2" maxlength="100" readonly required></label>
               <label>Copied item text<textarea name="item_text" id="price-check-item-text" rows="10" placeholder="Rarity: Rare&#10;Item name&#10;Item base&#10;..."></textarea></label>
               <button class="button button-primary" type="submit">Analyse item ↗</button>
               <p class="form-feedback" id="price-check-feedback" aria-live="polite"></p>
@@ -123,7 +123,7 @@
           <form id="price-listing-form" class="profile-form">
             <label>Item name<input name="item_name" required maxlength="200"></label>
             <label>Item base<input name="item_base" required maxlength="200"></label>
-            <label>League<input name="league" value="poe2" required maxlength="100"></label>
+            <label>Active league<input name="league" id="price-listing-league" value="poe2" required maxlength="100" readonly></label>
             <label>Price<input name="price_amount" type="number" min="0.000001" step="any" required></label>
             <label>Currency<select name="price_currency"><option>Divine</option><option>Exalted</option><option>Chaos</option></select></label>
             <button class="button button-primary" type="submit">Save listing to database</button>
@@ -237,7 +237,53 @@
           <button class="button button-primary" id="poe-ninja-sync" type="button">Sync market data <span>↻</span></button>
         </div>
         <div class="source-grid"><article class="source-card panel"><div class="source-symbol">⌘</div><h3>Source attribution</h3><p>Every observation retains its source, league and timestamp for traceability.</p><span class="source-status">CORE MODEL AVAILABLE</span></article><article class="source-card panel"><div class="source-symbol">◷</div><h3>Price history</h3><p>Store snapshots over time and build a reliable view of market movement.</p><span class="source-status">LOCAL STORAGE READY</span></article><article class="source-card panel"><div class="source-symbol">⇄</div><h3>Completed trades</h3><p>Keep confirmed sales separate from asking prices and estimates.</p><span class="source-status pending">CONNECTOR REQUIRED</span></article></div><div class="notice-panel"><b>Data integrity first</b><p>The current build provides local storage and an observation API. The supported poe.ninja economy feed is available for unique tablets and unique equipment. Rare-item affix markets are not exposed by that documented feed; paste item text and record a verified listing instead of relying on unsupported scraping.</p></div></section>
-      <section class="view" id="view-settings"><div class="page-heading"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Terminal <em>settings.</em></h1><p>Your local environment and default paper-trading risk limits.</p></div><span class="page-icon">⚙</span></div><div class="settings-grid"><article class="panel setting-card"><h3>Your currency inventory</h3><p>Enter the amounts you currently own in-game. This is stored locally and is never read from your PoE account.</p><form id="profile-form" class="profile-form"><label>Divine Orbs<input name="divine_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label><label>Exalted Orbs<input name="exalted_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label><label>Chaos Orbs<input name="chaos_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label><button class="button button-primary" type="submit">Save inventory <span>↗</span></button><p class="form-feedback" id="profile-feedback" aria-live="polite"></p></form></article><article class="panel setting-card"><h3>Local terminal</h3><p>Runs on your PC. Market records are stored in your local application data folder.</p><div class="setting-row"><span>Backend status</span><b id="settings-status">Checking…</b></div><div class="setting-row"><span>Application version</span><b id="settings-version">—</b></div><div class="setting-row"><span>Stored observations</span><b id="settings-observations">—</b></div></article><article class="panel setting-card"><h3>Risk profile</h3><p>Default simulation guardrails. These do not place real trades.</p><div class="setting-row"><span>Max position size</span><b>15 DIV</b></div><div class="setting-row"><span>Max invested capital</span><b>75 DIV</b></div><div class="setting-row"><span>Max loss per position</span><b>3 DIV</b></div><div class="setting-row"><span>Max open positions</span><b>8</b></div></article></div></section>
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Terminal <em>settings.</em></h1><p>Choose your game profile, hotkey and local preferences.</p></div><span class="page-icon">⚙</span></div>
+        <div class="settings-grid">
+          <article class="panel setting-card settings-profile-card">
+            <h3>Game profile & controls</h3>
+            <p>These settings are stored locally and used by the Price Checker and supported market refreshes.</p>
+            <form id="app-settings-form" class="profile-form">
+              <label>League<select name="league_selection" id="settings-league"><option value="current">Current challenge league (auto)</option><option value="Standard">Standard</option></select></label>
+              <label>Game mode<select name="game_mode"><option value="softcore">Softcore</option><option value="hardcore">Hardcore</option></select></label>
+              <label>Global price-check hotkey<input name="hotkey" type="text" value="CTRL+SHIFT+D" maxlength="40" placeholder="CTRL+SHIFT+D" required></label>
+              <p class="settings-help">Use a modifier plus one key, for example CTRL+SHIFT+D, ALT+Q or CTRL+F8. In game, copy the item with Ctrl+C first.</p>
+              <div class="settings-toggles">
+                <label class="toggle-setting"><input type="checkbox" name="notifications_enabled" checked><span><b>Desktop notifications</b><small>Preference for the upcoming Alerts delivery system.</small></span></label>
+                <label class="toggle-setting"><input type="checkbox" name="sound_enabled" checked><span><b>Alert sounds</b><small>Preference for the upcoming Alerts delivery system.</small></span></label>
+              </div>
+              <button class="button button-primary" type="submit">Save settings <span>↗</span></button>
+              <p class="form-feedback" id="app-settings-feedback" aria-live="polite"></p>
+              <p class="settings-help" id="hotkey-status" aria-live="polite">Checking hotkey registration…</p>
+            </form>
+            <p class="settings-note">Market feeds are not always game-mode specific. When a source cannot separate Softcore and Hardcore, the app will label that limitation rather than inventing a mode-specific price.</p>
+          </article>
+          <article class="panel setting-card">
+            <h3>Your currency inventory</h3><p>Enter the amounts you currently own in-game. This is stored locally and is never read from your PoE account.</p>
+            <form id="profile-form" class="profile-form">
+              <label>Divine Orbs<input name="divine_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label>
+              <label>Exalted Orbs<input name="exalted_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label>
+              <label>Chaos Orbs<input name="chaos_orbs" type="number" min="0" max="1000000000" step="1" value="0" required></label>
+              <button class="button button-primary" type="submit">Save inventory <span>↗</span></button>
+              <p class="form-feedback" id="profile-feedback" aria-live="polite"></p>
+            </form>
+          </article>
+          <article class="panel setting-card">
+            <h3>Local terminal</h3><p>Runs on your PC. Market records are stored in your local application data folder.</p>
+            <div class="setting-row"><span>Backend status</span><b id="settings-status">Checking…</b></div>
+            <div class="setting-row"><span>Application version</span><b id="settings-version">—</b></div>
+            <div class="setting-row"><span>Stored observations</span><b id="settings-observations">—</b></div>
+          </article>
+          <article class="panel setting-card">
+            <h3>Risk profile</h3><p>Current paper-trading guardrails. Editing these limits is the next Settings milestone.</p>
+            <div class="setting-row"><span>Max position size</span><b>15 DIV</b></div>
+            <div class="setting-row"><span>Max invested capital</span><b>75 DIV</b></div>
+            <div class="setting-row"><span>Reserved capital</span><b>25 DIV</b></div>
+            <div class="setting-row"><span>Max loss per position</span><b>3 DIV</b></div>
+            <div class="setting-row"><span>Max open positions</span><b>8</b></div>
+          </article>
+        </div>
+      </section>
       <footer class="main-footer"><span>POE 2 MARKET TERMINAL</span><span>INDEPENDENT MARKET INTELLIGENCE · PAPER TRADING ONLY</span></footer>
     </main>
   </div>
