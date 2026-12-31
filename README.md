@@ -44,3 +44,8 @@ See [Windows update instructions](docs/WINDOWS_UPDATES.md). Each successful push
 ## Status
 
 The Windows launcher and release packaging are implemented. The first successful Windows release build is required before the setup ZIP and automatic update feed become available. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
+
+
+## User interface
+
+The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Live market-source adapters and fully interactive portfolio/watchlist/alert workflows are still planned.
