@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], health: null, profile: null, activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], health: null, profile: null, paper: null, activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -45,6 +45,45 @@ function renderMods() {
     return `<tr><td>${escapeHtml(row.item_base)}<small class="table-subline">${escapeHtml(row.league)} · ${escapeHtml(row.price_kind)}</small></td><td><div class="mod-combo">${row.mods.length ? row.mods.map(mod => `<span>${escapeHtml(mod)}</span>`).join("") : "<span>Base only</span>"}</div></td><td class="value-cell">${median}</td><td>${Number(low).toFixed(2)}–${Number(high).toFixed(2)}${unit}</td><td>${row.sample_count}</td><td class="premium-positive">${premium}</td><td>${escapeHtml(row.latest_source)}<small class="table-subline">${escapeHtml(niceDate(row.latest_observed_at))}</small></td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No mod-combination observations yet. Sync supported tablet data or import a rare item and record its listing price.</td></tr>';
 }
+function div(value) { return value == null ? "—" : `${Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} DIV`; }
+function renderPaper() {
+  const paper = state.paper;
+  const empty = $("#paper-uninitialized");
+  const workspace = $("#paper-workspace");
+  if (!paper || !paper.initialized) {
+    if (empty) empty.hidden = false;
+    if (workspace) workspace.hidden = true;
+    return;
+  }
+  if (empty) empty.hidden = true;
+  if (workspace) workspace.hidden = false;
+  const wallet = paper.wallet;
+  $("#paper-divine").textContent = Number(wallet.divine_balance).toLocaleString();
+  $("#paper-exalted").textContent = Number(wallet.exalted_balance).toLocaleString();
+  $("#paper-chaos").textContent = Number(wallet.chaos_balance).toLocaleString();
+  $("#paper-cash-div").textContent = div(paper.summary.cash_divine);
+  $("#paper-deployed-div").textContent = div(paper.summary.deployed_divine);
+  $("#paper-realized-pnl").textContent = div(paper.summary.realized_pnl_divine);
+  $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}`;
+  const positions = paper.positions || [];
+  $("#paper-position-count").textContent = `${positions.length} open position${positions.length === 1 ? "" : "s"} · max 8`;
+  $("#paper-position-rows").innerHTML = positions.length ? positions.map((p) => {
+    const pnl = p.unrealized_pnl_divine;
+    return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "No current market quote" : div(p.market_value_divine)}</td><td>${pnl == null ? "—" : div(pnl)}</td></tr>`;
+  }).join("") : '<tr><td colspan="5" class="table-empty">No open paper positions.</td></tr>';
+  const trades = paper.transactions || [];
+  $("#paper-transaction-rows").innerHTML = trades.length ? trades.map((t) => `<tr><td>${escapeHtml(niceDate(t.created_at))}</td><td><span class="type-pill ${t.action === "buy" ? "listing" : "completed_trade"}">${escapeHtml(titleCase(t.action))}</span></td><td>${escapeHtml(t.item_name)}</td><td>${Number(t.quantity).toLocaleString()}</td><td>${Number(t.total_divine).toFixed(2)} DIV</td><td>${t.realized_pnl_divine == null ? "—" : div(t.realized_pnl_divine)}</td></tr>`).join("") : '<tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr>';
+}
+async function loadPaper() {
+  try {
+    const response = await fetch("/api/paper");
+    if (!response.ok) throw new Error("Could not load paper portfolio.");
+    state.paper = await response.json();
+    renderPaper();
+  } catch (error) {
+    toast(error.message || "Could not load paper portfolio.");
+  }
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -54,7 +93,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods();
+  renderMarket(); renderMods(); renderPaper();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -70,9 +109,9 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); renderData();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
@@ -103,6 +142,17 @@ document.addEventListener("click", async (event) => {
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
   if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
   if (event.target.closest("#parse-item-button")) await parsePastedItem();
+  if (event.target.closest("#paper-initialize")) {
+    const feedback = $("#paper-init-feedback");
+    feedback.textContent = "Initializing wallet from your saved stash…";
+    try {
+      const response = await fetch("/api/paper/initialize", {method:"POST"});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not initialize paper wallet.");
+      state.paper = result; renderPaper(); feedback.textContent = "Paper wallet initialized. Your real stash remains unchanged.";
+      toast("Paper wallet initialized.");
+    } catch (error) { feedback.textContent = error.message; }
+  }
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
 $("#refresh-button")?.addEventListener("click", refreshData);
@@ -157,6 +207,39 @@ $("#profile-form")?.addEventListener("submit", (event) => {
   saveProfile(event.currentTarget, "#profile-feedback");
 });
 
+
+$("#paper-trade-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const feedback = $("#paper-trade-feedback");
+  const payload = {
+    action: data.get("action"),
+    item_name: String(data.get("item_name")).trim(),
+    quantity: Number(data.get("quantity")),
+    unit_price: Number(data.get("unit_price")),
+    price_currency: data.get("price_currency"),
+  };
+  feedback.textContent = "Booking simulated trade…";
+  try {
+    const response = await fetch("/api/paper/trades", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Trade rejected.");
+    state.paper = result.portfolio;
+    renderPaper();
+    feedback.textContent = `${titleCase(payload.action)} booked · ${Number(result.trade.total_divine).toFixed(2)} DIV equivalent.`;
+    toast("Paper trade booked.");
+    if (payload.action === "buy") {
+      form.elements.action.value = "buy";
+    }
+  } catch (error) {
+    feedback.textContent = error.message;
+  }
+});
 refreshData();
 syncPoeNinja(false);
 window.setInterval(refreshData, 60000);
