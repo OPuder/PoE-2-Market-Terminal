@@ -93,10 +93,26 @@ def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(tmp_path, m
             price_kind=PriceKind.LISTING,
         )
     )
+    store.add_observation(
+        MarketObservation(
+            source="Manual estimate",
+            league="Test League",
+            item_name="Test Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=99,
+            price_currency="Divine",
+            divine_value=99,
+            price_kind=PriceKind.ESTIMATE,
+        )
+    )
 
     portfolio = client.get("/api/paper").json()
     position = portfolio["positions"][0]
     assert position["market_price_divine"] == 7
     assert position["market_value_divine"] == 14
     assert position["unrealized_pnl_divine"] == 4
+    assert position["market_price_source"] == "poe.ninja economy API"
+    assert position["market_price_kind"] == "listing"
+    assert position["market_price_league"] == "Test League"
+    assert position["market_price_observed_at"] is not None
     assert portfolio["summary"]["unrealized_pnl_divine"] == 4
