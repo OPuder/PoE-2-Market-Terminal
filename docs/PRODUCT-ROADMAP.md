@@ -228,6 +228,20 @@ Confirmed ranking principle:
 - Display acquisition cost, craft cost, expected realizable sale value, data confidence and downside risk where the evidence supports them.
 - Use explicit minimum-sample/confidence labels; do not present low-sample rankings as reliable.
 
+### Implementation status — Tablet/Waystone market intelligence (2026-12-31)
+
+Implemented:
+- Tablet and Waystone family/tier are preserved as part of exact modifier-combination observations.
+- Mod Lab and the market item preview display family and tier; unlike tiers remain separate.
+- Combo summaries include the associated item name so exact modifier data can be attached to a Price Checker preview.
+- Rankings sort by observed premium over a comparable base-only record rather than raw median listing price. Comparisons require matching base, league, price type, currency, family and tier.
+- The UI explicitly distinguishes observed premium from expected profit; no profit forecast is claimed without acquisition, crafting and realizable-sale assumptions.
+
+Still required:
+- Internal research queue with stale/unpriced/interesting exact combinations and user-triggered official trade searches.
+- More robust minimum-sample/freshness ranking labels and source provenance on every combo.
+- Do not automate unsupported Waystone or rare-item trade-site queries.
+
 ### 3.5 Price Alerts / Sniping Watch
 
 Let the user define a target price and receive a notification when a matching item is observed at or below it.
@@ -314,11 +328,11 @@ Open decisions:
 5. Record known-good release artifact and checksum.
 
 ### Milestone 1 — Settings foundation
-1. Persisted settings schema and migrations.
-2. League + Softcore/Hardcore profile.
-3. Configurable hotkey and conflict handling.
-4. Notification preferences and general settings.
-5. Apply active profile consistently across screens and APIs.
+1. [x] Persisted settings schema and API.
+2. [x] Current challenge league default, Standard and known league selection.
+3. [x] Softcore/Hardcore profile; unsupported mode-specific feed data is labelled.
+4. [x] Configurable Windows hotkey and registration conflict/restart status.
+5. [x] Notification/sound preferences persisted; delivery remains in Alerts milestone.
 
 ### Milestone 2 — Price Checker preview
 1. [x] Observation preview on hover, keyboard focus and click/tap.
@@ -335,11 +349,11 @@ Open decisions:
 5. Test reserve/FX edge cases; ledger must remain unchanged.
 
 ### Milestone 4 — Tablet/Waystone intelligence
-1. Complete parser and family/tier/mod normalization.
-2. Finish Mod Lab UI for family and tier.
-3. Exact-combination rankings and comparable baseline.
-4. Internal research queue and user review flow.
-5. Expand only when supported source data exists.
+1. [x] Parser and family/tier/mod normalization.
+2. [x] Mod Lab family/tier presentation.
+3. [x] Exact-combination grouping and observed-premium ranking against comparable base.
+4. [ ] Internal research queue and user review flow.
+5. [x] Supported feed scope documented; unsupported trade queries remain user-triggered.
 
 ### Milestone 5 — Price alerts
 1. Persist alert definitions/state.
@@ -379,9 +393,9 @@ A feature is complete only when:
 
 ## 8. Immediate next actions
 
-1. Finish Tablet/Waystone family + tier + exact-mod presentation and a user-review research queue.
-2. Build the crafting EV/batch calculator with transparent probability assumptions, batch costs, break-even and downside scenarios.
-3. Extend Price Checker preview with persisted clipboard item metadata and better touch ergonomics.
+1. Build the Tablet/Waystone research queue for stale, unpriced and high-interest exact combinations.
+2. Extend Crafting EV with verified mechanics/empirical probability inputs only where evidence exists, plus sensitivity analysis and richer price provenance.
+3. Persist clipboard parser metadata with verified listings and improve touch ergonomics.
 4. Implement durable price alerts and validate Windows notification/sound behavior.
 5. Upgrade scanner and trading intelligence with realistic net-profit and confidence labels.
 
@@ -403,6 +417,22 @@ These decisions supersede the corresponding open questions above:
 ## 10. New feature: Crafting EV / batch profitability calculator for Tablets and Waystones
 
 This is a distinct, high-priority capability within Tablet/Waystone Intelligence. The user wants to answer: “If I fill my inventory with these bases, craft them from white to yellow, and aim for valuable modifier combinations, what will the batch cost and what profit can I realistically expect?”
+
+### Implementation status — Crafting EV calculator (2026-12-31)
+
+First functional version implemented:
+- `POST /api/crafting/ev` calculates batch cost, expected realizable sale value, expected net profit per item/batch, ROI, loss probability, target-profit probability, valuable-hit probability/count, break-even hit chance, and downside/upside outcomes.
+- User specifies exact item family, base, tier, batch size, acquisition cost, crafting cost, outcome labels, probabilities, expected realizable sale prices and valuable-hit flags.
+- Probability inputs must total 100%. The result identifies the probability source and warns that listings are asking prices, not guaranteed sale proceeds.
+- Manual inventory fill helper computes batch size from user-entered free slots and item dimensions; the user can override quantity.
+- Strategies can be saved, loaded, updated by name, deleted and compared side by side (2–4).
+- This first version intentionally uses user-supplied probability and sale-price assumptions. It does not invent PoE 2 modifier weights, affix eligibility or official crafting odds, and it performs no automatic crafting or trading.
+
+Remaining:
+- Reliable mechanics/empirical probability source and exact affix eligibility/joint probability model.
+- Auto-link exact outcome combinations to observed market values with source, timestamp, sample count and confidence.
+- Sensitivity analysis for input costs, probability and resale assumptions.
+- Better low/base/high distributions and fees/unsold-item assumptions where evidence supports them.
 
 ### User workflow
 1. Select item family/type (Waystone or Tablet), tier/base, league, and game mode.
@@ -446,8 +476,8 @@ This is a distinct, high-priority capability within Tablet/Waystone Intelligence
 
 ## 11. Revised immediate implementation order
 
-1. Complete Tablet/Waystone family + tier + exact-mod presentation and user-review research queue.
-2. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
-3. Extend Price Checker inspection with persisted clipboard metadata and improve touch ergonomics.
+1. Build the Tablet/Waystone research queue for exact family + tier + modifier combinations.
+2. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
+3. Persist full clipboard parser metadata with verified listings and extend the hover preview.
 4. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
 5. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
