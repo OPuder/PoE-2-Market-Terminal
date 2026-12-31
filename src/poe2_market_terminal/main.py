@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from . import __version__
 from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
+from .currency_pulse import scan_currency_pulse
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .mod_valuation import (
@@ -395,6 +396,39 @@ def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> 
         "method": "Latest quote versus the median of prior observations for the same item, league and price type.",
         "minimum_history": 3,
         "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
+    }
+
+
+@app.get("/api/market/currency-pulse")
+def market_currency_pulse(
+    league: str | None = None,
+    min_change_pct: float = 8.0,
+    max_age_hours: int = 36,
+    limit: int = 30,
+) -> dict[str, object]:
+    active_league = league or str(_settings_response()["active_league"])
+    if not active_league or active_league == "Current league unavailable":
+        raise HTTPException(status_code=503, detail="The active league could not be resolved.")
+    try:
+        signals = scan_currency_pulse(
+            store.recent_observations(limit=10000),
+            league=active_league,
+            min_change_pct=min_change_pct,
+            max_age_hours=max_age_hours,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {
+        "league": active_league,
+        "signals": signals,
+        "count": len(signals),
+        "method": "Currency listing snapshots compared with their rolling seven-day median and recent three-snapshot momentum.",
+        "limitations": [
+            "Prices remain in the source feed's quote currency.",
+            "Signals are research candidates, not executable buy/sell orders.",
+            "The public feed does not expose a complete order book or guaranteed sale proceeds.",
+        ],
     }
 
 
