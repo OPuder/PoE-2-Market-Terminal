@@ -55,3 +55,49 @@ def test_paper_wallet_requires_saved_stash_before_initialization(tmp_path, monke
 
     assert response.status_code == 409
     assert "Set your real currency stash" in response.json()["detail"]
+
+
+
+def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(tmp_path, monkeypatch):
+    from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
+
+    store = MarketStore(tmp_path / "paper-mark-to-market.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 0},
+    )
+    client.post("/api/paper/initialize")
+    bought = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Test Unique",
+            "quantity": 2,
+            "unit_price": 5,
+            "price_currency": "Divine",
+        },
+    )
+    assert bought.status_code == 201
+
+    store.add_observation(
+        MarketObservation(
+            source="poe.ninja economy API",
+            league="Test League",
+            item_name="Test Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=7,
+            price_currency="Divine",
+            divine_value=7,
+            price_kind=PriceKind.LISTING,
+        )
+    )
+
+    portfolio = client.get("/api/paper").json()
+    position = portfolio["positions"][0]
+    assert position["market_price_divine"] == 7
+    assert position["market_value_divine"] == 14
+    assert position["unrealized_pnl_divine"] == 4
+    assert portfolio["summary"]["unrealized_pnl_divine"] == 4
