@@ -53,6 +53,9 @@ function renderPaper() {
   if (!paper || !paper.initialized) {
     if (empty) empty.hidden = false;
     if (workspace) workspace.hidden = true;
+    $("#overview-paper-balance").textContent = "—";
+    $("#overview-paper-deployed").textContent = "—";
+    $("#overview-paper-positions").textContent = "—";
     return;
   }
   if (empty) empty.hidden = true;
@@ -64,12 +67,15 @@ function renderPaper() {
   $("#paper-cash-div").textContent = div(paper.summary.cash_divine);
   $("#paper-deployed-div").textContent = div(paper.summary.deployed_divine);
   $("#paper-realized-pnl").textContent = div(paper.summary.realized_pnl_divine);
+  $("#overview-paper-balance").textContent = Number(paper.summary.cash_divine ?? 0).toFixed(2);
+  $("#overview-paper-deployed").textContent = Number(paper.summary.deployed_divine ?? 0).toFixed(2);
+  $("#overview-paper-positions").textContent = String((paper.positions || []).length);
   $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}`;
   const positions = paper.positions || [];
   $("#paper-position-count").textContent = `${positions.length} open position${positions.length === 1 ? "" : "s"} · max 8`;
   $("#paper-position-rows").innerHTML = positions.length ? positions.map((p) => {
     const pnl = p.unrealized_pnl_divine;
-    return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "No current market quote" : div(p.market_value_divine)}</td><td>${pnl == null ? "—" : div(pnl)}</td></tr>`;
+    return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "No current market quote" : div(p.market_value_divine)}</td><td>${pnl == null ? "—" : `<span class="${pnl < -3 ? "type-pill estimate" : ""}" title="${pnl < -3 ? "Loss warning: below -3 DIV. No automatic sale." : ""}">${div(pnl)}${pnl < -3 ? " · WARNING" : ""}</span>`}</td></tr>`;
   }).join("") : '<tr><td colspan="5" class="table-empty">No open paper positions.</td></tr>';
   const trades = paper.transactions || [];
   $("#paper-transaction-rows").innerHTML = trades.length ? trades.map((t) => `<tr><td>${escapeHtml(niceDate(t.created_at))}</td><td><span class="type-pill ${t.action === "buy" ? "listing" : "completed_trade"}">${escapeHtml(titleCase(t.action))}</span></td><td>${escapeHtml(t.item_name)}</td><td>${Number(t.quantity).toLocaleString()}</td><td>${Number(t.total_divine).toFixed(2)} DIV</td><td>${t.realized_pnl_divine == null ? "—" : div(t.realized_pnl_divine)}</td></tr>`).join("") : '<tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr>';
