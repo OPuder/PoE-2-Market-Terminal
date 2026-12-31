@@ -189,6 +189,23 @@ def prepare_ingame_price_check(request: PriceCheckRequest) -> dict[str, object]:
 def save_price_check_observation(request: PriceListingRequest) -> dict[str, object]:
     observation = listing_observation(request)
     observation_id = store.add_observation(observation)
+    if request.mods:
+        base = request.item_base.casefold()
+        family = "waystone" if "waystone" in base else "tablet" if "tablet" in base else "equipment"
+        store.add_mod_observation(
+            ModComboObservation(
+                source=observation.source,
+                league=request.league,
+                item_base=request.item_base.strip(),
+                item_name=request.item_name.strip(),
+                item_family=family,
+                tier=request.tier,
+                mods=request.mods,
+                price_amount=request.price_amount,
+                price_currency=request.price_currency.strip(),
+                price_kind=observation.price_kind,
+            )
+        )
     return {
         "id": observation_id,
         "observation": observation.model_dump(mode="json"),
