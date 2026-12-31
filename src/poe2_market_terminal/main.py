@@ -45,7 +45,6 @@ def health() -> dict[str, str | int]:
     }
 
 
-
 class PaperTradeRequest(BaseModel):
     action: str
     item_name: str = Field(min_length=1, max_length=200)
@@ -68,7 +67,6 @@ def get_player_profile() -> dict[str, object]:
 @app.put("/api/profile")
 def save_player_profile(profile: PlayerProfileRequest) -> dict[str, object]:
     return store.save_player_profile(profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs)
-
 
 
 @app.get("/api/paper")
@@ -100,7 +98,8 @@ def get_paper_portfolio() -> dict[str, object]:
         )
         position["unrealized_pnl_divine"] = (
             float(position["market_value_divine"]) - float(position["cost_divine"])
-            if position["market_value_divine"] is not None else None
+            if position["market_value_divine"] is not None
+            else None
         )
     return {
         "initialized": wallet is not None,
