@@ -514,6 +514,79 @@ riskForm?.addEventListener("submit", async (event) => {
     feedback.textContent = String(error.message || "Could not save risk limits.");
   }
 });
+$("#fill-batch-from-slots")?.addEventListener("click", () => {
+  const form = $("#crafting-ev-form");
+  const slots = Number(form.elements.available_slots.value);
+  const width = Number(form.elements.item_width.value);
+  const height = Number(form.elements.item_height.value);
+  const batchSize = Math.floor(slots / (width * height));
+  if (!Number.isFinite(batchSize) || batchSize < 1) {
+    $("#crafting-ev-feedback").textContent = "Enter enough free slots for at least one item. The helper uses your manual slot and item-size inputs."; 
+    return;
+  }
+  form.elements.batch_size.value = batchSize;
+  $("#crafting-ev-feedback").textContent = "Batch size set to " + batchSize + " from your manual inventory dimensions. You can still override it."; 
+});
+$("#crafting-ev-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const outcomes = [0, 1, 2].map((index) => ({
+    label: String(data.get("outcome_label_" + index) || "").trim(),
+    probability_pct: Number(data.get("probability_pct_" + index)),
+    expected_sale_divine: Number(data.get("expected_sale_divine_" + index)),
+    is_valuable_hit: form.elements["is_valuable_hit_" + index].checked,
+  }));
+  const payload = {
+    item_family: String(data.get("item_family")),
+    item_base: String(data.get("item_base") || "").trim(),
+    tier: Number(data.get("tier")),
+    target_mod_combo: String(data.get("target_mod_combo") || "").trim() || null,
+    batch_size: Number(data.get("batch_size")),
+    base_cost_divine: Number(data.get("base_cost_divine")),
+    crafting_cost_divine: Number(data.get("crafting_cost_divine")),
+    target_profit_per_item_divine: Number(data.get("target_profit_per_item_divine")),
+    probability_source: String(data.get("probability_source") || "Manual assumption").trim(),
+    outcomes,
+  };
+  const feedback = $("#crafting-ev-feedback");
+  const resultNode = $("#crafting-ev-result");
+  feedback.textContent = "Calculating batch economics…";
+  resultNode.hidden = true;
+  try {
+    const response = await fetch("/api/crafting/ev", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
+      throw new Error(detail || "Could not calculate batch EV.");
+    }
+    const roi = result.roi_pct == null ? "—" : Number(result.roi_pct).toFixed(2) + "%";
+    const breakEven = result.break_even_hit_probability_pct == null ? "Not available" : Number(result.break_even_hit_probability_pct).toFixed(2) + "%";
+    const money = (value) => Number(value).toFixed(2) + " DIV";
+    resultNode.innerHTML = `
+      <div class="crafting-ev-metrics">
+        <div><span>Batch cost</span><strong>${money(result.batch_cost_divine)}</strong></div>
+        <div><span>Expected net profit</span><strong class="${result.expected_net_profit_batch_divine >= 0 ? "ev-positive" : "ev-negative"}">${money(result.expected_net_profit_batch_divine)}</strong></div>
+        <div><span>Expected ROI</span><strong>${roi}</strong></div>
+        <div><span>Probability of loss</span><strong>${Number(result.probability_of_loss_pct).toFixed(1)}%</strong></div>
+        <div><span>Expected valuable hits</span><strong>${Number(result.expected_valuable_hits).toFixed(2)} / ${result.batch_size}</strong></div>
+        <div><span>Break-even hit chance</span><strong>${breakEven}</strong></div>
+      </div>
+      <div class="crafting-ev-summary"><span>Expected sale per item: <b>${money(result.expected_sale_per_item_divine)}</b></span><span>Net per item: <b>${money(result.expected_net_profit_per_item_divine)}</b></span><span>Chance of target profit: <b>${Number(result.probability_of_target_profit_pct).toFixed(1)}%</b></span></div>
+      <div class="crafting-ev-scenarios"><div><span>Downside</span><b>${escapeHtml(result.downside_outcome.label)} · ${money(result.downside_outcome.net_per_item_divine)} net / item</b></div><div><span>Upside</span><b>${escapeHtml(result.upside_outcome.label)} · ${money(result.upside_outcome.net_per_item_divine)} net / item</b></div></div>
+      <div class="table-wrap"><table><thead><tr><th>OUTCOME</th><th>PROBABILITY</th><th>EXPECTED SALE</th><th>NET / ITEM</th><th>VALUABLE HIT</th></tr></thead><tbody>${result.outcomes.map((outcome) => `<tr><td>${escapeHtml(outcome.label)}</td><td>${Number(outcome.probability_pct).toFixed(2)}%</td><td>${money(outcome.expected_sale_divine)}</td><td>${money(outcome.net_per_item_divine)}</td><td>${outcome.is_valuable_hit ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="settings-help">Probability source: ${escapeHtml(result.probability_source)}. ${escapeHtml(result.data_basis)}</p>
+      <p class="settings-help">${escapeHtml(result.listing_price_warning)}</p>`;
+    resultNode.hidden = false;
+    feedback.textContent = "Calculation complete. Results are estimates based only on the assumptions you entered."; 
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not calculate batch EV.");
+  }
+});
 $("#app-settings-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
