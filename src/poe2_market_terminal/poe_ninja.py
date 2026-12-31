@@ -73,7 +73,10 @@ def observations_from_overview(
                 source_id=source_id or None,
                 league=league,
                 item_name=name,
-                category=MarketCategory.UNIQUE,
+                category=(
+                    MarketCategory.TABLET if "tablet" in item_type.casefold()
+                    else MarketCategory.UNIQUE
+                ),
                 price_amount=price,
                 price_currency=currency,
                 divine_value=price if divine else None,
@@ -86,6 +89,7 @@ def observations_from_overview(
                 league=league,
                 item_base=base,
                 item_name=name,
+                item_family="tablet" if "tablet" in item_type.casefold() else "equipment",
                 mods=explicit_mods,
                 price_amount=price,
                 price_currency=currency,
