@@ -90,7 +90,13 @@ def parse_item_text(request: ItemTextRequest) -> dict[str, object]:
             tier = int(match.group(1))
             break
     lowered_base = item_base.casefold()
-    item_family = "waystone" if "waystone" in lowered_base else "tablet" if "tablet" in lowered_base else "equipment"
+    item_family = (
+        "waystone"
+        if "waystone" in lowered_base
+        else "tablet"
+        if "tablet" in lowered_base
+        else "equipment"
+    )
     return {
         "rarity": rarity,
         "item_name": item_name,
