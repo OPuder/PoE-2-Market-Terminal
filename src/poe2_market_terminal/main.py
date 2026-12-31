@@ -377,9 +377,7 @@ def list_crafting_recipes() -> list[dict[str, object]]:
 @app.post("/api/crafting/recipes")
 def save_crafting_recipe(request: CraftingRecipeSaveRequest) -> dict[str, object]:
     try:
-        return store.save_crafting_recipe(
-            request.name, request.request.model_dump(mode="json")
-        )
+        return store.save_crafting_recipe(request.name, request.request.model_dump(mode="json"))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
