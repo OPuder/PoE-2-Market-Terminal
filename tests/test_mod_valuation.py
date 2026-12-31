@@ -30,8 +30,7 @@ def test_regex_uses_quoted_and_groups_for_base_and_each_mod():
         )
     )
     assert result["pattern"] == (
-        '"Expert\\ Bow" "\\+2\\ to\\ Projectile\\ Skills" '
-        '"increased\\ Attack\\ Speed"'
+        '"Expert Bow" "\\+2 to Projectile Skills" "increased Attack Speed"'
     )
     assert result["fits"] is True
     assert result["length"] == len(result["pattern"])
