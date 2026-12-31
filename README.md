@@ -1,0 +1,42 @@
+# PoE 2 Market Terminal
+
+A local-first market intelligence and paper-trading terminal for Path of Exile 2.
+
+## Goals
+
+- Monitor currency, uniques, rares, and crafting materials.
+- Normalize market prices into Divine Orbs.
+- Track historical observations and distinguish listings from completed trades.
+- Detect spreads, arbitrage candidates, unusual price moves, and potentially underpriced listings.
+- Provide configurable alerts, portfolio tracking, and paper trading.
+- Keep all trading decisions manual. The application does not execute trades.
+
+## Initial paper-trading profile
+
+| Setting | Initial value |
+|---|---:|
+| Virtual starting capital | 100 Divine |
+| Maximum position size | 15 Divine |
+| Maximum invested capital | 75 Divine |
+| Reserved capital | 25 Divine |
+| Maximum loss per position | 3 Divine |
+| Maximum simultaneous positions | 8 |
+
+These are configurable simulation defaults, not financial guarantees or recommendations.
+
+## Data quality principles
+
+Every market observation should retain its source, retrieval timestamp, league, item/category, and quote currency. Listings must not be presented as confirmed sales. Where completed-trade data is unavailable, the UI must label values as asking/listing prices or estimates.
+
+## Planned architecture
+
+- Local desktop-friendly web UI
+- Python backend and typed market-data adapters
+- SQLite persistence
+- Import/snapshot pipeline with source-aware normalization
+- Analysis engine for spreads, trends, alerts, and portfolio valuation
+- Automated tests and CI
+
+## Status
+
+Repository initialization. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
