@@ -104,8 +104,6 @@ def test_worker_applies_exponential_backoff_after_other_errors(tmp_path):
 
 
 def test_worker_settings_enforce_hourly_minimum(monkeypatch, tmp_path):
-    from poe2_market_terminal.config import Settings
-
     monkeypatch.setenv("POE2_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("POE2_REFRESH_SECONDS", "180")
     assert Settings.from_env().refresh_seconds == 3600
