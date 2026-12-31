@@ -142,7 +142,12 @@ def test_crafting_recipes_can_be_saved_loaded_updated_and_deleted(tmp_path, monk
         "probability_source": "Manual assumption",
         "outcomes": [
             {"label": "Low", "probability_pct": 90, "expected_sale_divine": 0.1},
-            {"label": "Hit", "probability_pct": 10, "expected_sale_divine": 5, "is_valuable_hit": True},
+            {
+                "label": "Hit",
+                "probability_pct": 10,
+                "expected_sale_divine": 5,
+                "is_valuable_hit": True,
+            },
         ],
     }
 
