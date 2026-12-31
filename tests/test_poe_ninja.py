@@ -48,3 +48,27 @@ def test_empty_or_invalid_overview_is_safe():
     )
     assert market == []
     assert combos == []
+
+
+def test_currency_exchange_overview_creates_currency_listing_observations():
+    from poe2_market_terminal.poe_ninja import currency_observations_from_overview
+
+    rows = currency_observations_from_overview(
+        {
+            "lines": [
+                {"currencyTypeId": 2, "currencyTypeName": "Exalted Orb", "primaryValue": 0.18},
+                {"currencyTypeName": "Unpriced Orb", "primaryValue": 0},
+                {"currencyTypeName": "Malformed", "primaryValue": "not-a-number"},
+            ]
+        },
+        league="Standard",
+        primary_currency="Divine Orb",
+    )
+
+    assert len(rows) == 1
+    assert rows[0].item_name == "Exalted Orb"
+    assert rows[0].category.value == "currency"
+    assert rows[0].price_amount == 0.18
+    assert rows[0].price_currency == "Divine Orb"
+    assert rows[0].divine_value == 0.18
+    assert rows[0].price_kind.value == "listing"
