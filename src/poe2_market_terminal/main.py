@@ -413,9 +413,7 @@ def market_currency_pulse(
             "signals": [],
             "count": 0,
             "method": "Currency trend analysis requires an available active league.",
-            "limitations": [
-                "The active league could not be resolved; no signals were calculated."
-            ],
+            "limitations": ["The active league could not be resolved; no signals were calculated."],
         }
     try:
         signals = scan_currency_pulse(
