@@ -76,3 +76,15 @@
 #paper-trade-feedback,#paper-init-feedback{min-height:16px}
 #paper-realized-pnl{color:var(--gold2)}
 @media(max-width:850px){.paper-trade-grid{grid-template-columns:1fr}}
+
+/* Market scanner */
+.scanner-intro { display:flex; align-items:center; justify-content:space-between; gap:28px; padding:24px; margin-bottom:18px; }
+.scanner-intro h3 { margin:12px 0 7px; font-family:var(--font-display); font-size:20px; }
+.scanner-intro p { max-width:650px; margin:0; color:var(--text-muted); line-height:1.6; }
+.scanner-controls { display:flex; align-items:end; gap:12px; flex-shrink:0; }
+.scanner-controls label { display:grid; gap:8px; color:var(--text-muted); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.scanner-controls select { min-width:150px; }
+.scanner-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.scanner-stats .stat-card { min-height:112px; }
+.scanner-stats .stat-card strong { font-family:var(--font-display); font-size:30px; }
+@media (max-width:760px) { .scanner-intro { align-items:stretch; flex-direction:column; } .scanner-controls { flex-wrap:wrap; } .scanner-stats { grid-template-columns:1fr; } }
