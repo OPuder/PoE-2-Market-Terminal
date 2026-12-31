@@ -45,7 +45,7 @@ def scan_currency_pulse(
     grouped: dict[tuple[str, str], list[MarketObservation]] = defaultdict(list)
 
     for observation in observations:
-        if observation.category != MarketCategory.CURRENCY:
+        if observation.category not in {MarketCategory.CURRENCY, MarketCategory.EXCHANGE}:
             continue
         if observation.price_kind != PriceKind.LISTING:
             continue
@@ -118,6 +118,10 @@ def scan_currency_pulse(
         signals.append(
             {
                 "item_name": latest.item_name,
+                "exchange_type": latest.exchange_type or latest.category.value,
+                "volume_primary_value": latest.volume_primary_value,
+                "max_volume_currency": latest.max_volume_currency,
+                "max_volume_rate": latest.max_volume_rate,
                 "league": latest.league,
                 "price": latest_price,
                 "quote_currency": latest.price_currency,
