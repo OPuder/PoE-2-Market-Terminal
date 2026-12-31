@@ -59,9 +59,7 @@ def get_player_profile() -> dict[str, object]:
 
 @app.put("/api/profile")
 def save_player_profile(profile: PlayerProfileRequest) -> dict[str, object]:
-    return store.save_player_profile(
-        profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs
-    )
+    return store.save_player_profile(profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs)
 
 
 @app.get("/api/market/observations")
