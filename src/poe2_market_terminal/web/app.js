@@ -306,6 +306,8 @@ async function runPriceCheck(event) {
     listing.elements.item_name.value = result.item_name;
     listing.elements.item_base.value = result.item_base;
     listing.elements.league.value = result.league;
+    listing.dataset.mods = JSON.stringify(result.mods || []);
+    listing.dataset.tier = result.tier == null ? "" : String(result.tier);
     feedback.textContent = "Item parsed. Open the trade site, compare the matching listings, then save a verified asking price below.";
   } catch (error) {
     feedback.textContent = String(error.message || "Price check failed.");
@@ -316,6 +318,9 @@ $("#price-listing-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.currentTarget).entries());
   data.price_amount = Number(data.price_amount);
+  const listingForm = event.currentTarget;
+  data.mods = JSON.parse(listingForm.dataset.mods || "[]");
+  data.tier = listingForm.dataset.tier ? Number(listingForm.dataset.tier) : null;
   const feedback = $("#price-listing-feedback");
   feedback.textContent = "Saving verified listing…";
   try {
