@@ -87,15 +87,26 @@ def get_paper_portfolio() -> dict[str, object]:
                 + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
                 + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
             )
-    market_prices: dict[str, float] = {}
+    market_quotes: dict[str, dict[str, object]] = {}
     for observation in store.recent_observations(limit=10000):
         key = observation.item_name.casefold()
-        if key not in market_prices:
+        # Estimates are not executable market evidence and must not mark a position.
+        if key not in market_quotes and observation.price_kind.value in {
+            "listing",
+            "completed_trade",
+        }:
             value = observation.normalized_divine()
             if value is not None:
-                market_prices[key] = value
+                market_quotes[key] = {
+                    "price": value,
+                    "source": observation.source,
+                    "observed_at": observation.observed_at.isoformat(),
+                    "price_kind": observation.price_kind.value,
+                    "league": observation.league,
+                }
     for position in positions:
-        market_price = market_prices.get(str(position["item_name"]).casefold())
+        quote = market_quotes.get(str(position["item_name"]).casefold())
+        market_price = float(quote["price"]) if quote is not None else None
         position["market_price_divine"] = market_price
         position["market_value_divine"] = (
             market_price * float(position["quantity"]) if market_price is not None else None
@@ -105,6 +116,16 @@ def get_paper_portfolio() -> dict[str, object]:
             if position["market_value_divine"] is not None
             else None
         )
+        position["market_price_source"] = quote["source"] if quote else None
+        position["market_price_observed_at"] = quote["observed_at"] if quote else None
+        position["market_price_kind"] = quote["price_kind"] if quote else None
+        position["market_price_league"] = quote["league"] if quote else None
+    unrealized_values = [position["unrealized_pnl_divine"] for position in positions]
+    unrealized_pnl = (
+        sum(float(value) for value in unrealized_values)
+        if all(value is not None for value in unrealized_values)
+        else None
+    )
     return {
         "initialized": wallet is not None,
         "wallet": wallet,
@@ -118,9 +139,7 @@ def get_paper_portfolio() -> dict[str, object]:
                 cash_divine + deployed_divine if cash_divine is not None else None
             ),
             "realized_pnl_divine": store.paper_realized_pnl(),
-            "unrealized_pnl_divine": sum(
-                float(position["unrealized_pnl_divine"] or 0) for position in positions
-            ),
+            "unrealized_pnl_divine": unrealized_pnl,
         },
     }
 
