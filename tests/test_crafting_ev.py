@@ -122,3 +122,51 @@ def test_crafting_ev_api_returns_user_assumption_results():
     assert response.json()["batch_size"] == 5
     assert response.json()["probability_source"] == "Manual test assumption"
     assert response.json()["automatic_trading"] is False
+
+
+def test_crafting_recipes_can_be_saved_loaded_updated_and_deleted(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from poe2_market_terminal import main
+    from poe2_market_terminal.storage import MarketStore
+
+    monkeypatch.setattr(main, "store", MarketStore(tmp_path / "crafting-recipes.db"))
+    client = TestClient(main.app)
+    recipe_request = {
+        "item_family": "waystone",
+        "item_base": "Waystone",
+        "tier": 15,
+        "batch_size": 20,
+        "base_cost_divine": 0.1,
+        "crafting_cost_divine": 0.2,
+        "probability_source": "Manual assumption",
+        "outcomes": [
+            {"label": "Low", "probability_pct": 90, "expected_sale_divine": 0.1},
+            {"label": "Hit", "probability_pct": 10, "expected_sale_divine": 5, "is_valuable_hit": True},
+        ],
+    }
+
+    saved = client.post(
+        "/api/crafting/recipes",
+        json={"name": "Waystone T15", "request": recipe_request},
+    )
+    assert saved.status_code == 200
+    recipe_id = saved.json()["id"]
+
+    loaded = client.get("/api/crafting/recipes").json()
+    assert len(loaded) == 1
+    assert loaded[0]["request"]["tier"] == 15
+
+    recipe_request["batch_size"] = 30
+    updated = client.post(
+        "/api/crafting/recipes",
+        json={"name": "waystone t15", "request": recipe_request},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["id"] == recipe_id
+    assert len(client.get("/api/crafting/recipes").json()) == 1
+    assert client.get("/api/crafting/recipes").json()[0]["request"]["batch_size"] == 30
+
+    deleted = client.delete(f"/api/crafting/recipes/{recipe_id}")
+    assert deleted.status_code == 200
+    assert client.get("/api/crafting/recipes").json() == []
