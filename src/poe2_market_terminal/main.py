@@ -236,12 +236,16 @@ def get_paper_portfolio() -> dict[str, object]:
     risk_settings = store.get_paper_risk_settings()
     risk_warnings: list[str] = []
     if deployed_divine > float(risk_settings["max_invested_divine"]) + 1e-9:
-        risk_warnings.append("Current deployed capital exceeds the configured invested-capital limit.")
+        risk_warnings.append(
+            "Current deployed capital exceeds the configured invested-capital limit."
+        )
     if any(
         float(position["cost_divine"]) > float(risk_settings["max_position_divine"]) + 1e-9
         for position in positions
     ):
-        risk_warnings.append("At least one open position exceeds the configured per-position limit.")
+        risk_warnings.append(
+            "At least one open position exceeds the configured per-position limit."
+        )
     if len(positions) > int(risk_settings["max_open_positions"]):
         risk_warnings.append("The number of open positions exceeds the configured limit.")
     return {
