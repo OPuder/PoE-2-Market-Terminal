@@ -122,8 +122,7 @@ class MarketBackgroundWorker:
             with self._lock:
                 self._consecutive_failures += 1
                 delay = min(
-                    self.settings.refresh_seconds
-                    * (2 ** min(self._consecutive_failures, 5)),
+                    self.settings.refresh_seconds * (2 ** min(self._consecutive_failures, 5)),
                     6 * 60 * 60,
                 )
                 self._last_error = str(exc)
