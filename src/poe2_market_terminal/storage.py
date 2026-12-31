@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .market import MarketObservation
@@ -157,6 +158,47 @@ class MarketStore:
             )
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS price_alerts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    item_query TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    target_divine REAL NOT NULL,
+                    max_age_hours INTEGER NOT NULL DEFAULT 24,
+                    price_kind TEXT NOT NULL DEFAULT 'any',
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    armed INTEGER NOT NULL DEFAULT 1,
+                    expires_at TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS price_alert_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    alert_id INTEGER NOT NULL REFERENCES price_alerts(id) ON DELETE CASCADE,
+                    observation_id INTEGER NOT NULL,
+                    item_name TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    price_divine REAL NOT NULL,
+                    price_kind TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    observed_at TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    read_at TEXT,
+                    UNIQUE(alert_id, observation_id)
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_price_alert_events_created
+                ON price_alert_events (created_at DESC, id DESC)
+                """
+            )
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS mod_combo_observations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     item_base TEXT NOT NULL,
@@ -203,7 +245,208 @@ class MarketStore:
                     payload,
                 ),
             )
-            return int(cursor.lastrowid)
+            observation_id = int(cursor.lastrowid)
+            self._evaluate_price_alerts(connection, observation_id, observation)
+            return observation_id
+
+    @staticmethod
+    def _evaluate_price_alerts(
+        connection: sqlite3.Connection,
+        observation_id: int,
+        observation: MarketObservation,
+    ) -> None:
+        # Only fresh, priced listings or completed trades can trigger an alert.
+        if observation.price_kind.value not in {"listing", "completed_trade"}:
+            return
+        price_divine = observation.normalized_divine()
+        if price_divine is None:
+            return
+        observed_at = observation.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        now = datetime.now(UTC)
+        age_hours = (now - observed_at.astimezone(UTC)).total_seconds() / 3600
+        if age_hours < -0.05:
+            return
+        rows = connection.execute(
+            "SELECT * FROM price_alerts WHERE enabled = 1"
+        ).fetchall()
+        for alert in rows:
+            if alert["expires_at"]:
+                try:
+                    if datetime.fromisoformat(str(alert["expires_at"])) <= now:
+                        connection.execute(
+                            "UPDATE price_alerts SET enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                            (alert["id"],),
+                        )
+                        continue
+                except ValueError:
+                    continue
+            if str(alert["league"]).casefold() != observation.league.casefold():
+                continue
+            if str(alert["item_query"]).casefold() not in observation.item_name.casefold():
+                continue
+            if alert["price_kind"] != "any" and alert["price_kind"] != observation.price_kind.value:
+                continue
+            if age_hours > int(alert["max_age_hours"]):
+                continue
+            if price_divine > float(alert["target_divine"]):
+                if not bool(alert["armed"]):
+                    connection.execute(
+                        "UPDATE price_alerts SET armed = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        (alert["id"],),
+                    )
+                continue
+            if not bool(alert["armed"]):
+                continue
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO price_alert_events (
+                    alert_id, observation_id, item_name, league, price_divine,
+                    price_kind, source, observed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    alert["id"],
+                    observation_id,
+                    observation.item_name,
+                    observation.league,
+                    price_divine,
+                    observation.price_kind.value,
+                    observation.source,
+                    observed_at.isoformat(),
+                ),
+            )
+            connection.execute(
+                "UPDATE price_alerts SET armed = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (alert["id"],),
+            )
+
+    @staticmethod
+    def _price_alert_dict(row: sqlite3.Row) -> dict[str, object]:
+        return {
+            "id": int(row["id"]),
+            "item_query": str(row["item_query"]),
+            "league": str(row["league"]),
+            "target_divine": float(row["target_divine"]),
+            "max_age_hours": int(row["max_age_hours"]),
+            "price_kind": str(row["price_kind"]),
+            "enabled": bool(row["enabled"]),
+            "armed": bool(row["armed"]),
+            "expires_at": row["expires_at"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def create_price_alert(
+        self,
+        *,
+        item_query: str,
+        league: str,
+        target_divine: float,
+        max_age_hours: int = 24,
+        price_kind: str = "any",
+        expires_in_days: int | None = None,
+    ) -> dict[str, object]:
+        clean_query = item_query.strip()
+        clean_league = league.strip()
+        if not clean_query or not clean_league:
+            raise ValueError("Item search and league are required.")
+        if target_divine <= 0 or not 1 <= max_age_hours <= 720:
+            raise ValueError("Target must be positive and maximum data age must be 1–720 hours.")
+        if price_kind not in {"any", "listing", "completed_trade"}:
+            raise ValueError("Unsupported alert price type.")
+        if expires_in_days is not None and not 1 <= expires_in_days <= 365:
+            raise ValueError("Alert expiry must be between 1 and 365 days.")
+        expires_at = (
+            (datetime.now(UTC) + timedelta(days=expires_in_days)).isoformat()
+            if expires_in_days is not None
+            else None
+        )
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO price_alerts (
+                    item_query, league, target_divine, max_age_hours,
+                    price_kind, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (clean_query, clean_league, target_divine, max_age_hours, price_kind, expires_at),
+            )
+            row = connection.execute(
+                "SELECT * FROM price_alerts WHERE id = ?", (cursor.lastrowid,)
+            ).fetchone()
+        return self._price_alert_dict(row)
+
+    def list_price_alerts(self) -> list[dict[str, object]]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM price_alerts ORDER BY enabled DESC, created_at DESC, id DESC"
+            ).fetchall()
+        return [self._price_alert_dict(row) for row in rows]
+
+    def update_price_alert(self, alert_id: int, *, enabled: bool) -> dict[str, object] | None:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE price_alerts
+                SET enabled = ?, armed = CASE WHEN ? = 1 THEN 1 ELSE armed END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (int(enabled), int(enabled), alert_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM price_alerts WHERE id = ?", (alert_id,)
+            ).fetchone()
+        return self._price_alert_dict(row)
+
+    def delete_price_alert(self, alert_id: int) -> bool:
+        with self._connect() as connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            cursor = connection.execute("DELETE FROM price_alerts WHERE id = ?", (alert_id,))
+            return cursor.rowcount > 0
+
+    def list_price_alert_events(self, *, limit: int = 100, unread_only: bool = False) -> list[dict[str, object]]:
+        if not 1 <= limit <= 500:
+            raise ValueError("limit must be between 1 and 500")
+        query = """
+            SELECT e.*, a.item_query, a.target_divine
+            FROM price_alert_events e
+            JOIN price_alerts a ON a.id = e.alert_id
+        """
+        if unread_only:
+            query += " WHERE e.read_at IS NULL"
+        query += " ORDER BY e.created_at DESC, e.id DESC LIMIT ?"
+        with self._connect() as connection:
+            rows = connection.execute(query, (limit,)).fetchall()
+        return [
+            {
+                "id": int(row["id"]),
+                "alert_id": int(row["alert_id"]),
+                "item_query": str(row["item_query"]),
+                "item_name": str(row["item_name"]),
+                "league": str(row["league"]),
+                "price_divine": float(row["price_divine"]),
+                "target_divine": float(row["target_divine"]),
+                "price_kind": str(row["price_kind"]),
+                "source": str(row["source"]),
+                "observed_at": str(row["observed_at"]),
+                "created_at": str(row["created_at"]),
+                "read": row["read_at"] is not None,
+            }
+            for row in rows
+        ]
+
+    def mark_price_alert_event_read(self, event_id: int) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "UPDATE price_alert_events SET read_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (event_id,),
+            )
+            return cursor.rowcount > 0
 
     def recent_observations(self, limit: int = 100) -> list[MarketObservation]:
         if not 1 <= limit <= 10_000:
