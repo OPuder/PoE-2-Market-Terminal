@@ -1,4 +1,3 @@
-import hashlib
 import zipfile
 
 import pytest
