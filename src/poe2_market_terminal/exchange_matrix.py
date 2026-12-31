@@ -65,7 +65,7 @@ def build_exchange_matrix(
         groups[key][item_key].append(observation)
 
     pairs: list[dict[str, object]] = []
-    for (source_key, quote_key, _), histories in groups.items():
+    for (source_key, _quote_key, _), histories in groups.items():
         latest_by_name: dict[str, MarketObservation] = {}
         sample_counts: dict[str, int] = {}
         for name, history in histories.items():
@@ -74,6 +74,84 @@ def build_exchange_matrix(
             sample_counts[name] = len(history)
 
         names = sorted(latest_by_name)
+        if latest_by_name:
+            reference_currency = next(iter(latest_by_name.values())).price_currency
+            reference_key = reference_currency.casefold()
+            for asset_key in names:
+                asset = latest_by_name[asset_key]
+                if asset.item_name.casefold() == reference_key:
+                    continue
+                asset_at = _utc(asset.observed_at)
+                asset_age = max(
+                    0.0, (current_time - asset_at).total_seconds() / 3600.0
+                )
+                asset_samples = sample_counts[asset_key]
+                asset_confidence = (
+                    "high"
+                    if asset_samples >= 12 and asset_age <= 3
+                    else "medium"
+                    if asset_samples >= 5 and asset_age <= 12
+                    else "low"
+                )
+                asset_value = float(asset.price_amount)
+                pairs.extend(
+                    [
+                        {
+                            "from_currency": asset.item_name,
+                            "to_currency": reference_currency,
+                            "from_exchange_type": asset.exchange_type or asset.category.value,
+                            "to_exchange_type": "reference",
+                            "from_volume_primary_value": asset.volume_primary_value,
+                            "to_volume_primary_value": None,
+                            "from_max_volume_currency": asset.max_volume_currency,
+                            "to_max_volume_currency": None,
+                            "rate": asset_value,
+                            "rate_label": (
+                                f"{asset_value:.6g} {reference_currency} "
+                                f"per 1 {asset.item_name}"
+                            ),
+                            "quote_currency": reference_currency,
+                            "from_quote_value": asset_value,
+                            "to_quote_value": 1.0,
+                            "source": asset.source,
+                            "league": asset.league,
+                            "price_kind": PriceKind.LISTING.value,
+                            "sample_count": asset_samples,
+                            "confidence": asset_confidence,
+                            "observed_at": asset.observed_at.isoformat(),
+                            "age_hours": asset_age,
+                            "route": f"Primary reference: {reference_currency}",
+                            "executable": False,
+                        },
+                        {
+                            "from_currency": reference_currency,
+                            "to_currency": asset.item_name,
+                            "from_exchange_type": "reference",
+                            "to_exchange_type": asset.exchange_type or asset.category.value,
+                            "from_volume_primary_value": None,
+                            "to_volume_primary_value": asset.volume_primary_value,
+                            "from_max_volume_currency": None,
+                            "to_max_volume_currency": asset.max_volume_currency,
+                            "rate": 1.0 / asset_value,
+                            "rate_label": (
+                                f"{1.0 / asset_value:.6g} {asset.item_name} "
+                                f"per 1 {reference_currency}"
+                            ),
+                            "quote_currency": reference_currency,
+                            "from_quote_value": 1.0,
+                            "to_quote_value": asset_value,
+                            "source": asset.source,
+                            "league": asset.league,
+                            "price_kind": PriceKind.LISTING.value,
+                            "sample_count": asset_samples,
+                            "confidence": asset_confidence,
+                            "observed_at": asset.observed_at.isoformat(),
+                            "age_hours": asset_age,
+                            "route": f"Primary reference: {reference_currency}",
+                            "executable": False,
+                        },
+                    ]
+                )
         for left_name, right_name in combinations(names, 2):
             left = latest_by_name[left_name]
             right = latest_by_name[right_name]
@@ -149,8 +227,20 @@ def build_exchange_matrix(
                 }
             )
 
+    def volume_score(row: dict[str, object]) -> float:
+        values = [
+            float(value)
+            for value in (
+                row.get("from_volume_primary_value"),
+                row.get("to_volume_primary_value"),
+            )
+            if value is not None
+        ]
+        return min(values) if values else -1.0
+
     pairs.sort(
         key=lambda row: (
+            -volume_score(row),
             str(row["from_currency"]).casefold(),
             str(row["to_currency"]).casefold(),
         )
