@@ -399,6 +399,20 @@ class MarketStore:
                     )
                 if held_quantity <= 1e-9 and open_positions >= 8:
                     raise ValueError("Position limit exceeded: maximum 8 open positions.")
+                unpriced_balances = [
+                    currency_name
+                    for currency_name, balance_key in (
+                        ("Exalted", "exalted_balance"),
+                        ("Chaos", "chaos_balance"),
+                    )
+                    if float(wallet[balance_key]) > 0
+                    and rates.get(currency_name.casefold()) is None
+                ]
+                if unpriced_balances:
+                    raise ValueError(
+                        "Cannot verify the 25 DIV reserve until an observed exchange "
+                        f"rate is available for {', '.join(unpriced_balances)}."
+                    )
                 liquid_after = (
                     float(wallet["divine_balance"])
                     + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
