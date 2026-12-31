@@ -234,6 +234,18 @@
             <p class="form-feedback" id="crafting-ev-feedback" role="status"></p>
           </form>
           <div id="crafting-ev-result" class="crafting-ev-result" hidden aria-live="polite"></div>
+          <div class="crafting-recipe-tools">
+            <label>Strategy name<input id="crafting-strategy-name" type="text" maxlength="80" placeholder="e.g. T15 Expedition tablet batch"></label>
+            <button class="button button-secondary" id="crafting-save-strategy" type="button">Save strategy</button>
+            <label>Saved strategies <span class="optional-label">select one to load or 2–4 to compare</span><select id="crafting-saved-recipes" multiple size="4"></select></label>
+            <div class="crafting-recipe-actions">
+              <button class="button button-secondary" id="crafting-load-strategy" type="button">Load selected</button>
+              <button class="button button-secondary" id="crafting-compare-strategies" type="button">Compare selected</button>
+              <button class="button button-secondary" id="crafting-delete-strategies" type="button">Delete selected</button>
+            </div>
+            <p class="form-feedback" id="crafting-recipe-feedback" role="status"></p>
+          </div>
+          <div id="crafting-recipe-comparison" class="crafting-recipe-comparison" hidden></div>
           <p class="settings-help">This first calculator uses only your supplied probabilities and expected realizable sale prices. It does not invent PoE 2 modifier weights or official roll odds. No items are bought, crafted or sold automatically.</p>
         </section>
       </section>
