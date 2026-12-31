@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from poe2_market_terminal import main
+from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
 
@@ -57,11 +58,9 @@ def test_paper_wallet_requires_saved_stash_before_initialization(tmp_path, monke
     assert "Set your real currency stash" in response.json()["detail"]
 
 
-
 def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(
     tmp_path, monkeypatch
 ):
-    from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
 
     store = MarketStore(tmp_path / "paper-mark-to-market.db")
     monkeypatch.setattr(main, "store", store)
