@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import logging
+import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
-from typing import Callable
+from collections.abc import Callable
 
 from .config import Settings
 from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
 from .storage import MarketStore
+
+logger = logging.getLogger(__name__)
 
 
 class MarketBackgroundWorker:
@@ -45,7 +49,10 @@ class MarketBackgroundWorker:
                 "last_error": self._last_error,
                 "consecutive_failures": self._consecutive_failures,
                 "last_result": self._last_result,
-                "scope": "Documented poe.ninja economy feeds only: currency, supported uniques and tablets.",
+                "scope": (
+                    "Documented poe.ninja economy feeds only: currency, supported "
+                    "uniques and tablets."
+                ),
                 "trade_site_queries": "Not automated. Waystone and rare-mod searches require user action.",
             }
 
@@ -66,7 +73,7 @@ class MarketBackgroundWorker:
             self._state = "stopped"
 
     def run_once(self) -> dict[str, object]:
-        """Run one supported snapshot collection; never overlap a manual/background sync."""
+        """Run one supported snapshot collection without overlapping another sync."""
         if not self._run_lock.acquire(blocking=False):
             raise RuntimeError("A market refresh is already running.")
         try:
@@ -116,7 +123,8 @@ class MarketBackgroundWorker:
             with self._lock:
                 self._consecutive_failures += 1
                 delay = min(
-                    self.settings.refresh_seconds * (2 ** min(self._consecutive_failures, 5)),
+                    self.settings.refresh_seconds
+                    * (2 ** min(self._consecutive_failures, 5)),
                     6 * 60 * 60,
                 )
                 self._last_error = str(exc)
@@ -133,8 +141,9 @@ class MarketBackgroundWorker:
                 break
             try:
                 self.run_once()
-            except Exception:
-                # The next attempt is scheduled by run_once with Retry-After/backoff.
+            except (RuntimeError, ValueError, OSError, sqlite3.Error) as exc:
+                # run_once has already scheduled the Retry-After/backoff deadline.
+                logger.warning("Background market refresh failed: %s", exc)
                 continue
         with self._lock:
             self._state = "stopped"
