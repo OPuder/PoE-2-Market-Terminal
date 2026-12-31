@@ -53,9 +53,7 @@ def calculate_crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     expected_profit = expected_sale - unit_cost
     expected_batch_profit = expected_profit * request.batch_size
     hit_probability = sum(
-        outcome.probability_pct
-        for outcome in request.outcomes
-        if outcome.is_valuable_hit
+        outcome.probability_pct for outcome in request.outcomes if outcome.is_valuable_hit
     )
     loss_probability = sum(
         outcome.probability_pct
@@ -74,14 +72,14 @@ def calculate_crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     miss_weight = sum(outcome.probability_pct for outcome in miss_outcomes)
     break_even_hit_probability: float | None = None
     if hit_weight > 0 and miss_weight > 0:
-        hit_mean = sum(
-            outcome.probability_pct * outcome.expected_sale_divine
-            for outcome in hit_outcomes
-        ) / hit_weight
-        miss_mean = sum(
-            outcome.probability_pct * outcome.expected_sale_divine
-            for outcome in miss_outcomes
-        ) / miss_weight
+        hit_mean = (
+            sum(outcome.probability_pct * outcome.expected_sale_divine for outcome in hit_outcomes)
+            / hit_weight
+        )
+        miss_mean = (
+            sum(outcome.probability_pct * outcome.expected_sale_divine for outcome in miss_outcomes)
+            / miss_weight
+        )
         if hit_mean > miss_mean:
             break_even_hit_probability = (unit_cost - miss_mean) / (hit_mean - miss_mean) * 100.0
 
@@ -106,9 +104,7 @@ def calculate_crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
         "valuable_hit_probability_pct": round(hit_probability, 3),
         "expected_valuable_hits": round(request.batch_size * hit_probability / 100.0, 3),
         "break_even_hit_probability_pct": (
-            round(break_even_hit_probability, 3)
-            if break_even_hit_probability is not None
-            else None
+            round(break_even_hit_probability, 3) if break_even_hit_probability is not None else None
         ),
         "downside_outcome": {
             "label": ordered[0].label,
