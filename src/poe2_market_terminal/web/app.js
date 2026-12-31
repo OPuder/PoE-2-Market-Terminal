@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -28,10 +28,100 @@ function renderMarket() {
   const items = filteredObservations();
   $("#market-result-count").textContent = `${items.length} observation${items.length === 1 ? "" : "s"} · ${state.observations.length} total stored`;
   $("#market-rows").innerHTML = items.length ? items.map((item) => {
+    const index = state.observations.indexOf(item);
     const price = item.divine_value ?? item.price_amount;
     const currency = item.divine_value != null ? "DIV" : item.price_currency;
-    return `<tr><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
+    return `<tr tabindex="0" role="button" aria-label="Inspect ${escapeHtml(item.item_name)}" data-preview-index="${index}"><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No matching observations. Sync a supported market source to start collecting real prices.</td></tr>';
+}
+function exactComboFor(item) {
+  const name = String(item?.item_name || "").trim().toLowerCase();
+  return state.modValuations.find((combo) => String(combo.item_name || "").trim().toLowerCase() === name) || null;
+}
+function freshnessLabel(item) {
+  const observed = new Date(item?.observed_at).getTime();
+  if (!Number.isFinite(observed)) return "Unknown";
+  const age = Math.max(0, Date.now() - observed);
+  if (age <= 60 * 60 * 1000) return "Fresh";
+  if (age <= 24 * 60 * 60 * 1000) return "Aging";
+  return "Stale";
+}
+function renderItemPreview(index) {
+  const item = state.observations[index];
+  if (!item) return;
+  state.selectedObservation = item;
+  const combo = exactComboFor(item);
+  const panel = $("#market-item-preview");
+  const price = item.divine_value != null
+    ? `${Number(item.divine_value).toFixed(2)} DIV`
+    : `${Number(item.price_amount).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(item.price_currency)}`;
+  const mods = combo?.mods?.length
+    ? `<div class="preview-mods">${combo.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("")}</div>`
+    : `<p class="settings-help">No exact modifier-combination record is stored for this item yet.</p>`;
+  $("#market-preview-title").textContent = item.item_name;
+  $("#market-preview-subtitle").textContent = `${titleCase(item.category)} · ${item.league} · ${titleCase(item.price_kind)}`;
+  $("#market-preview-content").innerHTML = `
+    <div class="preview-metrics">
+      <div><span>Observed price</span><strong>${price}</strong></div>
+      <div><span>Price type</span><strong>${escapeHtml(titleCase(item.price_kind))}</strong></div>
+      <div><span>Data freshness</span><strong class="freshness-${freshnessLabel(item).toLowerCase()}">${freshnessLabel(item)}</strong></div>
+      <div><span>League</span><strong>${escapeHtml(item.league)}</strong></div>
+    </div>
+    <div class="preview-details">
+      <div><span>Source</span><b>${escapeHtml(item.source)}</b></div>
+      <div><span>Observed</span><b>${escapeHtml(niceDate(item.observed_at))}</b></div>
+      <div><span>Quote currency</span><b>${escapeHtml(item.price_currency)}</b></div>
+      <div><span>Divine value</span><b>${item.divine_value == null ? "Unavailable" : `${Number(item.divine_value).toFixed(3)} DIV`}</b></div>
+      ${combo ? `<div><span>Item base</span><b>${escapeHtml(combo.item_base)}</b></div><div><span>Item family / tier</span><b>${escapeHtml(combo.item_family || "—")} · ${combo.tier == null ? "—" : escapeHtml(combo.tier)}</b></div><div><span>Exact combo samples</span><b>${escapeHtml(combo.sample_count)}</b></div><div><span>Combo median</span><b>${combo.median_divine == null ? "Unavailable" : `${Number(combo.median_divine).toFixed(2)} DIV`}</b></div>` : ""}
+    </div>
+    <div class="preview-mod-section"><h4>Recorded modifiers</h4>${mods}</div>
+    ${combo ? `<p class="settings-help">Combo range: ${combo.min_divine == null ? "Unavailable" : Number(combo.min_divine).toFixed(2) + " DIV"} – ${combo.max_divine == null ? "Unavailable" : Number(combo.max_divine).toFixed(2) + " DIV"} · latest source: ${escapeHtml(combo.latest_source || "Unknown")} · ${escapeHtml(niceDate(combo.latest_observed_at))}</p>` : ""}
+    <p class="settings-help">A listing is an asking price, not proof of a completed sale. Missing values are intentionally left unavailable.</p>`;
+  $("#market-preview-compare").disabled = false;
+  $("#market-preview-compare").textContent = state.comparison.some((entry) => observationKey(entry.item) === observationKey(item)) ? "Already comparing" : "Add to compare";
+  panel.hidden = false;
+}
+function observationKey(item) {
+  return [item.source, item.source_id || "", item.item_name, item.league, item.observed_at].join("|").toLowerCase();
+}
+function addSelectedToCompare() {
+  const item = state.selectedObservation;
+  if (!item) return;
+  if (state.comparison.some((entry) => observationKey(entry.item) === observationKey(item))) {
+    toast("This observation is already in the comparison.");
+    return;
+  }
+  if (state.comparison.length >= 4) {
+    toast("The comparison tray supports up to four items.");
+    return;
+  }
+  state.comparison.push({item, combo: exactComboFor(item)});
+  renderCompare();
+  $("#market-preview-compare").textContent = "Added to compare";
+  toast("Item added to comparison.");
+}
+function renderCompare() {
+  const panel = $("#market-compare-panel");
+  if (!state.comparison.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $("#market-compare-count").textContent = `${state.comparison.length} of 4 items · add at least 2 for a side-by-side comparison.`;
+  const fields = [
+    ["Base", (entry) => entry.combo?.item_base || "Unavailable"],
+    ["Category / family", (entry) => `${titleCase(entry.item.category)}${entry.combo?.item_family ? " / " + entry.combo.item_family : ""}`],
+    ["Tier", (entry) => entry.combo?.tier ?? "Unavailable"],
+    ["Modifiers", (entry) => entry.combo?.mods?.join(" · ") || "No exact combo stored"],
+    ["Observed price", (entry) => entry.item.divine_value != null ? `${Number(entry.item.divine_value).toFixed(2)} DIV` : `${entry.item.price_amount} ${entry.item.price_currency}`],
+    ["Price type", (entry) => titleCase(entry.item.price_kind)],
+    ["Combo median", (entry) => entry.combo?.median_divine == null ? "Unavailable" : `${Number(entry.combo.median_divine).toFixed(2)} DIV`],
+    ["Samples", (entry) => entry.combo?.sample_count ?? "Unavailable"],
+    ["League", (entry) => entry.item.league],
+    ["Source", (entry) => entry.item.source],
+    ["Observed", (entry) => niceDate(entry.item.observed_at)],
+    ["Freshness", (entry) => freshnessLabel(entry.item)],
+  ];
+  const headings = state.comparison.map((entry, index) => `<th>${escapeHtml(entry.item.item_name)}<button type="button" class="compare-remove" data-remove-compare="${index}" aria-label="Remove ${escapeHtml(entry.item.item_name)}">×</button></th>`).join("");
+  const rows = fields.map(([label, getter]) => `<tr><th>${escapeHtml(label)}</th>${state.comparison.map((entry) => `<td>${escapeHtml(getter(entry))}</td>`).join("")}</tr>`).join("");
+  $("#market-compare-content").innerHTML = `<table class="comparison-table"><thead><tr><th>DETAIL</th>${headings}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderScanner() {
   const rows = state.scanner || [];
@@ -244,6 +334,13 @@ async function syncPoeNinja(showToast = true) {
   } finally { if (button) button.disabled = false; }
 }
 document.addEventListener("click", async (event) => {
+  const previewRow = event.target.closest("#market-rows tr[data-preview-index]");
+  if (previewRow) { renderItemPreview(Number(previewRow.dataset.previewIndex)); return; }
+  if (event.target.closest("#market-preview-compare")) { addSelectedToCompare(); return; }
+  if (event.target.closest("#market-preview-close")) { $("#market-item-preview").hidden = true; return; }
+  if (event.target.closest("#market-compare-clear")) { state.comparison = []; renderCompare(); return; }
+  const removeCompare = event.target.closest("[data-remove-compare]");
+  if (removeCompare) { state.comparison.splice(Number(removeCompare.dataset.removeCompare), 1); renderCompare(); return; }
   const nav = event.target.closest("[data-view]"); if (nav) { setView(nav.dataset.view); if (nav.dataset.view === "scanner") await loadScanner(); }
   const open = event.target.closest("[data-open-view]"); if (open) setView(open.dataset.openView);
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
@@ -261,6 +358,15 @@ document.addEventListener("click", async (event) => {
       toast("Paper wallet initialized.");
     } catch (error) { feedback.textContent = error.message; }
   }
+});
+document.addEventListener("pointerover", (event) => {
+  const row = event.target.closest("#market-rows tr[data-preview-index]");
+  if (!row || (event.relatedTarget && row.contains(event.relatedTarget))) return;
+  renderItemPreview(Number(row.dataset.previewIndex));
+});
+document.addEventListener("focusin", (event) => {
+  const row = event.target.closest("#market-rows tr[data-preview-index]");
+  if (row) renderItemPreview(Number(row.dataset.previewIndex));
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
 $("#scanner-threshold")?.addEventListener("change", loadScanner);
