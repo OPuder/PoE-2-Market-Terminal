@@ -142,7 +142,45 @@
       </section>
 
       <section class="view" id="view-watchlist"><div class="page-heading"><div><div class="eyebrow">KEEP AN EYE ON IT</div><h1>Your <em>watchlist.</em></h1><p>Keep the items and currencies you care about close at hand.</p></div><span class="page-icon">☆</span></div><div class="feature-empty panel"><span>☆</span><h2>Your watchlist starts here</h2><p>Save market items as soon as live market sources and item search are connected.</p></div></section>
-      <section class="view" id="view-portfolio"><div class="page-heading"><div><div class="eyebrow">PAPER TRADING</div><h1>Portfolio <em>overview.</em></h1><p>Practice your strategy with virtual Divine Orbs. Your real game inventory is never touched.</p></div><span class="page-icon">▤</span></div><div class="portfolio-cards"><article class="stat-card"><span class="card-kicker">STARTING BALANCE</span><strong>100.00 <small class="unit">DIV</small></strong><small>Virtual capital</small></article><article class="stat-card"><span class="card-kicker">AVAILABLE TO INVEST</span><strong>75.00 <small class="unit">DIV</small></strong><small>Maximum allocation</small></article><article class="stat-card"><span class="card-kicker">PROTECTED RESERVE</span><strong>25.00 <small class="unit">DIV</small></strong><small>Kept out of positions</small></article></div><div class="feature-empty panel"><span>◇</span><h2>No open paper positions</h2><p>When portfolio tracking is enabled, your entries, exits, P&amp;L and risk exposure will be shown here.</p></div></section>
+      <section class="view" id="view-portfolio">
+        <div class="page-heading"><div><div class="eyebrow">PAPER TRADING</div><h1>Portfolio <em>overview.</em></h1><p>A separate virtual wallet seeded from your manually entered stash. Real in-game balances are never changed.</p></div><span class="page-icon">▤</span></div>
+        <div id="paper-uninitialized" class="feature-empty panel"><span>◇</span><h2>Initialize your paper wallet</h2><p>Your current Divine, Exalted and Chaos balances will be copied once into a separate simulation wallet. Later edits to your real stash will not alter paper trades.</p><button class="button button-primary" id="paper-initialize" type="button">Initialize from my stash ↗</button><p id="paper-init-feedback" class="form-feedback" role="status"></p></div>
+        <div id="paper-workspace" hidden>
+          <div class="portfolio-cards">
+            <article class="stat-card"><span class="card-kicker">LIQUID VALUE</span><strong id="paper-cash-div">—</strong><small>Divine-equivalent cash · observed rates only</small></article>
+            <article class="stat-card"><span class="card-kicker">DEPLOYED CAPITAL</span><strong id="paper-deployed-div">—</strong><small>Cost basis of open positions · 75 DIV cap</small></article>
+            <article class="stat-card"><span class="card-kicker">REALIZED P&amp;L</span><strong id="paper-realized-pnl">—</strong><small>Closed trade profit / loss</small></article>
+          </div>
+          <section class="panel paper-wallet-panel">
+            <div class="panel-head"><div><div class="eyebrow">SIMULATION WALLET</div><h3>Available currency</h3><p>Only paper trades change these balances.</p></div><span class="source-status">LOCAL LEDGER</span></div>
+            <div class="stash-values"><div><span>DIVINE ORBS</span><strong id="paper-divine">0</strong></div><div><span>EXALTED ORBS</span><strong id="paper-exalted">0</strong></div><div><span>CHAOS ORBS</span><strong id="paper-chaos">0</strong></div></div>
+            <p class="paper-rates" id="paper-rates">Exchange rates load from the latest poe.ninja currency observations.</p>
+          </section>
+          <div class="paper-trade-grid">
+            <section class="panel paper-trade-panel">
+              <div class="panel-head"><div><h3>Record a paper trade</h3><p>Buys spend wallet currency; sells credit proceeds and realize P&amp;L.</p></div></div>
+              <form id="paper-trade-form" class="mod-form">
+                <label>Action<select name="action"><option value="buy">Buy / enter position</option><option value="sell">Sell / exit position</option></select></label>
+                <label>Item name<input name="item_name" required maxlength="200" placeholder="e.g. Temporalis"></label>
+                <div class="form-row"><label>Quantity<input name="quantity" type="number" min="0.000001" step="any" required placeholder="1"></label><label>Unit price<input name="unit_price" type="number" min="0.000001" step="any" required placeholder="12"></label></div>
+                <label>Payment / proceeds currency<select name="price_currency"><option value="Divine">Divine Orb</option><option value="Exalted">Exalted Orb</option><option value="Chaos">Chaos Orb</option></select></label>
+                <button class="button button-primary" type="submit">Book paper trade <span>↗</span></button>
+                <p id="paper-trade-feedback" class="form-feedback" role="status"></p>
+              </form>
+            </section>
+            <section class="panel paper-risk-panel">
+              <div class="panel-head"><div><h3>Risk guardrails</h3><p>Enforced before every simulated purchase.</p></div></div>
+              <div class="guardrail"><div><span>Maximum per position</span><b>15 DIV</b></div></div>
+              <div class="guardrail"><div><span>Maximum invested</span><b>75 DIV</b></div></div>
+              <div class="guardrail"><div><span>Protected liquid reserve</span><b>25 DIV</b></div></div>
+              <div class="guardrail"><div><span>Maximum open positions</span><b>8</b></div></div>
+              <div class="risk-note">The 3 DIV per-position loss threshold is a warning target. It never triggers an automatic sale.</div>
+            </section>
+          </div>
+          <section class="panel market-table-panel paper-table-panel"><div class="panel-head"><div><h3>Open positions</h3><p id="paper-position-count">No open positions yet.</p></div></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>QUANTITY</th><th>AVG. COST</th><th>MARKET VALUE</th><th>UNREALIZED P&amp;L</th></tr></thead><tbody id="paper-position-rows"><tr><td colspan="5" class="table-empty">No open paper positions.</td></tr></tbody></table></div></section>
+          <section class="panel market-table-panel paper-table-panel"><div class="panel-head"><div><h3>Transaction history</h3><p>Every paper buy and sell, newest first.</p></div></div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTION</th><th>ITEM</th><th>QUANTITY</th><th>TOTAL</th><th>REALIZED P&amp;L</th></tr></thead><tbody id="paper-transaction-rows"><tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr></tbody></table></div></section>
+        </div>
+      </section>
       <section class="view" id="view-alerts"><div class="page-heading"><div><div class="eyebrow">NEVER MISS A MOVE</div><h1>Market <em>alerts.</em></h1><p>Plan price thresholds and get notified when the market reaches your target.</p></div><span class="page-icon">⌁</span></div><div class="feature-empty panel"><span>⌁</span><h2>Alerts are ready to be configured</h2><p>Alert rules will become active once reliable market feeds are connected. No fake signals, no made-up prices.</p></div></section>
       <section class="view" id="view-sources"><div class="page-heading"><div><div class="eyebrow">DATA IN. INSIGHT OUT.</div><h1>Data <em>sources.</em></h1><p>Transparent market intelligence starts with knowing where every price came from.</p></div><span class="page-icon">◉</span></div><div class="panel source-sync-panel">
           <div><div class="eyebrow">SUPPORTED LIVE ECONOMY FEED</div><h2>poe.ninja · PoE 2</h2><p>Hourly-friendly snapshots for unique tablets, precursor tablets and supported unique equipment. Values are current listing-based estimates, never confirmed sales.</p><span class="source-status" id="poe-ninja-sync-status">READY TO CONNECT</span></div>
