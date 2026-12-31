@@ -157,6 +157,23 @@ async function refreshData() {
     $("#connection-detail").textContent = "Could not reach local API";
     toast("Could not refresh local market data.");
   } finally { button?.classList.remove("spinning"); }
+  await loadWorkerStatus();
+}
+async function loadWorkerStatus() {
+  const status = $("#poe-ninja-sync-status");
+  if (!status) return;
+  try {
+    const response = await fetch("/api/worker/status");
+    if (!response.ok) throw new Error("Worker status unavailable");
+    const worker = await response.json();
+    const next = worker.next_run_at ? niceDate(worker.next_run_at) : "not scheduled";
+    const last = worker.last_success_at ? niceDate(worker.last_success_at) : "not yet";
+    const state = String(worker.state || "unknown").replaceAll("_", " ").toUpperCase();
+    status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
+    status.title = worker.last_error || worker.scope || "";
+  } catch {
+    status.textContent = "BACKGROUND WORKER STATUS UNAVAILABLE";
+  }
 }
 async function syncPoeNinja(showToast = true) {
   const button = $("#poe-ninja-sync");
@@ -170,6 +187,7 @@ async function syncPoeNinja(showToast = true) {
     state.lastSync = new Date().toISOString();
     if (status) status.textContent = `SYNCED · ${result.league} · ${result.market_observations_added} ITEMS`;
     await refreshData();
+    await loadWorkerStatus();
     if (showToast) toast(`Imported ${result.market_observations_added} poe.ninja listing snapshots.`);
   } catch (error) {
     if (status) status.textContent = `SYNC FAILED · ${String(error.message || "Unknown error").slice(0, 110)}`;
@@ -349,6 +367,6 @@ if (copiedItemText) {
   }
 }
 refreshData();
-syncPoeNinja(false);
+loadWorkerStatus();
 window.setInterval(refreshData, 60000);
-window.setInterval(() => syncPoeNinja(false), 60 * 60 * 1000);
+window.setInterval(loadWorkerStatus, 60000);
