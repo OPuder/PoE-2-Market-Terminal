@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -112,7 +111,7 @@ def _download_latest_release(install_root: Path) -> bool:
             app_dir.rename(backup)
         try:
             staging.rename(app_dir)
-        except Exception:
+        except (OSError, ValueError, TypeError):
             if backup.exists() and not app_dir.exists():
                 backup.rename(app_dir)
             raise
@@ -127,7 +126,7 @@ def main() -> int:
     install_root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
     try:
         _download_latest_release(install_root)
-    except Exception as exc:  # Keep the last known-good installation usable.
+    except (OSError, ValueError, TypeError, KeyError, TimeoutError, urllib.error.URLError, zipfile.BadZipFile) as exc:  # Keep the last known-good installation usable.
         print(f"Update failed; keeping the installed version. ({exc})")
 
     executable = install_root / APP_DIRECTORY / APP_EXECUTABLE
