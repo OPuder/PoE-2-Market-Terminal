@@ -123,6 +123,19 @@ Acceptance criteria:
 - Different tiers/mod combinations are never presented as equivalent.
 - Unknown values are labelled unavailable, never fabricated.
 
+### Implementation status — Price Checker inspection (2026-12-31)
+
+First implementation slice is on `main`:
+- Market observation rows open the matching preview on pointer hover, click/tap, or keyboard focus.
+- Preview shows the actual stored item name/category, observed price, quote currency, Divine value when known, price kind, league, source, timestamp, and a freshness label.
+- When an exact item-name match exists in Mod Intelligence, the preview adds the stored base, family, tier, exact modifiers, sample count, median/range, and source provenance.
+- A side-by-side comparison tray supports up to four selected observations and compares price, type, league, source, timestamp, freshness, and exact-combo data where available.
+- The preview is also accessible without hover; no missing item stats or sale prices are fabricated.
+
+Remaining detail work:
+- Parser metadata such as rarity, item level and required level is not yet persisted with each market observation, so those fields cannot be shown reliably in this first slice.
+- Add a dedicated item-detail record tying clipboard parse output to verified listings, then extend the preview with those parsed fields and improve touch ergonomics.
+
 ### 3.3 Configurable Paper Portfolio and risk profiles
 
 Move current hard-coded limits into persisted portfolio settings.
@@ -292,11 +305,11 @@ Open decisions:
 5. Apply active profile consistently across screens and APIs.
 
 ### Milestone 2 — Price Checker preview
-1. Reusable item preview component.
-2. Hover, keyboard focus, touch/click behavior.
-3. Complete parsed stats and price provenance.
-4. 2–4 item comparison tray.
-5. Trade-search action respecting active settings.
+1. [x] Observation preview on hover, keyboard focus and click/tap.
+2. [x] Stored price provenance and freshness labels.
+3. [x] 2–4 item comparison tray for available observation and exact-combo fields.
+4. [ ] Persist clipboard parser metadata (rarity, item level, required level and all item details) with verified listings.
+5. [x] Trade-search action respects the active league from Settings.
 
 ### Milestone 3 — Portfolio risk settings
 1. Persist risk profiles and custom values.
@@ -350,8 +363,8 @@ A feature is complete only when:
 
 ## 8. Immediate next actions
 
-1. Finish the Price Checker rich preview and 2–4 item comparison tray.
-2. Add configurable Portfolio risk profiles with Balanced/Aggressive/Custom and both reserve modes.
+1. Implement configurable Portfolio risk profiles with Balanced/Aggressive/Custom and both reserve modes.
+2. Extend Price Checker preview with persisted clipboard item metadata and better touch ergonomics.
 3. Finish Tablet/Waystone family + tier + exact-mod UI and the user-review research queue.
 4. Build the crafting EV/batch calculator with transparent probability assumptions and downside scenarios.
 5. Implement durable price alerts and validate Windows notification/sound behavior.
@@ -418,8 +431,8 @@ This is a distinct, high-priority capability within Tablet/Waystone Intelligence
 
 ## 11. Revised immediate implementation order
 
-1. Complete Price Checker hover/click preview and comparison tray.
-2. Implement configurable portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
+1. Implement configurable portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
+2. Extend Price Checker inspection with persisted clipboard metadata and improve touch ergonomics.
 3. Complete Tablet/Waystone family + tier + exact-mod UI and research queue.
 4. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
 5. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
