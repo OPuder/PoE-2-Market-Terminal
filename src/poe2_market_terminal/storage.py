@@ -277,7 +277,11 @@ class MarketStore:
                 try:
                     if datetime.fromisoformat(str(alert["expires_at"])) <= now:
                         connection.execute(
-                            "UPDATE price_alerts SET enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                            """
+                            UPDATE price_alerts
+                            SET enabled = 0, updated_at = CURRENT_TIMESTAMP
+                            WHERE id = ?
+                            """,
                             (alert["id"],),
                         )
                         continue
@@ -294,7 +298,11 @@ class MarketStore:
             if price_divine > float(alert["target_divine"]):
                 if not bool(alert["armed"]):
                     connection.execute(
-                        "UPDATE price_alerts SET armed = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        """
+                        UPDATE price_alerts
+                        SET armed = 1, updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                        """,
                         (alert["id"],),
                     )
                 continue
@@ -415,7 +423,9 @@ class MarketStore:
             cursor = connection.execute("DELETE FROM price_alerts WHERE id = ?", (alert_id,))
             return cursor.rowcount > 0
 
-    def list_price_alert_events(self, *, limit: int = 100, unread_only: bool = False) -> list[dict[str, object]]:
+    def list_price_alert_events(
+        self, *, limit: int = 100, unread_only: bool = False
+    ) -> list[dict[str, object]]:
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
         query = """
