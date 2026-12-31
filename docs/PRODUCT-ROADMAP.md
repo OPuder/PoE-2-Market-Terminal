@@ -572,7 +572,7 @@ Important interpretation:
 - A SELL WATCH means the quote is above its recent baseline and the short-term rally has stalled. It is not a guaranteed buyer or sale.
 - Currency prices remain in the feed's native quote currency. This slice does not yet calculate cross-currency executable spreads, fees, liquidity or net profit.
 - CI and packaged Windows validation must pass before this slice is considered release-verified.
-- CI run #288 initially stopped at Ruff formatting checks in the newly added test files; the test formatting was corrected. A follow-up run was queued. No release is claimed for this slice until the follow-up quality gate and Windows packaging complete.
+- GitHub Actions run #334 passed the complete quality gate, including formatting, JavaScript syntax, tests, dependency audit and Python package build. The Windows package/release job is still running; no release is claimed until it completes.
 
 ### Next Hideout Warrior delivery sequence
 
@@ -590,14 +590,17 @@ Important interpretation:
 ### Implementation status (2027-01-01)
 
 Implemented on `main`:
-- Added `exchange_matrix.py` to calculate indicative cross-rates between currencies from stored market observations.
-- A rate is calculated only when both exchangeable assets have fresh listing observations from the same source, selected league and quote currency.
+- Expanded the documented poe.ninja exchange ingestion to all 15 supported PoE 2 exchange categories, including Fragments and Breach/Catalysts. This includes items such as Fracturing Orbs where the source exposes them.
+- The parser resolves line IDs through `core.items`, normalizes primary reference-currency IDs, and stores `primaryValue`, `volumePrimaryValue`, `maxVolumeCurrency`, `maxVolumeRate`, and the provider sparkline payload.
+- Added `MarketCategory.EXCHANGE` so catalysts, fragments, essences and other exchangeable items remain distinguishable from ordinary Currency in Market Explorer.
+- Added `exchange_matrix.py` to calculate indicative cross-rates across exchange categories, not just Currency rows.
+- A rate is calculated only from fresh listing observations sharing the same source, selected league and primary quote currency. The matrix includes direct rates to/from the primary reference currency even if that currency is not itself present as a line.
 - Rate direction is explicit: **units of target currency per one unit of source currency**. Example: if one Exalted Orb is quoted at 0.18 Divine and one Chaos Orb at 0.01 Divine, the indicative rate is 18 Chaos per Exalted.
-- The matrix reports both directions, exchange category, quote basis, observation time, sample count, age, confidence and available reported-volume metadata.
+- The matrix reports both directions, exchange category, quote basis, observation time, sample count, age, confidence and available volume metadata. Results are ordered using reported traded volume where available.
 - Added `GET /api/market/exchange-matrix` with league, freshness and result-limit controls.
-- Added the Overview Exchange Matrix panel.
-- Added unit and API tests covering reciprocal rates, latest observation selection, league/source/quote isolation, unsupported price kinds, stale data and validation.
-- No new polling loop or trade-site request was introduced; the feature reads the existing SQLite observation history.
+- Added the Overview Exchange Matrix panel and an Exchange Items filter in Market Explorer.
+- Added unit and API tests covering core item-name resolution, all documented exchange types, volume metadata, reciprocal and primary-reference rates, cross-category pairs, latest observation selection, league/source/quote isolation, unsupported price kinds, stale data and validation.
+- No additional polling loop or trade-site request was introduced; the existing hourly worker fetches documented exchange categories sequentially and stores the observations in SQLite.
 
 Interpretation and limitations:
 - This is a relative cross-rate derived from aggregate listing snapshots. It is not a live bid/ask quote, a fillable exchange route or proof of arbitrage.
@@ -609,7 +612,7 @@ Interpretation and limitations:
 Verification:
 - New unit and API tests are committed. The latest GitHub Actions run must complete successfully before this milestone is marked CI-verified.
 - Windows package and release must also complete before the feature is called release-verified.
-- CI run #295 exposed only Ruff formatting differences in the three new exchange-matrix test files; the test files were reformatted and the follow-up CI run #298 was queued. Test execution and Windows packaging are not yet confirmed for this milestone.
+- Earlier CI runs exposed Ruff formatting differences while the new files were being iterated; these were corrected. GitHub Actions run #334 passed the full quality gate and tests. The Windows package/release job is still in progress; release verification is pending.
 - Installed-app acceptance testing remains outstanding until verified on the user's Windows machine.
 
 ### Next milestone
