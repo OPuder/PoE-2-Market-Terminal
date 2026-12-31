@@ -44,7 +44,14 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        data_dir = Path(os.getenv("POE2_DATA_DIR", "./data"))
+        configured_data_dir = os.getenv("POE2_DATA_DIR")
+        if configured_data_dir:
+            data_dir = Path(configured_data_dir)
+        elif os.name == "nt":
+            local_app_data = Path(os.getenv("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+            data_dir = local_app_data / "PoE2MarketTerminal"
+        else:
+            data_dir = Path("./data")
         database_path = Path(os.getenv("POE2_DATABASE_PATH", str(data_dir / "market.db")))
         settings = cls(
             data_dir=data_dir,
