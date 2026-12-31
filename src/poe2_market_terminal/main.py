@@ -20,6 +20,12 @@ from .mod_valuation import (
     summarize_mod_observations,
 )
 from .poe_ninja import PoeNinjaClient
+from .price_check import (
+    PriceCheckRequest,
+    PriceListingRequest,
+    listing_observation,
+    prepare_price_check,
+)
 from .scanner import scan_price_deviations
 from .storage import MarketStore
 
@@ -169,6 +175,25 @@ def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"trade": result, "portfolio": get_paper_portfolio()}
+
+
+@app.post("/api/price-check/prepare")
+def prepare_ingame_price_check(request: PriceCheckRequest) -> dict[str, object]:
+    try:
+        return prepare_price_check(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/price-check/observations", status_code=201)
+def save_price_check_observation(request: PriceListingRequest) -> dict[str, object]:
+    observation = listing_observation(request)
+    observation_id = store.add_observation(observation)
+    return {
+        "id": observation_id,
+        "observation": observation.model_dump(mode="json"),
+        "message": "User-verified asking-price listing saved to market history.",
+    }
 
 
 @app.get("/api/market/observations")
