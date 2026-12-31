@@ -37,7 +37,7 @@ def build_exchange_matrix(
 
     current_time = _utc(now or datetime.now(UTC))
     cutoff = current_time - timedelta(hours=max_age_hours)
-    groups: dict[tuple[str, str, str, str, str], dict[str, list[MarketObservation]]] = defaultdict(
+    groups: dict[tuple[str, str, str], dict[str, list[MarketObservation]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for observation in observations:
@@ -56,13 +56,16 @@ def build_exchange_matrix(
             observation.source.casefold(),
             observation.price_currency.casefold(),
             observation.league.casefold(),
-            observation.category.value,
-            (observation.exchange_type or observation.category.value).casefold(),
         )
-        groups[key][observation.item_name.casefold()].append(observation)
+        item_key = (
+            observation.item_name.casefold()
+            + "::"
+            + (observation.exchange_type or observation.category.value).casefold()
+        )
+        groups[key][item_key].append(observation)
 
     pairs: list[dict[str, object]] = []
-    for (source_key, quote_key, _, _, _), histories in groups.items():
+    for (source_key, quote_key, _), histories in groups.items():
         latest_by_name: dict[str, MarketObservation] = {}
         sample_counts: dict[str, int] = {}
         for name, history in histories.items():
