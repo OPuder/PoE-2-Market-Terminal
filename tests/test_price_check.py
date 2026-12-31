@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from poe2_market_terminal.item_import import ItemTextRequest, parse_item_text
 from poe2_market_terminal.ingame_companion import build_price_check_url
 from poe2_market_terminal.main import app
 from poe2_market_terminal.price_check import (
@@ -100,6 +101,6 @@ def test_price_check_api_prepares_and_stores_observation(tmp_path, monkeypatch):
 
 
 def test_parse_item_text_identifies_waystone_family_and_tier():
-    result = parse_item_text(ItemTextRequest(item_text="Rarity: Rare\\nDread\\nWaystone\\nWaystone Tier: 15\\nArea contains an additional Expedition"))
+    result = parse_item_text(ItemTextRequest(item_text="""Rarity: Rare\nDread\nWaystone\nWaystone Tier: 15\nArea contains an additional Expedition\n"""))
     assert result["item_family"] == "waystone"
     assert result["tier"] == 15
