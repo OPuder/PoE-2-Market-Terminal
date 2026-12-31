@@ -554,3 +554,32 @@ Remaining:
 4. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
 5. Persist full clipboard parser metadata with verified listings and extend the hover preview.
 6. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
+
+## 12. Hideout Warrior milestone — Currency Pulse
+
+### First implementation slice (2027-01-01)
+
+Added on `main`:
+- A dedicated currency momentum engine reads only stored currency observations from the selected league.
+- It requires at least four fresh snapshots, uses a rolling seven-day historical median and (when enough samples exist) compares recent three-snapshot momentum.
+- Signals are deliberately cautious: `buy_watch`, `sell_watch`, `wait_for_stabilization`, `rally_watch`, `momentum_up`, `momentum_down`, or neutral.
+- Each result includes the original quote currency, baseline deviation, momentum, sample count, distinct-price count, confidence, source and observation time.
+- The Overview now has a Currency Pulse panel. It uses existing stored data and does not add background requests.
+- Added unit and API tests for discount/stabilization, stalled rallies, falling prices, league separation, stale data and validation.
+
+Important interpretation:
+- A BUY WATCH means the latest observed currency quote is below its own recent baseline and the short-term move is no longer materially falling. It is not a guaranteed flip.
+- A SELL WATCH means the quote is above its recent baseline and the short-term rally has stalled. It is not a guaranteed buyer or sale.
+- Currency prices remain in the feed's native quote currency. This slice does not yet calculate cross-currency executable spreads, fees, liquidity or net profit.
+- CI and packaged Windows validation must pass before this slice is considered release-verified.
+
+### Next Hideout Warrior delivery sequence
+
+1. Exact item/base/family/tier/mod-aware alert matching, including currency-specific watch rules.
+2. Currency exchange matrix and rotation candidates with normalized cross-rates, freshness and spread caveats.
+3. Market regime dashboard: trend, momentum, volatility and breadth by currency/category.
+4. Opportunity ranking with supported costs, FX, sample quality, liquidity proxies and estimated net margin.
+5. Imported/manual listing sniper workflow: compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
+6. Evidence-based farm/craft research: compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
+7. Validate alerts, minimized behavior and sound in the packaged Windows app.
+
