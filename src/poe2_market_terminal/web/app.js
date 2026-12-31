@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -374,6 +374,37 @@ async function reloadAlerts() {
   }
   renderAlerts();
 }
+function renderCurrencyPulse() {
+  const container = $("#currency-pulse-rows");
+  const status = $("#currency-pulse-status");
+  if (!container || !status) return;
+  const rows = state.currencyPulse || [];
+  const actionable = rows.filter((row) => row.signal !== "neutral");
+  status.textContent = rows.length ? rows.length + " CURRENCIES TRACKED" : "WAITING FOR HISTORY";
+  if (!actionable.length) {
+    container.innerHTML = '<div class="empty-state"><strong>No actionable currency trend yet</strong><p>Signals need at least four fresh snapshots. Keep the supported exchange feed running; no trade-site polling is used.</p></div>';
+    return;
+  }
+  const labels = {
+    buy_watch: "BUY WATCH",
+    sell_watch: "SELL WATCH",
+    wait_for_stabilization: "WAIT · FALLING",
+    rally_watch: "RALLY · HOLD",
+    momentum_up: "MOMENTUM UP",
+    momentum_down: "MOMENTUM DOWN",
+  };
+  container.innerHTML = actionable.slice(0, 8).map((row) => {
+    const deviation = Number(row.deviation_pct);
+    const momentum = row.momentum_pct == null ? "—" : (Number(row.momentum_pct) > 0 ? "+" : "") + Number(row.momentum_pct).toFixed(1) + "%";
+    const freshness = Number(row.age_hours) < 2 ? "FRESH" : Number(row.age_hours) < 12 ? "AGING" : "STALE";
+    return `<article class="currency-pulse-card pulse-${escapeHtml(row.signal)}">
+      <div class="currency-pulse-top"><strong>${escapeHtml(row.item_name)}</strong><span>${escapeHtml(labels[row.signal] || "WATCH")}</span></div>
+      <div class="currency-pulse-price">${Number(row.price).toLocaleString(undefined,{maximumFractionDigits:3})} ${escapeHtml(row.quote_currency)}</div>
+      <div class="currency-pulse-stats"><span>vs median <b>${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</b></span><span>momentum <b>${momentum}</b></span></div>
+      <div class="currency-pulse-meta">${escapeHtml(row.confidence)} confidence · ${row.sample_count} snapshots · ${freshness} · ${escapeHtml(niceDate(row.observed_at))}</div>
+    </article>`;
+  }).join("");
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -383,7 +414,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderSettings();
+  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderSettings();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -399,9 +430,9 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; renderData();
     await reloadAlerts();
     await loadLeagueChoices();
     if (state.activeView === "scanner") await loadScanner();
