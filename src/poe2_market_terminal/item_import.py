@@ -78,10 +78,20 @@ def parse_item_text(request: ItemTextRequest) -> dict[str, object]:
     mods = list(
         dict.fromkeys(line for line in lines[rarity_index + 3 :] if _looks_like_modifier(line))
     )
+    tier = None
+    for line in lines:
+        match = re.search(r"(?:Waystone\\s+)?Tier\\s*:\\s*(\\d+)", line, re.IGNORECASE)
+        if match:
+            tier = int(match.group(1))
+            break
+    lowered_base = item_base.casefold()
+    item_family = "waystone" if "waystone" in lowered_base else "tablet" if "tablet" in lowered_base else "equipment"
     return {
         "rarity": rarity,
         "item_name": item_name,
         "item_base": item_base,
+        "item_family": item_family,
+        "tier": tier,
         "mods": mods[:12],
         "requires_review": True,
         "note": "Modifier candidates are extracted heuristically. Verify and edit them before recording a price.",
