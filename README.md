@@ -59,7 +59,7 @@ The regex builder creates Path of Exile 2 stash/vendor search groups for the sel
 
 ## Live PoE 2 market ingestion
 
-The app can sync the documented public poe.ninja PoE 2 economy endpoints for unique tablets, precursor tablets, and supported unique equipment. The first active challenge league is selected automatically unless `POE2_LEAGUE` is set. Syncing stores timestamped listing snapshots and exact item-base/modifier combinations; the UI runs an initial sync and then refreshes this feed hourly. poe.ninja recommends infrequent polling (PoE 2 economy data refreshes roughly hourly), a descriptive User-Agent, and caching-friendly use. Its API has no stability guarantee.
+The app can sync the documented public poe.ninja PoE 2 economy endpoints for unique tablets, precursor tablets, and supported unique equipment. The first active challenge league is selected automatically unless `POE2_LEAGUE` is set. A backend background worker starts with the local app and refreshes the supported feeds on the configured cadence (one hour by default; minimum 60 seconds). It stores timestamped listing snapshots and exact item-base/modifier combinations in SQLite, exposes its state in Data Sources, and uses conditional ETag/Last-Modified requests. HTTP 429 responses honour Retry-After (with a conservative minimum cooldown); transient failures use exponential backoff up to six hours. The browser no longer runs a second competing hourly sync loop. poe.ninja's API has no stability guarantee.
 
 The documented public poe.ninja economy API does **not** expose rare-item affix market listings. Rare-item support therefore includes a Ctrl+C item-text importer that pre-fills the base and candidate modifiers for review; the user records a visible asking price. The app does not scrape undocumented trade endpoints, claim those prices are completed sales, or infer standalone affix prices from whole-item listings.
 
@@ -74,3 +74,8 @@ This first integration is a clipboard-driven price-check workflow, not an embedd
 ### Category artwork
 
 The Market categories use Path of Exile 2 item artwork served by PoE2DB: Divine Orb, Temporalis, Silk Robe base art (gold-framed to represent rare gear), and Essence of the Abyss. Existing local SVGs remain as fallbacks if the remote artwork is unavailable. Artwork source pages: https://poe2db.tw/us/Divine_Orb, https://poe2db.tw/us/Temporalis, https://poe2db.tw/Silk_Robe, and https://poe2db.wiki/db/currency/essence-of-the-abyss. Please review the respective source terms before redistributing artwork outside personal/non-commercial use.
+
+
+## Background market worker and rate-limit policy
+
+The worker only requests the documented public poe.ninja economy endpoints: currency exchange, supported unique equipment and supported tablet feeds. It does not send automated requests to the official PoE trade website, attempt to disguise traffic, or rotate requests to evade limits. Waystones and rare-item/mod-combination checks remain user-initiated: the app can parse copied item text and prepare the official search workflow, while the user reviews offers and saves verified observations. The worker status endpoint is `/api/worker/status`; it reports the configured interval, next run, last successful sync, failures and current cooldown.
