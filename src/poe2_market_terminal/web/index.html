@@ -75,6 +75,10 @@
           <div class="panel-head"><div><div class="eyebrow">YOUR INVENTORY</div><h3>Currency stash</h3><p>Your manually entered in-game balance. Update it whenever your stash changes.</p></div><button class="text-button" data-open-view="settings">Edit inventory ↗</button></div>
           <div class="stash-values"><div><span>DIVINE ORBS</span><strong id="stash-divine">0</strong></div><div><span>EXALTED ORBS</span><strong id="stash-exalted">0</strong></div><div><span>CHAOS ORBS</span><strong id="stash-chaos">0</strong></div></div>
         </section>
+        <section class="panel currency-pulse-panel">
+          <div class="panel-head"><div><div class="eyebrow">CURRENCY INTELLIGENCE</div><h3>Currency pulse</h3><p>Trend candidates from your stored exchange snapshots — not guaranteed trades.</p></div><span class="live-label" id="currency-pulse-status">WAITING FOR HISTORY</span></div>
+          <div id="currency-pulse-rows" class="currency-pulse-grid"><div class="empty-state"><strong>Building currency history</strong><p>Collect more exchange snapshots to identify discounts, rallies and stabilization.</p></div></div>
+        </section>
         <div class="section-heading"><div><div class="eyebrow">MARKET PULSE</div><h2>Latest activity</h2></div><button class="text-button" data-open-view="market">Explore market <span>↗</span></button></div>
         <div class="content-grid">
           <section class="panel activity-panel">
