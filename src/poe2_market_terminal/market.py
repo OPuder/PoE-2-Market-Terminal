@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class MarketCategory(StrEnum):
     CURRENCY = "currency"
+    EXCHANGE = "exchange"
     UNIQUE = "unique"
     RARE = "rare"
     CRAFTING = "crafting"
@@ -35,6 +36,11 @@ class MarketObservation(BaseModel):
     price_amount: float = Field(gt=0)
     price_currency: str = Field(min_length=1)
     divine_value: float | None = Field(default=None, gt=0)
+    exchange_type: str | None = None
+    volume_primary_value: float | None = Field(default=None, ge=0)
+    max_volume_currency: str | None = None
+    max_volume_rate: float | None = Field(default=None, gt=0)
+    sparkline: object | None = None
     price_kind: PriceKind = PriceKind.LISTING
     observed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
