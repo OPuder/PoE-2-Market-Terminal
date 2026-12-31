@@ -1,0 +1,130 @@
+"""Compliant background refresh worker for supported poe.ninja economy snapshots."""
+
+from __future__ import annotations
+
+import threading
+from datetime import UTC, datetime, timedelta
+from typing import Callable
+
+from .config import Settings
+from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
+from .storage import MarketStore
+
+
+class MarketBackgroundWorker:
+    """Refresh supported aggregate feeds at a conservative cadence with backoff."""
+
+    def __init__(
+        self,
+        store: MarketStore,
+        settings: Settings,
+        client_factory: Callable[[], PoeNinjaClient] = PoeNinjaClient,
+    ) -> None:
+        self.store = store
+        self.settings = settings
+        self.client_factory = client_factory
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self._next_run = datetime.now(UTC)
+        self._last_success: str | None = None
+        self._last_error: str | None = None
+        self._last_result: dict[str, object] | None = None
+        self._consecutive_failures = 0
+        self._state = "waiting"
+
+    def status(self) -> dict[str, object]:
+        with self._lock:
+            return {
+                "enabled": True,
+                "state": self._state,
+                "interval_seconds": self.settings.refresh_seconds,
+                "next_run_at": self._next_run.isoformat(),
+                "last_success_at": self._last_success,
+                "last_error": self._last_error,
+                "consecutive_failures": self._consecutive_failures,
+                "last_result": self._last_result,
+                "scope": "Documented poe.ninja economy feeds only: currency, supported uniques and tablets.",
+                "trade_site_queries": "Not automated. Waystone and rare-mod searches require user action.",
+            }
+
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(
+            target=self._run_loop, name="poe2-market-worker", daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=3)
+        with self._lock:
+            self._state = "stopped"
+
+    def run_once(self) -> dict[str, object]:
+        """Run one supported snapshot collection; exposed for deterministic tests."""
+        with self._lock:
+            self._state = "syncing"
+        try:
+            client = self.client_factory()
+            league = self.settings.league or client.current_league()
+            observations, combinations, category_counts = client.collect(league)
+            for observation in observations:
+                self.store.add_observation(observation)
+            for combination in combinations:
+                self.store.add_mod_observation(combination)
+            result: dict[str, object] = {
+                "source": "poe.ninja economy API",
+                "league": league,
+                "market_observations_added": len(observations),
+                "mod_combinations_added": len(combinations),
+                "categories": category_counts,
+            }
+            now = datetime.now(UTC)
+            with self._lock:
+                self._last_success = now.isoformat()
+                self._last_error = None
+                self._last_result = result
+                self._consecutive_failures = 0
+                self._next_run = now + timedelta(seconds=self.settings.refresh_seconds)
+                self._state = "idle"
+            return result
+        except PoeNinjaRateLimitError as exc:
+            now = datetime.now(UTC)
+            delay = max(exc.retry_after_seconds, self.settings.refresh_seconds)
+            with self._lock:
+                self._consecutive_failures += 1
+                self._last_error = str(exc)
+                self._next_run = now + timedelta(seconds=delay)
+                self._state = "rate_limited"
+            raise
+        except Exception as exc:
+            now = datetime.now(UTC)
+            with self._lock:
+                self._consecutive_failures += 1
+                delay = min(
+                    self.settings.refresh_seconds * (2 ** min(self._consecutive_failures, 5)),
+                    6 * 60 * 60,
+                )
+                self._last_error = str(exc)
+                self._next_run = now + timedelta(seconds=delay)
+                self._state = "error"
+            raise
+
+    def _run_loop(self) -> None:
+        while not self._stop.is_set():
+            with self._lock:
+                due_at = self._next_run
+            wait_seconds = max(0.0, (due_at - datetime.now(UTC)).total_seconds())
+            if self._stop.wait(wait_seconds):
+                break
+            try:
+                self.run_once()
+            except Exception:
+                # The next attempt is scheduled by run_once with Retry-After/backoff.
+                continue
+        with self._lock:
+            self._state = "stopped"
