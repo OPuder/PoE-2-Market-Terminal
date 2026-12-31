@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -161,7 +161,7 @@ function renderMods() {
     const high = row.max_divine != null ? row.max_divine : row.max_price;
     const unit = row.median_divine != null ? " DIV" : ` ${escapeHtml(row.price_currency)}`;
     const premium = row.premium_vs_base_divine == null ? "—" : `${Number(row.premium_vs_base_divine) >= 0 ? "+" : ""}${Number(row.premium_vs_base_divine).toFixed(2)} DIV`;
-    return `<tr><td>${escapeHtml(row.item_base)}<small class="table-subline">${escapeHtml(titleCase(row.item_family || "equipment"))} · Tier ${row.tier ?? "—"} · ${escapeHtml(row.league)} · ${escapeHtml(row.price_kind)}</small></td><td><div class="mod-combo">${row.mods.length ? row.mods.map(mod => `<span>${escapeHtml(mod)}</span>`).join("") : "<span>Base only</span>"}</div></td><td class="value-cell">${median}</td><td>${Number(low).toFixed(2)}–${Number(high).toFixed(2)}${unit}</td><td>${row.sample_count}</td><td class="premium-positive">${premium}</td><td>${escapeHtml(row.latest_source)}<small class="table-subline">${escapeHtml(niceDate(row.latest_observed_at))}</small></td></tr>`;
+    return `<tr><td>${escapeHtml(row.item_base)}<small class="table-subline">${escapeHtml(titleCase(row.item_family || "equipment"))} · Tier ${row.tier ?? "—"} · ${escapeHtml(row.league)} · ${escapeHtml(row.price_kind)}</small></td><td><div class="mod-combo">${row.mods.length ? row.mods.map(mod => `<span>${escapeHtml(mod)}</span>`).join("") : "<span>Base only</span>"}</div></td><td class="value-cell">${median}</td><td>${Number(low).toFixed(2)}–${Number(high).toFixed(2)}${unit}</td><td>${row.sample_count}</td><td class="premium-positive">${premium}</td><td>${escapeHtml(row.latest_source)}<small class="table-subline">${escapeHtml(niceDate(row.latest_observed_at))}</small></td><td>${["tablet","waystone"].includes(row.item_family) ? `<button class="button button-secondary queue-combo-button" type="button" data-queue-payload="${escapeHtml(JSON.stringify({item_family:row.item_family,item_base:row.item_base,tier:row.tier,mods:row.mods,league:row.league,priority:row.sample_count < 3 ? 80 : 50,reason:"mod_combo_review"}))}">Queue</button>` : "—"}</td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No mod-combination observations yet. Sync supported tablet data or import a rare item and record its listing price.</td></tr>';
 }
 function div(value) { return value == null ? "—" : `${Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} DIV`; }
@@ -230,6 +230,25 @@ async function loadPaper() {
   } catch (error) {
     toast(error.message || "Could not load paper portfolio.");
   }
+}
+function renderResearchQueue() {
+  const target = $("#research-queue-rows");
+  if (!target) return;
+  const tasks = state.researchQueue || [];
+  $("#research-queue-count").textContent = tasks.length + " tasks";
+  if (!tasks.length) { target.innerHTML = '<p class="settings-help">No research tasks yet. Use “Queue” on a Tablet or Waystone combination above.</p>'; return; }
+  target.innerHTML = tasks.map((task) => `<article class="research-queue-row">
+    <div class="research-queue-main"><strong>${escapeHtml(task.item_base)} · Tier ${task.tier}</strong><span>${escapeHtml(titleCase(task.item_family))} · ${escapeHtml(task.league)} · Priority ${task.priority} · ${escapeHtml(task.reason)}</span><div class="preview-mods">${task.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("") || "<span>Base only</span>"}</div><small>${escapeHtml(titleCase(task.status))} · Updated ${escapeHtml(niceDate(task.updated_at))}</small></div>
+    <div class="research-queue-actions"><button class="button button-secondary" type="button" data-research-open="${task.id}">Open league search</button><button class="button button-secondary" type="button" data-research-copy="${task.id}">Copy details</button><select data-research-status="${task.id}"><option value="queued" ${task.status === "queued" ? "selected" : ""}>Queued</option><option value="ready_for_review" ${task.status === "ready_for_review" ? "selected" : ""}>Ready for review</option><option value="observed" ${task.status === "observed" ? "selected" : ""}>Observed</option><option value="stale" ${task.status === "stale" ? "selected" : ""}>Stale</option><option value="failed" ${task.status === "failed" ? "selected" : ""}>Failed</option></select><button class="button button-secondary" type="button" data-research-save="${task.id}">Update</button><button class="icon-button" type="button" data-research-delete="${task.id}" aria-label="Remove research task">×</button></div>
+  </article>`).join("");
+}
+async function loadResearchQueue() {
+  try {
+    const response = await fetch("/api/research-queue");
+    if (!response.ok) throw new Error("Could not load research queue.");
+    state.researchQueue = await response.json();
+    renderResearchQueue();
+  } catch (error) { $("#research-queue-feedback").textContent = error.message || "Research queue unavailable."; }
 }
 function renderSettings() {
   if (!state.settings) return;
@@ -371,7 +390,61 @@ async function syncPoeNinja(showToast = true) {
   } finally { if (button) button.disabled = false; }
 }
 document.addEventListener("click", async (event) => {
-  const previewRow = event.target.closest("#market-rows tr[data-preview-index]");
+  const queueButton = event.target.closest(".queue-combo-button");
+  if (queueButton) {
+    try {
+      const payload = JSON.parse(queueButton.dataset.queuePayload);
+      const response = await fetch("/api/research-queue", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not queue combination.");
+      $("#research-queue-feedback").textContent = "Queued " + result.item_base + " · Tier " + result.tier + ". Official trade searches remain manual."; 
+      await loadResearchQueue();
+    } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not queue combination."); }
+    return;
+  }
+  const openResearch = event.target.closest("[data-research-open]");
+  if (openResearch) {
+    const task = state.researchQueue.find((entry) => entry.id === Number(openResearch.dataset.researchOpen));
+    if (task) {
+      window.open("https://www.pathofexile.com/trade2/search/" + encodeURIComponent(task.league), "_blank", "noopener");
+      $("#research-queue-feedback").textContent = "Opened the league search. Enter the queued base, tier and modifiers manually; no background trade query was sent."; 
+    }
+    return;
+  }
+  const copyResearch = event.target.closest("[data-research-copy]");
+  if (copyResearch) {
+    const task = state.researchQueue.find((entry) => entry.id === Number(copyResearch.dataset.researchCopy));
+    if (task) {
+      const text = [task.item_family, task.item_base, "Tier " + task.tier, task.league, ...task.mods].join("\\n");
+      try { await navigator.clipboard.writeText(text); $("#research-queue-feedback").textContent = "Search details copied."; }
+      catch { $("#research-queue-feedback").textContent = "Clipboard unavailable. Select the visible task details manually."; }
+    }
+    return;
+  }
+  const saveResearch = event.target.closest("[data-research-save]");
+  if (saveResearch) {
+    const id = Number(saveResearch.dataset.researchSave);
+    const status = $(`[data-research-status="${id}"]`).value;
+    try {
+      const response = await fetch("/api/research-queue/" + id, {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not update task.");
+      $("#research-queue-feedback").textContent = "Research task updated."; 
+      await loadResearchQueue();
+    } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not update task."); }
+    return;
+  }
+  const deleteResearch = event.target.closest("[data-research-delete]");
+  if (deleteResearch) {
+    const id = Number(deleteResearch.dataset.researchDelete);
+    try {
+      const response = await fetch("/api/research-queue/" + id, {method:"DELETE"});
+      if (!response.ok) throw new Error("Could not remove research task.");
+      $("#research-queue-feedback").textContent = "Research task removed."; 
+      await loadResearchQueue();
+    } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not remove task."); }
+    return;
+  }  const previewRow = event.target.closest("#market-rows tr[data-preview-index]");
   if (previewRow) { renderItemPreview(Number(previewRow.dataset.previewIndex)); return; }
   if (event.target.closest("#market-preview-compare")) { addSelectedToCompare(); return; }
   if (event.target.closest("#market-preview-close")) { $("#market-item-preview").hidden = true; return; }
@@ -842,6 +915,7 @@ if (copiedItemText) {
 }
 refreshData();
 loadSavedCraftingRecipes();
+loadResearchQueue();
 loadWorkerStatus();
 window.setInterval(refreshData, 60000);
 window.setInterval(loadWorkerStatus, 60000);
