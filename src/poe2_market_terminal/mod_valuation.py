@@ -99,7 +99,11 @@ def summarize_mod_observations(
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         native_values = [record.price_amount for record in records]
         mods = sorted(latest.mods, key=str.casefold)
-        baseline = (\n            base_medians.get((base_key, league_key, price_kind, currency_key))\n            if mods\n            else None\n        )
+        baseline = (
+            base_medians.get((base_key, league_key, price_kind, currency_key))
+            if mods
+            else None
+        )
         median_value = median(values) if values else None
         summaries.append(
             {
