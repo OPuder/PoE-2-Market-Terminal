@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,7 +35,7 @@ class MarketObservation(BaseModel):
     divine_value: float | None = Field(default=None, gt=0)
     price_kind: PriceKind = PriceKind.LISTING
     observed_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
 
     def normalized_divine(self, divine_rate: float | None = None) -> float | None:
