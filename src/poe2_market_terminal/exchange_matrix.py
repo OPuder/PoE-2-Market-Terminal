@@ -82,9 +82,7 @@ def build_exchange_matrix(
                 if asset.item_name.casefold() == reference_key:
                     continue
                 asset_at = _utc(asset.observed_at)
-                asset_age = max(
-                    0.0, (current_time - asset_at).total_seconds() / 3600.0
-                )
+                asset_age = max(0.0, (current_time - asset_at).total_seconds() / 3600.0)
                 asset_samples = sample_counts[asset_key]
                 asset_confidence = (
                     "high"
@@ -107,8 +105,7 @@ def build_exchange_matrix(
                             "to_max_volume_currency": None,
                             "rate": asset_value,
                             "rate_label": (
-                                f"{asset_value:.6g} {reference_currency} "
-                                f"per 1 {asset.item_name}"
+                                f"{asset_value:.6g} {reference_currency} per 1 {asset.item_name}"
                             ),
                             "quote_currency": reference_currency,
                             "from_quote_value": asset_value,
