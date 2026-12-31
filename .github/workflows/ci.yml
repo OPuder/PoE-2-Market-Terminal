@@ -39,10 +39,10 @@ jobs:
         run: pytest -q
 
   release:
-    name: Publish new version
+    name: Build Windows package and publish release
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: write
     steps:
@@ -51,44 +51,81 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]" pyinstaller==6.11.1
+
       - name: Calculate next patch version
         id: version
-        shell: bash
+        shell: pwsh
         run: |
           git fetch --force --tags
-          latest_tag="$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)"
+          $latestTag = git tag --list 'v[0-9]*' --sort=-version:refname | Select-Object -First 1
+          if (-not $latestTag) {
+            $nextTag = "v0.1.0"
+          } elseif ($latestTag -match '^v([0-9]+)\.([0-9]+)\.([0-9]+)$') {
+            $major = [int]$Matches[1]
+            $minor = [int]$Matches[2]
+            $patch = [int]$Matches[3] + 1
+            $nextTag = "v$major.$minor.$patch"
+          } else {
+            throw "Latest version tag '$latestTag' is not in vMAJOR.MINOR.PATCH format."
+          }
+          "tag=$nextTag" >> $env:GITHUB_OUTPUT
+          Write-Host "Building release $nextTag"
 
-          if [[ -z "$latest_tag" ]]; then
-            next_tag="v0.1.0"
-          else
-            if [[ ! "$latest_tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-              echo "Latest version tag '$latest_tag' is not in vMAJOR.MINOR.PATCH format." >&2
-              exit 1
-            fi
-            major="${BASH_REMATCH[1]}"
-            minor="${BASH_REMATCH[2]}"
-            patch="${BASH_REMATCH[3]}"
-            next_tag="v${major}.${minor}.$((patch + 1))"
-          fi
+      - name: Build application and update launcher
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name poe2-market-terminal --paths src --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio run_app.py
+          pyinstaller --noconfirm --clean --onefile --name PoE2MarketTerminalLauncher launcher.py
 
-          echo "tag=$next_tag" >> "$GITHUB_OUTPUT"
-          echo "Creating release $next_tag"
+      - name: Assemble Windows update and setup packages
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
+        run: |
+          $packageRoot = Join-Path $PWD "package"
+          $appRoot = Join-Path $packageRoot "app"
+          New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
+          Copy-Item "dist/poe2-market-terminal.exe" (Join-Path $appRoot "poe2-market-terminal.exe")
+          @{ version = $env:RELEASE_TAG.TrimStart("v") } | ConvertTo-Json | Set-Content (Join-Path $appRoot "version.json") -Encoding utf8
+          Copy-Item "dist/PoE2MarketTerminalLauncher.exe" (Join-Path $packageRoot "PoE2MarketTerminalLauncher.exe")
+
+          $updateZip = "poe2-market-terminal-win-x64.zip"
+          Compress-Archive -Path (Join-Path $appRoot "*") -DestinationPath $updateZip -Force
+          $hash = (Get-FileHash $updateZip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $updateZip" | Set-Content "$updateZip.sha256" -Encoding ascii
+
+          $setupZip = "PoE2MarketTerminal-Setup-win-x64.zip"
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $setupZip -Force
 
       - name: Create and push version tag
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG"
-          git push origin "$RELEASE_TAG"
+          git tag -a $env:RELEASE_TAG -m "Release $env:RELEASE_TAG"
+          git push origin $env:RELEASE_TAG
 
-      - name: Create GitHub Release
+      - name: Publish GitHub Release with Windows packages
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
         run: |
-          gh release create "$RELEASE_TAG" \
-            --verify-tag \
-            --title "$RELEASE_TAG" \
+          gh release create $env:RELEASE_TAG `
+            "poe2-market-terminal-win-x64.zip" `
+            "poe2-market-terminal-win-x64.zip.sha256" `
+            "PoE2MarketTerminal-Setup-win-x64.zip" `
+            --verify-tag `
+            --title $env:RELEASE_TAG `
             --generate-notes
