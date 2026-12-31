@@ -38,7 +38,11 @@ def test_regex_uses_quoted_and_groups_for_base_and_each_mod():
 
 def test_regex_reports_when_game_limit_is_exceeded():
     result = build_stash_regex(
-        RegexRequest(item_base="A very long item base", mods=["a very long modifier"], max_length=10)
+        RegexRequest(
+            item_base="A very long item base",
+            mods=["a very long modifier"],
+            max_length=10,
+        )
     )
     assert result["fits"] is False
     assert result["length"] > result["max_length"]
