@@ -248,6 +248,15 @@ def get_paper_portfolio() -> dict[str, object]:
         )
     if len(positions) > int(risk_settings["max_open_positions"]):
         risk_warnings.append("The number of open positions exceeds the configured limit.")
+    if cash_divine is not None:
+        portfolio_value_at_cost = cash_divine + deployed_divine
+        required_reserve = (
+            float(risk_settings["reserve_value"])
+            if risk_settings["reserve_mode"] == "amount"
+            else portfolio_value_at_cost * float(risk_settings["reserve_value"]) / 100.0
+        )
+        if cash_divine < required_reserve - 1e-9:
+            risk_warnings.append("Available cash is below the configured protected reserve.")
     return {
         "initialized": wallet is not None,
         "wallet": wallet,
