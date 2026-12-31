@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import BaseModel, Field
+
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -42,6 +44,25 @@ def health() -> dict[str, str | int]:
         "observations": store.count(),
         "mod_observations": store.mod_observation_count(),
     }
+
+
+
+class PlayerProfileRequest(BaseModel):
+    divine_orbs: float = Field(ge=0, le=1_000_000_000)
+    exalted_orbs: float = Field(ge=0, le=1_000_000_000)
+    chaos_orbs: float = Field(ge=0, le=1_000_000_000)
+
+
+@app.get("/api/profile")
+def get_player_profile() -> dict[str, object]:
+    return store.get_player_profile()
+
+
+@app.put("/api/profile")
+def save_player_profile(profile: PlayerProfileRequest) -> dict[str, object]:
+    return store.save_player_profile(
+        profile.divine_orbs, profile.exalted_orbs, profile.chaos_orbs
+    )
 
 
 @app.get("/api/market/observations")
