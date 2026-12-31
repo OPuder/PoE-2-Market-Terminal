@@ -37,6 +37,21 @@ class MarketStore:
 
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS app_settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    league_selection TEXT NOT NULL DEFAULT 'current',
+                    game_mode TEXT NOT NULL DEFAULT 'softcore',
+                    hotkey TEXT NOT NULL DEFAULT 'CTRL+SHIFT+D',
+                    notifications_enabled INTEGER NOT NULL DEFAULT 1,
+                    sound_enabled INTEGER NOT NULL DEFAULT 1,
+                    hotkey_status TEXT NOT NULL DEFAULT 'not_started',
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS paper_wallet (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
                     initial_divine REAL NOT NULL,
@@ -233,6 +248,91 @@ class MarketStore:
                 (divine_orbs, exalted_orbs, chaos_orbs),
             )
         return self.get_player_profile()
+
+    def get_app_settings(self) -> dict[str, object]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT league_selection, game_mode, hotkey, notifications_enabled, "
+                "sound_enabled, hotkey_status, updated_at FROM app_settings WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return {
+                "league_selection": "current",
+                "game_mode": "softcore",
+                "hotkey": "CTRL+SHIFT+D",
+                "notifications_enabled": True,
+                "sound_enabled": True,
+                "hotkey_status": "not_started",
+                "updated_at": None,
+            }
+        return {
+            "league_selection": str(row["league_selection"]),
+            "game_mode": str(row["game_mode"]),
+            "hotkey": str(row["hotkey"]),
+            "notifications_enabled": bool(row["notifications_enabled"]),
+            "sound_enabled": bool(row["sound_enabled"]),
+            "hotkey_status": str(row["hotkey_status"]),
+            "updated_at": row["updated_at"],
+        }
+
+    def save_app_settings(
+        self,
+        *,
+        league_selection: str,
+        game_mode: str,
+        hotkey: str,
+        notifications_enabled: bool,
+        sound_enabled: bool,
+    ) -> dict[str, object]:
+        with self._connect() as connection:
+            previous = connection.execute(
+                "SELECT hotkey, hotkey_status FROM app_settings WHERE id = 1"
+            ).fetchone()
+            if previous is None:
+                hotkey_status = "not_started"
+            elif previous["hotkey"] != hotkey:
+                hotkey_status = "restart_required"
+            else:
+                hotkey_status = str(previous["hotkey_status"])
+            connection.execute(
+                """
+                INSERT INTO app_settings (
+                    id, league_selection, game_mode, hotkey,
+                    notifications_enabled, sound_enabled, hotkey_status, updated_at
+                ) VALUES (1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO UPDATE SET
+                    league_selection = excluded.league_selection,
+                    game_mode = excluded.game_mode,
+                    hotkey = excluded.hotkey,
+                    notifications_enabled = excluded.notifications_enabled,
+                    sound_enabled = excluded.sound_enabled,
+                    hotkey_status = excluded.hotkey_status,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (
+                    league_selection,
+                    game_mode,
+                    hotkey,
+                    int(notifications_enabled),
+                    int(sound_enabled),
+                    hotkey_status,
+                ),
+            )
+        return self.get_app_settings()
+
+    def set_hotkey_status(self, status: str) -> None:
+        allowed = {"not_started", "registered", "conflict", "unsupported"}
+        if status not in allowed:
+            raise ValueError("Invalid hotkey status.")
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO app_settings (id, hotkey_status)
+                VALUES (1, ?)
+                ON CONFLICT(id) DO UPDATE SET hotkey_status = excluded.hotkey_status
+                """,
+                (status,),
+            )
 
     def initialize_paper_wallet(self) -> dict[str, object]:
         """Seed the independent paper wallet once from the manually entered stash."""
