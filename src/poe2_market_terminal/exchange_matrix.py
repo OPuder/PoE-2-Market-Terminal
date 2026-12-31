@@ -37,11 +37,11 @@ def build_exchange_matrix(
 
     current_time = _utc(now or datetime.now(UTC))
     cutoff = current_time - timedelta(hours=max_age_hours)
-    groups: dict[tuple[str, str, str], dict[str, list[MarketObservation]]] = defaultdict(
+    groups: dict[tuple[str, str, str, str, str], dict[str, list[MarketObservation]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for observation in observations:
-        if observation.category != MarketCategory.CURRENCY:
+        if observation.category not in {MarketCategory.CURRENCY, MarketCategory.EXCHANGE}:
             continue
         if observation.price_kind != PriceKind.LISTING:
             continue
@@ -56,11 +56,13 @@ def build_exchange_matrix(
             observation.source.casefold(),
             observation.price_currency.casefold(),
             observation.league.casefold(),
+            observation.category.value,
+            (observation.exchange_type or observation.category.value).casefold(),
         )
         groups[key][observation.item_name.casefold()].append(observation)
 
     pairs: list[dict[str, object]] = []
-    for (source_key, quote_key, _), histories in groups.items():
+    for (source_key, quote_key, _, _, _), histories in groups.items():
         latest_by_name: dict[str, MarketObservation] = {}
         sample_counts: dict[str, int] = {}
         for name, history in histories.items():
@@ -95,6 +97,12 @@ def build_exchange_matrix(
                 {
                     "from_currency": left.item_name,
                     "to_currency": right.item_name,
+                    "from_exchange_type": left.exchange_type or left.category.value,
+                    "to_exchange_type": right.exchange_type or right.category.value,
+                    "from_volume_primary_value": left.volume_primary_value,
+                    "to_volume_primary_value": right.volume_primary_value,
+                    "from_max_volume_currency": left.max_volume_currency,
+                    "to_max_volume_currency": right.max_volume_currency,
                     "rate": rate,
                     "rate_label": f"{rate:.6g} {right.item_name} per 1 {left.item_name}",
                     "quote_currency": left.price_currency,
@@ -115,6 +123,12 @@ def build_exchange_matrix(
                 {
                     "from_currency": right.item_name,
                     "to_currency": left.item_name,
+                    "from_exchange_type": right.exchange_type or right.category.value,
+                    "to_exchange_type": left.exchange_type or left.category.value,
+                    "from_volume_primary_value": right.volume_primary_value,
+                    "to_volume_primary_value": left.volume_primary_value,
+                    "from_max_volume_currency": right.max_volume_currency,
+                    "to_max_volume_currency": left.max_volume_currency,
                     "rate": 1.0 / rate,
                     "rate_label": f"{1.0 / rate:.6g} {left.item_name} per 1 {right.item_name}",
                     "quote_currency": right.price_currency,
