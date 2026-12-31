@@ -96,6 +96,44 @@ def observations_from_overview(
     return market, combos
 
 
+def currency_observations_from_overview(
+    payload: dict[str, object],
+    *,
+    league: str,
+    primary_currency: str,
+) -> list[MarketObservation]:
+    """Convert exchange overview rows into source-attributed currency listings."""
+    lines = payload.get("lines", [])
+    if not isinstance(lines, list):
+        return []
+    result: list[MarketObservation] = []
+    for line in lines:
+        if not isinstance(line, dict):
+            continue
+        name = str(line.get("currencyTypeName") or line.get("name") or "").strip()
+        try:
+            price = float(line.get("primaryValue") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not name or price <= 0:
+            continue
+        source_id = str(line.get("currencyTypeId") or line.get("id") or "")
+        result.append(
+            MarketObservation(
+                source="poe.ninja economy API",
+                source_id=source_id or None,
+                league=league,
+                item_name=name,
+                category=MarketCategory.CURRENCY,
+                price_amount=price,
+                price_currency=primary_currency,
+                divine_value=price if primary_currency.casefold() in {"divine", "divine orb", "divine-orb"} else None,
+                price_kind=PriceKind.LISTING,
+            )
+        )
+    return result
+
+
 class PoeNinjaClient:
     """Small synchronous client; intended for hourly refreshes, not rapid polling."""
 
@@ -157,9 +195,13 @@ class PoeNinjaClient:
         if not primary:
             raise RuntimeError("Could not determine the price currency from poe.ninja.")
 
-        market: list[MarketObservation] = []
+        market: list[MarketObservation] = currency_observations_from_overview(
+            exchange if isinstance(exchange, dict) else {},
+            league=league,
+            primary_currency=primary,
+        )
         combos: list[ModComboObservation] = []
-        counts: dict[str, int] = {}
+        counts: dict[str, int] = {"Currency": len(market)}
         for item_type in ITEM_TYPES:
             payload = self._get_json(
                 "stash/current/item/overview",
