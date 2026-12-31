@@ -16,6 +16,47 @@ Build a local-first Windows desktop market-intelligence and paper-trading tool f
 - Keep the real stash separate from the simulated paper wallet.
 - Risk controls must be configurable, transparent, and enforced server-side.
 
+## 1.1 Product north star — Hideout Warrior Trading Intelligence
+
+The product is being built for a **Hideout Warrior** playstyle: the player stays in the hideout and earns currency through informed buying, selling, currency conversion, item flipping and (where the economics support it) deciding what content is worth farming or crafting. The terminal should turn market data into ranked, explainable decisions rather than merely displaying prices.
+
+Core decision types:
+- **BUY CANDIDATE** — a verified or sufficiently supported price is below a defensible market baseline, with freshness, liquidity/sample quality and downside clearly shown.
+- **SELL CANDIDATE** — an owned or watched item is unusually expensive relative to its baseline, or a supported trend suggests a favourable exit. Never imply that a listing guarantees a sale.
+- **EXCHANGE CANDIDATE** — a currency conversion or rotation appears favourable after normalizing both sides into a common unit. Without executable bid/ask depth, this is an indicative spread, not guaranteed arbitrage.
+- **WATCH** — price momentum, volatility, demand proxy or data quality is changing, but the evidence is not strong enough to recommend action.
+- **FARM / CRAFT RESEARCH** — market demand and observed rewards suggest a content or crafting strategy is worth investigating. A profit forecast is allowed only when costs, yields/probabilities and realizable sale values have defensible evidence.
+
+Every surfaced signal must explain: what changed, compared with which baseline, source and observation time, league, price kind, quote currency, sample count, freshness, confidence, key assumptions and what would invalidate the signal. Missing data stays unavailable. Signals are research leads, not automatic trades or guarantees.
+
+### Intelligence layers
+1. **Market ingestion:** documented public feeds and user-verified/imported observations, with conservative cadence and source attribution.
+2. **Normalization and history:** comparable league/item/price-kind series, currency cross-rates, freshness, outlier handling and persisted snapshots.
+3. **Market regime:** trend, momentum, volatility, breadth and unusual activity, with minimum sample requirements.
+4. **Opportunity engine:** item underpricing, currency rotation, sell timing, exact base + mod + tier valuation, and later imported-listing ranking.
+5. **Profit model:** fees/costs, currency conversion, liquidity, sale-time proxy, capital lock-up, risk and net margin — only where inputs are supported.
+6. **Action cockpit:** ranked candidates, watchlists, precise alerts, paper-trading validation and a clear manual next step.
+
+### Hard data boundaries
+- The documented poe.ninja economy feed currently supplies aggregate currency exchange and supported unique/tablet snapshots. It does not provide a complete live order book for rare items or exact Waystone/mod combinations.
+- The current official trade workflow is user-initiated and manually reviewed. Do not promise instant live sniping or silently poll the trade site.
+- Listing prices, completed trades and estimates remain separate. Aggregate snapshots cannot prove executable arbitrage or sale proceeds.
+- Farm profitability requires credible yield/drop probabilities, input costs and realizable sale values. Until those exist, show demand/trend evidence and label the farm idea as research-only.
+- No automatic purchases, sales, crafting, rate-limit evasion, undocumented endpoints or hidden request rotation.
+
+## 1.2 Signal quality contract
+
+A candidate is not ranked by percentage deviation alone. Ranking should progressively account for:
+- net margin after known costs and FX conversion;
+- price freshness and source reliability;
+- observation count, dispersion and trend stability;
+- liquidity/market activity proxies where the source exposes them;
+- estimated time to sell and capital lock-up only when measurable;
+- exact item base, family, tier and required modifier match;
+- uncertainty and missing inputs.
+
+If an essential input is missing, downgrade the result to WATCH / RESEARCH ONLY instead of manufacturing a profit number. The app must distinguish **market movement**, **potential opportunity**, and **verified executable trade**.
+
 ## 2. Current implemented baseline
 
 Based on the repository README and implementation history:
