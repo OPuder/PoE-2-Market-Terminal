@@ -23,9 +23,7 @@ Item Level: 82
 
 
 def test_prepare_price_check_parses_item_and_trade_destination():
-    result = prepare_price_check(
-        PriceCheckRequest(item_text=ITEM_TEXT, league="Dawn of the Hunt")
-    )
+    result = prepare_price_check(PriceCheckRequest(item_text=ITEM_TEXT, league="Dawn of the Hunt"))
 
     assert result["item_name"] == "Doom Grip"
     assert result["item_base"] == "Expert Ring"
@@ -100,6 +98,10 @@ def test_price_check_api_prepares_and_stores_observation(tmp_path, monkeypatch):
 
 
 def test_parse_item_text_identifies_waystone_family_and_tier():
-    result = parse_item_text(ItemTextRequest(item_text="""Rarity: Rare\nDread\nWaystone\nWaystone Tier: 15\nArea contains an additional Expedition\n"""))
+    result = parse_item_text(
+        ItemTextRequest(
+            item_text="""Rarity: Rare\nDread\nWaystone\nWaystone Tier: 15\nArea contains an additional Expedition\n"""
+        )
+    )
     assert result["item_family"] == "waystone"
     assert result["tier"] == 15
