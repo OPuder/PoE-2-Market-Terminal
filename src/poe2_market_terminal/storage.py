@@ -67,6 +67,28 @@ class MarketStore:
             )
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS mod_research_queue (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    item_family TEXT NOT NULL,
+                    item_base TEXT NOT NULL,
+                    tier INTEGER NOT NULL,
+                    mods_json TEXT NOT NULL,
+                    mods_key TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    priority INTEGER NOT NULL DEFAULT 50,
+                    reason TEXT NOT NULL DEFAULT 'manual',
+                    status TEXT NOT NULL DEFAULT 'queued',
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    reviewed_at TEXT,
+                    UNIQUE(item_family, item_base, tier, league, mods_key)
+                )
+                """
+            )
+
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS crafting_recipes (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -362,6 +384,143 @@ class MarketStore:
                 """,
                 (status,),
             )
+
+    def add_research_task(
+        self,
+        *,
+        item_family: str,
+        item_base: str,
+        tier: int,
+        mods: list[str],
+        league: str,
+        priority: int = 50,
+        reason: str = "manual",
+        notes: str = "",
+    ) -> dict[str, object]:
+        normalized_mods = sorted({mod.strip() for mod in mods if mod.strip()}, key=str.casefold)
+        mods_json = json.dumps(normalized_mods, ensure_ascii=False)
+        mods_key = json.dumps([mod.casefold() for mod in normalized_mods], ensure_ascii=False)
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO mod_research_queue (
+                    item_family, item_base, tier, mods_json, mods_key, league,
+                    priority, reason, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(item_family, item_base, tier, league, mods_key) DO UPDATE SET
+                    priority = MAX(mod_research_queue.priority, excluded.priority),
+                    reason = excluded.reason,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (
+                    item_family,
+                    item_base.strip(),
+                    tier,
+                    mods_json,
+                    mods_key,
+                    league.strip(),
+                    priority,
+                    reason,
+                    notes,
+                ),
+            )
+            row = connection.execute(
+                """
+                SELECT id, item_family, item_base, tier, mods_json, league,
+                       priority, reason, status, notes, created_at, updated_at, reviewed_at
+                FROM mod_research_queue
+                WHERE item_family = ? AND item_base = ? AND tier = ? AND league = ? AND mods_key = ?
+                """,
+                (item_family, item_base.strip(), tier, league.strip(), mods_key),
+            ).fetchone()
+        return self._research_task_dict(row)
+
+    @staticmethod
+    def _research_task_dict(row: sqlite3.Row) -> dict[str, object]:
+        return {
+            "id": int(row["id"]),
+            "item_family": str(row["item_family"]),
+            "item_base": str(row["item_base"]),
+            "tier": int(row["tier"]),
+            "mods": json.loads(row["mods_json"]),
+            "league": str(row["league"]),
+            "priority": int(row["priority"]),
+            "reason": str(row["reason"]),
+            "status": str(row["status"]),
+            "notes": str(row["notes"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "reviewed_at": row["reviewed_at"],
+        }
+
+    def list_research_tasks(self, status: str | None = None) -> list[dict[str, object]]:
+        with self._connect() as connection:
+            if status:
+                rows = connection.execute(
+                    """
+                    SELECT id, item_family, item_base, tier, mods_json, league,
+                           priority, reason, status, notes, created_at, updated_at, reviewed_at
+                    FROM mod_research_queue WHERE status = ?
+                    ORDER BY priority DESC, updated_at DESC
+                    """,
+                    (status,),
+                ).fetchall()
+            else:
+                rows = connection.execute(
+                    """
+                    SELECT id, item_family, item_base, tier, mods_json, league,
+                           priority, reason, status, notes, created_at, updated_at, reviewed_at
+                    FROM mod_research_queue
+                    ORDER BY priority DESC, updated_at DESC
+                    """
+                ).fetchall()
+        return [self._research_task_dict(row) for row in rows]
+
+    def update_research_task(
+        self, task_id: int, *, status: str, notes: str | None = None
+    ) -> dict[str, object] | None:
+        allowed = {"queued", "ready_for_review", "observed", "stale", "failed"}
+        if status not in allowed:
+            raise ValueError("Invalid research queue status.")
+        with self._connect() as connection:
+            if notes is None:
+                cursor = connection.execute(
+                    """
+                    UPDATE mod_research_queue
+                    SET status = ?, updated_at = CURRENT_TIMESTAMP,
+                        reviewed_at = CASE WHEN ? IN ('ready_for_review', 'observed')
+                                           THEN CURRENT_TIMESTAMP ELSE reviewed_at END
+                    WHERE id = ?
+                    """,
+                    (status, status, task_id),
+                )
+            else:
+                cursor = connection.execute(
+                    """
+                    UPDATE mod_research_queue
+                    SET status = ?, notes = ?, updated_at = CURRENT_TIMESTAMP,
+                        reviewed_at = CASE WHEN ? IN ('ready_for_review', 'observed')
+                                           THEN CURRENT_TIMESTAMP ELSE reviewed_at END
+                    WHERE id = ?
+                    """,
+                    (status, notes, status, task_id),
+                )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                """
+                SELECT id, item_family, item_base, tier, mods_json, league,
+                       priority, reason, status, notes, created_at, updated_at, reviewed_at
+                FROM mod_research_queue WHERE id = ?
+                """,
+                (task_id,),
+            ).fetchone()
+        return self._research_task_dict(row)
+
+    def delete_research_task(self, task_id: int) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute("DELETE FROM mod_research_queue WHERE id = ?", (task_id,))
+            return cursor.rowcount > 0
 
     def list_crafting_recipes(self) -> list[dict[str, object]]:
         with self._connect() as connection:
