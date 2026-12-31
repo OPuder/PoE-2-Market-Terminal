@@ -43,6 +43,24 @@ def _retry_after_seconds(value: str | None) -> int:
 
 
 _HTTP_CACHE: dict[str, dict[str, object]] = {}
+EXCHANGE_TYPES = (
+    "Currency",
+    "Fragments",
+    "Abyss",
+    "UncutGems",
+    "LineageSupportGems",
+    "Essences",
+    "SoulCores",
+    "Idols",
+    "Runes",
+    "Ritual",
+    "Expedition",
+    "Delirium",
+    "Breach",
+    "Verisium",
+    "Forgemarks",
+)
+
 ITEM_TYPES = (
     "UniqueTablets",
     "PrecursorTablets",
@@ -131,46 +149,120 @@ def observations_from_overview(
     return market, combos
 
 
+def _optional_float(value: object) -> float | None:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed > 0 else None
+
+
+def _core_item_names(core: object) -> dict[str, str]:
+    if not isinstance(core, dict):
+        return {}
+    items = core.get("items", [])
+    result: dict[str, str] = {}
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict) and item.get("id") and item.get("name"):
+                result[str(item["id"])] = str(item["name"])
+    elif isinstance(items, dict):
+        for item_id, item in items.items():
+            if isinstance(item, dict) and item.get("name"):
+                result[str(item_id)] = str(item["name"])
+            elif isinstance(item, str):
+                result[str(item_id)] = item
+    return result
+
+
+def _primary_currency_name(payload: dict[str, object], fallback: str = "") -> str:
+    core = payload.get("core", {})
+    if not isinstance(core, dict):
+        return fallback
+    primary_id = str(core.get("primary") or fallback).strip()
+    if not primary_id:
+        return fallback
+    return _core_item_names(core).get(primary_id, primary_id)
+
+
+def exchange_observations_from_overview(
+    payload: dict[str, object],
+    *,
+    league: str,
+    exchange_type: str,
+    primary_currency: str,
+) -> list[MarketObservation]:
+    """Convert a documented poe.ninja exchange overview into observations.
+
+    The response's core.items metadata maps line IDs to human-readable names.
+    primaryValue is the value in core.primary; volume and max-volume metadata
+    are retained for later liquidity-aware opportunity ranking.
+    """
+    lines = payload.get("lines", [])
+    if not isinstance(lines, list):
+        return []
+    core = payload.get("core", {})
+    item_names = _core_item_names(core)
+    primary = _primary_currency_name(payload, primary_currency) or primary_currency
+    category = (
+        MarketCategory.CURRENCY
+        if exchange_type.casefold() == "currency"
+        else MarketCategory.EXCHANGE
+    )
+    result: list[MarketObservation] = []
+    for line in lines:
+        if not isinstance(line, dict):
+            continue
+        item_id = line.get("id") or line.get("currencyTypeId")
+        metadata_name = item_names.get(str(item_id)) if item_id is not None else None
+        name = str(
+            line.get("currencyTypeName") or line.get("name") or metadata_name or ""
+        ).strip()
+        price = _optional_float(line.get("primaryValue"))
+        if not name or price is None:
+            continue
+        max_volume_id = line.get("maxVolumeCurrency")
+        if isinstance(max_volume_id, dict):
+            max_volume_name = str(max_volume_id.get("name") or "").strip() or None
+        elif max_volume_id is not None:
+            max_volume_name = item_names.get(str(max_volume_id), str(max_volume_id))
+        else:
+            max_volume_name = None
+        divine = primary.casefold() in {"divine", "divine orb", "divine-orb"}
+        result.append(
+            MarketObservation(
+                source="poe.ninja economy API",
+                source_id=str(item_id) if item_id is not None else None,
+                league=league,
+                item_name=name,
+                category=category,
+                price_amount=price,
+                price_currency=primary,
+                divine_value=price if divine else None,
+                exchange_type=exchange_type,
+                volume_primary_value=_optional_float(line.get("volumePrimaryValue")),
+                max_volume_currency=max_volume_name,
+                max_volume_rate=_optional_float(line.get("maxVolumeRate")),
+                sparkline=line.get("sparkline"),
+                price_kind=PriceKind.LISTING,
+            )
+        )
+    return result
+
+
 def currency_observations_from_overview(
     payload: dict[str, object],
     *,
     league: str,
     primary_currency: str,
 ) -> list[MarketObservation]:
-    """Convert exchange overview rows into source-attributed currency listings."""
-    lines = payload.get("lines", [])
-    if not isinstance(lines, list):
-        return []
-    result: list[MarketObservation] = []
-    for line in lines:
-        if not isinstance(line, dict):
-            continue
-        name = str(line.get("currencyTypeName") or line.get("name") or "").strip()
-        try:
-            price = float(line.get("primaryValue") or 0)
-        except (TypeError, ValueError):
-            continue
-        if not name or price <= 0:
-            continue
-        source_id = str(line.get("currencyTypeId") or line.get("id") or "")
-        result.append(
-            MarketObservation(
-                source="poe.ninja economy API",
-                source_id=source_id or None,
-                league=league,
-                item_name=name,
-                category=MarketCategory.CURRENCY,
-                price_amount=price,
-                price_currency=primary_currency,
-                divine_value=(
-                    price
-                    if primary_currency.casefold() in {"divine", "divine orb", "divine-orb"}
-                    else None
-                ),
-                price_kind=PriceKind.LISTING,
-            )
-        )
-    return result
+    """Backward-compatible parser for the Currency exchange overview."""
+    return exchange_observations_from_overview(
+        payload,
+        league=league,
+        exchange_type="Currency",
+        primary_currency=primary_currency,
+    )
 
 
 class PoeNinjaClient:
@@ -230,21 +322,32 @@ class PoeNinjaClient:
     def collect(
         self, league: str
     ) -> tuple[list[MarketObservation], list[ModComboObservation], dict[str, int]]:
-        exchange = self._get_json(
-            "exchange/current/overview", {"league": league, "type": "Currency"}
-        )
-        core = exchange.get("core", {}) if isinstance(exchange, dict) else {}
-        primary = str(core.get("primary") or "") if isinstance(core, dict) else ""
-        if not primary:
-            raise RuntimeError("Could not determine the price currency from poe.ninja.")
-
-        market: list[MarketObservation] = currency_observations_from_overview(
-            exchange if isinstance(exchange, dict) else {},
-            league=league,
-            primary_currency=primary,
-        )
+        market: list[MarketObservation] = []
         combos: list[ModComboObservation] = []
-        counts: dict[str, int] = {"Currency": len(market)}
+        counts: dict[str, int] = {}
+        primary = ""
+        for exchange_type in EXCHANGE_TYPES:
+            payload = self._get_json(
+                "exchange/current/overview",
+                {"league": league, "type": exchange_type},
+            )
+            overview = payload if isinstance(payload, dict) else {}
+            primary_for_type = _primary_currency_name(overview, primary)
+            if not primary_for_type:
+                raise RuntimeError(
+                    f"Could not determine the price currency for {exchange_type} "
+                    "from poe.ninja."
+                )
+            if not primary:
+                primary = primary_for_type
+            found = exchange_observations_from_overview(
+                overview,
+                league=league,
+                exchange_type=exchange_type,
+                primary_currency=primary_for_type,
+            )
+            market.extend(found)
+            counts[exchange_type] = len(found)
         for item_type in ITEM_TYPES:
             payload = self._get_json(
                 "stash/current/item/overview",
