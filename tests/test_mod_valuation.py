@@ -133,3 +133,55 @@ def test_mod_combo_groups_are_separated_by_item_family_and_tier():
     assert len(summaries) == 2
     assert {row["item_family"] for row in summaries} == {"tablet", "waystone"}
     assert {row["tier"] for row in summaries} == {5}
+
+
+def test_mod_combo_ranking_prefers_observed_base_premium_and_returns_item_name():
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
+    records = [
+        ModComboObservation(
+            source="test",
+            league="Standard",
+            item_base="High Raw Base",
+            item_name="High Raw Item",
+            mods=[],
+            price_amount=100,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="test",
+            league="Standard",
+            item_base="High Raw Base",
+            item_name="High Raw Item",
+            mods=["Mod A"],
+            price_amount=120,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="test",
+            league="Standard",
+            item_base="High Premium Base",
+            item_name="High Premium Item",
+            mods=[],
+            price_amount=10,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="test",
+            league="Standard",
+            item_base="High Premium Base",
+            item_name="High Premium Item",
+            mods=["Mod B"],
+            price_amount=40,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+    ]
+
+    combos = [row for row in summarize_mod_observations(records) if row["mods"]]
+
+    assert combos[0]["item_base"] == "High Premium Base"
+    assert combos[0]["item_name"] == "High Premium Item"
+    assert combos[0]["premium_vs_base_divine"] == 30
