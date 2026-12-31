@@ -12,6 +12,7 @@ from .mod_valuation import ModComboObservation
 
 BASE_URL = "https://poe.ninja/poe2/api/economy"
 USER_AGENT = "PoE2MarketTerminal/0.1.0 (local desktop market research)"
+_HTTP_CACHE: dict[str, dict[str, object]] = {}
 ITEM_TYPES = (
     "UniqueTablets",
     "PrecursorTablets",
@@ -102,17 +103,31 @@ class PoeNinjaClient:
         url = f"{BASE_URL}/{path.lstrip('/')}"
         if params:
             url = f"{url}?{urlencode(params)}"
-        request = Request(
-            url,
-            headers={
-                "Accept": "application/json",
-                "User-Agent": USER_AGENT,
-            },
-        )
+        headers = {
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+        }
+        cached = _HTTP_CACHE.get(url)
+        if cached:
+            if cached.get("etag"):
+                headers["If-None-Match"] = str(cached["etag"])
+            if cached.get("last_modified"):
+                headers["If-Modified-Since"] = str(cached["last_modified"])
+        request = Request(url, headers=headers)
         try:
             with urlopen(request, timeout=25) as response:
-                return json.loads(response.read().decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+                payload = json.loads(response.read().decode("utf-8"))
+                _HTTP_CACHE[url] = {
+                    "etag": response.headers.get("ETag"),
+                    "last_modified": response.headers.get("Last-Modified"),
+                    "payload": payload,
+                }
+                return payload
+        except HTTPError as exc:
+            if exc.code == 304 and cached is not None:
+                return cached["payload"]
+            raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
+        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
 
     def leagues(self) -> list[dict[str, str]]:
