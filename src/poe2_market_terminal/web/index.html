@@ -231,11 +231,11 @@
             </section>
             <section class="panel paper-risk-panel">
               <div class="panel-head"><div><h3>Risk guardrails</h3><p>Enforced before every simulated purchase.</p></div></div>
-              <div class="guardrail"><div><span>Maximum per position</span><b>15 DIV</b></div></div>
-              <div class="guardrail"><div><span>Maximum invested</span><b>75 DIV</b></div></div>
-              <div class="guardrail"><div><span>Protected liquid reserve</span><b>25 DIV</b></div></div>
-              <div class="guardrail"><div><span>Maximum open positions</span><b>8</b></div></div>
-              <div class="risk-note">The 3 DIV per-position loss threshold is a warning target. It never triggers an automatic sale.</div>
+              <div class="guardrail"><div><span>Maximum per position</span><b id="paper-risk-max-position">15 DIV</b></div></div>
+              <div class="guardrail"><div><span>Maximum invested</span><b id="paper-risk-max-invested">75 DIV</b></div></div>
+              <div class="guardrail"><div><span>Protected liquid reserve</span><b id="paper-risk-reserve">25 DIV</b></div></div>
+              <div class="guardrail"><div><span>Maximum open positions</span><b id="paper-risk-max-open">8</b></div></div>
+              <div class="risk-note" id="paper-risk-warning">Loss warning: 3 DIV per position. Warnings never trigger an automatic sale.</div>
             </section>
           </div>
           <section class="panel market-table-panel paper-table-panel"><div class="panel-head"><div><h3>Open positions</h3><p id="paper-position-count">No open positions yet.</p></div></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>QUANTITY</th><th>AVG. COST</th><th>MARKET VALUE</th><th>UNREALIZED P&amp;L</th></tr></thead><tbody id="paper-position-rows"><tr><td colspan="5" class="table-empty">No open paper positions.</td></tr></tbody></table></div></section>
@@ -285,13 +285,19 @@
             <div class="setting-row"><span>Application version</span><b id="settings-version">—</b></div>
             <div class="setting-row"><span>Stored observations</span><b id="settings-observations">—</b></div>
           </article>
-          <article class="panel setting-card">
-            <h3>Risk profile</h3><p>Current paper-trading guardrails. Editing these limits is the next Settings milestone.</p>
-            <div class="setting-row"><span>Max position size</span><b>15 DIV</b></div>
-            <div class="setting-row"><span>Max invested capital</span><b>75 DIV</b></div>
-            <div class="setting-row"><span>Reserved capital</span><b>25 DIV</b></div>
-            <div class="setting-row"><span>Max loss per position</span><b>3 DIV</b></div>
-            <div class="setting-row"><span>Max open positions</span><b>8</b></div>
+          <article class="panel setting-card settings-risk-card">
+            <h3>Paper portfolio risk</h3><p>These limits are validated and enforced by the local backend before each simulated purchase. Changing them never alters balances or trade history.</p>
+            <form id="paper-risk-form" class="profile-form">
+              <label>Risk profile<select name="preset"><option value="balanced">Balanced</option><option value="aggressive">Aggressive</option><option value="custom">Custom</option></select></label>
+              <label>Protected reserve<select name="reserve_mode"><option value="amount">Fixed Divine amount</option><option value="percent">Percentage of wallet value</option></select></label>
+              <label>Reserve value<input name="reserve_value" type="number" min="0" max="1000000000" step="any" value="25" required><small class="settings-help" id="reserve-value-help">25 Divine remains uninvested.</small></label>
+              <div class="form-row"><label>Maximum per position (DIV)<input name="max_position_divine" type="number" min="0.01" step="any" value="15" required></label><label>Maximum invested (DIV)<input name="max_invested_divine" type="number" min="0.01" step="any" value="75" required></label></div>
+              <div class="form-row"><label>Loss warning per position (DIV)<input name="max_loss_per_position_divine" type="number" min="0" step="any" value="3" required></label><label>Maximum open positions<input name="max_open_positions" type="number" min="1" max="1000" step="1" value="8" required></label></div>
+              <p class="settings-help">Balanced starts at 25 DIV reserve, 15 DIV per position, 75 DIV invested, 3 DIV loss warning and 8 positions. Aggressive starts at 10% reserve, 25 DIV per position, 90 DIV invested, 5 DIV loss warning and 12 positions. Every value remains editable.</p>
+              <button class="button button-primary" type="submit">Save risk limits <span>↗</span></button>
+              <p class="form-feedback" id="paper-risk-feedback" aria-live="polite"></p>
+              <p class="settings-help" id="paper-risk-exposure-warning" aria-live="polite"></p>
+            </form>
           </article>
         </div>
       </section>
