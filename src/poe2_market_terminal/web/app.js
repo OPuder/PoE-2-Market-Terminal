@@ -16,7 +16,7 @@ function setView(view) {
 function renderObservationRow(item) {
   const price = item.divine_value ?? item.price_amount;
   const currency = item.divine_value != null ? "DIV" : item.price_currency;
-  return `<div class="observation-row"><div><div class="observation-name">${escapeHtml(item.item_name)}</div><div class="observation-meta">${escapeHtml(item.league)} · ${escapeHtml(item.source)} · ${niceDate(item.observed_at)}</div></div><div><div class="observation-price">${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</div><div class="observation-kind">${escapeHtml(titleCase(item.price_kind))}</div></div></div>`;
+  return `<div class="observation-row"><div><div class="observation-name">${escapeHtml(item.item_name)}</div><div class="observation-meta">${escapeHtml(titleCase(item.exchange_type || item.category))} · ${escapeHtml(item.league)} · ${escapeHtml(item.source)} · ${niceDate(item.observed_at)}</div></div><div><div class="observation-price">${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</div><div class="observation-kind">${escapeHtml(titleCase(item.price_kind))}</div></div></div>`;
 }
 function filteredObservations() {
   const query = ($("#market-search")?.value || "").trim().toLowerCase();
@@ -31,7 +31,7 @@ function renderMarket() {
     const index = state.observations.indexOf(item);
     const price = item.divine_value ?? item.price_amount;
     const currency = item.divine_value != null ? "DIV" : item.price_currency;
-    return `<tr tabindex="0" role="button" aria-label="Inspect ${escapeHtml(item.item_name)}" data-preview-index="${index}"><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
+    return `<tr tabindex="0" role="button" aria-label="Inspect ${escapeHtml(item.item_name)}" data-preview-index="${index}"><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.exchange_type || item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No matching observations. Sync a supported market source to start collecting real prices.</td></tr>';
 }
 function exactComboFor(item) {
@@ -59,7 +59,7 @@ function renderItemPreview(index) {
     ? `<div class="preview-mods">${combo.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("")}</div>`
     : `<p class="settings-help">No exact modifier-combination record is stored for this item yet.</p>`;
   $("#market-preview-title").textContent = item.item_name;
-  $("#market-preview-subtitle").textContent = `${titleCase(item.category)} · ${item.league} · ${titleCase(item.price_kind)}`;
+  $("#market-preview-subtitle").textContent = `${titleCase(item.exchange_type || item.category)} · ${item.league} · ${titleCase(item.price_kind)}`;
   $("#market-preview-content").innerHTML = `
     <div class="preview-metrics">
       <div><span>Observed price</span><strong>${price}</strong></div>
@@ -399,9 +399,11 @@ function renderCurrencyPulse() {
     const freshness = Number(row.age_hours) < 2 ? "FRESH" : Number(row.age_hours) < 12 ? "AGING" : "STALE";
     return `<article class="currency-pulse-card pulse-${escapeHtml(row.signal)}">
       <div class="currency-pulse-top"><strong>${escapeHtml(row.item_name)}</strong><span>${escapeHtml(labels[row.signal] || "WATCH")}</span></div>
+      <div class="currency-pulse-meta">${escapeHtml(titleCase(row.exchange_type || "Currency"))}</div>
       <div class="currency-pulse-price">${Number(row.price).toLocaleString(undefined,{maximumFractionDigits:3})} ${escapeHtml(row.quote_currency)}</div>
       <div class="currency-pulse-stats"><span>vs median <b>${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</b></span><span>momentum <b>${momentum}</b></span></div>
       <div class="currency-pulse-meta">${escapeHtml(row.confidence)} confidence · ${row.sample_count} snapshots · ${freshness} · ${escapeHtml(niceDate(row.observed_at))}</div>
+      <div class="currency-pulse-meta">Reported volume: ${row.volume_primary_value == null ? "unavailable" : Number(row.volume_primary_value).toLocaleString(undefined,{maximumFractionDigits:2}) + " " + escapeHtml(row.quote_currency)}</div>
     </article>`;
   }).join("");
 }
