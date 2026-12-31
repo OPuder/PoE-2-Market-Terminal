@@ -132,6 +132,19 @@ class PaperRiskSettingsRequest(BaseModel):
     max_open_positions: int = Field(ge=1, le=1000)
 
 
+class PriceAlertCreateRequest(BaseModel):
+    item_query: str = Field(min_length=2, max_length=160)
+    league: str = Field(min_length=1, max_length=120)
+    target_divine: float = Field(gt=0, le=1_000_000_000)
+    max_age_hours: int = Field(default=24, ge=1, le=720)
+    price_kind: str = Field(default="any", pattern="^(any|listing|completed_trade)$")
+    expires_in_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class PriceAlertUpdateRequest(BaseModel):
+    enabled: bool
+
+
 class PlayerProfileRequest(BaseModel):
     divine_orbs: float = Field(ge=0, le=1_000_000_000)
     exalted_orbs: float = Field(ge=0, le=1_000_000_000)
@@ -438,6 +451,49 @@ def delete_crafting_recipe(recipe_id: int) -> dict[str, bool]:
 @app.post("/api/crafting/ev")
 def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     return calculate_crafting_ev(request)
+
+
+@app.get("/api/alerts")
+def list_price_alerts() -> list[dict[str, object]]:
+    return store.list_price_alerts()
+
+
+@app.post("/api/alerts", status_code=201)
+def create_price_alert(request: PriceAlertCreateRequest) -> dict[str, object]:
+    try:
+        return store.create_price_alert(**request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.patch("/api/alerts/{alert_id}")
+def update_price_alert(alert_id: int, request: PriceAlertUpdateRequest) -> dict[str, object]:
+    result = store.update_price_alert(alert_id, enabled=request.enabled)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Price alert not found.")
+    return result
+
+
+@app.delete("/api/alerts/{alert_id}")
+def delete_price_alert(alert_id: int) -> dict[str, bool]:
+    if not store.delete_price_alert(alert_id):
+        raise HTTPException(status_code=404, detail="Price alert not found.")
+    return {"deleted": True}
+
+
+@app.get("/api/alerts/events")
+def list_price_alert_events(limit: int = 100, unread_only: bool = False) -> list[dict[str, object]]:
+    try:
+        return store.list_price_alert_events(limit=limit, unread_only=unread_only)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/alerts/events/{event_id}/read")
+def mark_price_alert_event_read(event_id: int) -> dict[str, bool]:
+    if not store.mark_price_alert_event_read(event_id):
+        raise HTTPException(status_code=404, detail="Alert event not found.")
+    return {"read": True}
 
 
 @app.get("/api/mods/valuations")
