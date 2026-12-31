@@ -105,7 +105,7 @@ jobs:
       - name: Build application and update launcher
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --name poe2-market-terminal --paths src --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio run_app.py
+          pyinstaller --noconfirm --clean --onefile --name poe2-market-terminal --paths src --add-data "src/poe2_market_terminal/web;poe2_market_terminal/web" --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio run_app.py
           pyinstaller --noconfirm --clean --onefile --name PoE2MarketTerminalLauncher launcher.py
 
       - name: Assemble Windows update and setup packages
