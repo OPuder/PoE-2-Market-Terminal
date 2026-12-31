@@ -79,9 +79,8 @@ def get_paper_portfolio() -> dict[str, object]:
     deployed_divine = sum(float(position["cost_divine"]) for position in positions)
     if wallet is not None:
         has_unpriced_currency = (
-            (float(wallet["exalted_balance"]) > 0 and "exalted" not in rates)
-            or (float(wallet["chaos_balance"]) > 0 and "chaos" not in rates)
-        )
+            float(wallet["exalted_balance"]) > 0 and "exalted" not in rates
+        ) or (float(wallet["chaos_balance"]) > 0 and "chaos" not in rates)
         if not has_unpriced_currency:
             cash_divine = (
                 float(wallet["divine_balance"])
