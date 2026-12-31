@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -12,6 +14,32 @@ from .mod_valuation import ModComboObservation
 
 BASE_URL = "https://poe.ninja/poe2/api/economy"
 USER_AGENT = "PoE2MarketTerminal/0.1.0 (local desktop market research)"
+
+
+class PoeNinjaRateLimitError(RuntimeError):
+    """HTTP 429 with the provider's requested cooldown, when supplied."""
+
+    def __init__(self, path: str, retry_after_seconds: int):
+        self.retry_after_seconds = max(60, retry_after_seconds)
+        super().__init__(
+            f"poe.ninja rate limit reached for {path}; retry in at least "
+            f"{self.retry_after_seconds} seconds."
+        )
+
+
+def _retry_after_seconds(value: str | None) -> int:
+    if not value:
+        return 3600
+    try:
+        return max(60, int(float(value)))
+    except ValueError:
+        try:
+            retry_at = parsedate_to_datetime(value)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=UTC)
+            return max(60, int((retry_at - datetime.now(UTC)).total_seconds()))
+        except (TypeError, ValueError, OverflowError):
+            return 3600
 _HTTP_CACHE: dict[str, dict[str, object]] = {}
 ITEM_TYPES = (
     "UniqueTablets",
@@ -172,6 +200,10 @@ class PoeNinjaClient:
         except HTTPError as exc:
             if exc.code == 304 and cached is not None:
                 return cached["payload"]
+            if exc.code == 429:
+                raise PoeNinjaRateLimitError(
+                    path, _retry_after_seconds(exc.headers.get("Retry-After"))
+                ) from exc
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
