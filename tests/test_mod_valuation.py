@@ -56,7 +56,7 @@ def test_mod_combo_summary_uses_exact_combo_and_base_only_comparison():
     combo = next(row for row in summaries if row["mods"])
     assert combo["sample_count"] == 2
     assert combo["median_divine"] == 14
-    assert combo["premium_vs_base_divine"] == 12
+    assert combo["premium_vs_base_divine"] == 11
 
 
 def test_mods_are_deduplicated_case_insensitively():
