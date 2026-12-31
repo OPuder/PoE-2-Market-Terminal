@@ -282,6 +282,58 @@ $("#paper-trade-form")?.addEventListener("submit", async (event) => {
     feedback.textContent = error.message;
   }
 });
+async function runPriceCheck(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const feedback = $("#price-check-feedback");
+  feedback.textContent = "Reading item text…";
+  try {
+    const response = await fetch("/api/price-check/prepare", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({item_text: data.get("item_text"), league: data.get("league")}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not analyse item.");
+    const panel = $("#price-check-result");
+    panel.className = "observation-list";
+    panel.innerHTML = `<div class="observation-row"><div><div class="observation-name">${escapeHtml(result.item_name)}</div><div class="observation-meta">${escapeHtml(result.rarity)} · ${escapeHtml(result.item_base)}</div></div><div class="observation-price">ITEM READ</div></div><p class="observation-meta">Modifier candidates — verify them against the item:</p><div class="mod-combo">${result.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("") || "<span>No modifiers detected</span>"}</div><p class="observation-meta">${escapeHtml(result.note)}</p>`;
+    const link = $("#price-check-trade-link");
+    link.href = result.trade_url;
+    link.hidden = false;
+    const listing = $("#price-listing-form");
+    listing.elements.item_name.value = result.item_name;
+    listing.elements.item_base.value = result.item_base;
+    listing.elements.league.value = result.league;
+    feedback.textContent = "Item parsed. Open the trade site, compare the matching listings, then save a verified asking price below.";
+  } catch (error) {
+    feedback.textContent = String(error.message || "Price check failed.");
+  }
+}
+$("#price-check-form")?.addEventListener("submit", runPriceCheck);
+$("#price-listing-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+  data.price_amount = Number(data.price_amount);
+  const feedback = $("#price-listing-feedback");
+  feedback.textContent = "Saving verified listing…";
+  try {
+    const response = await fetch("/api/price-check/observations", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not save listing.");
+    feedback.textContent = "Listing saved with source and timestamp. It is not marked as a completed sale.";
+    await refreshData();
+    toast("Verified asking price saved to market history.");
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not save listing.");
+  }
+});
+
 refreshData();
 syncPoeNinja(false);
 window.setInterval(refreshData, 60000);
