@@ -199,6 +199,43 @@
         <div class="section-heading mod-results-heading"><div><div class="eyebrow">OBSERVED MARKET VALUES</div><h2>Observed combo premium</h2></div><span class="muted-caption" id="mod-observation-count">0 observations</span></div>
         <div class="panel market-table-panel mod-table-panel"><div class="table-wrap"><table><thead><tr><th>ITEM BASE</th><th>MOD COMBINATION</th><th>MEDIAN VALUE</th><th>OBSERVED RANGE</th><th>SAMPLES</th><th>VS BASE ONLY</th><th>LEAGUE / SOURCE</th></tr></thead><tbody id="mod-valuation-rows"><tr><td colspan="7" class="table-empty">No mod-combination observations yet. Add a real item price above to start building your database.</td></tr></tbody></table></div></div>
         <div class="notice-panel"><b>How to read these values</b><p>Rows are ranked by observed premium over a comparable base-only item, not by raw asking price. Prices belong to the complete item, not to an isolated affix. The “vs base only” difference is shown only when comparable base-only observations exist for the same base, league, price type, currency, family and tier. It is not expected profit: acquisition and crafting costs, sale probability and liquidity still need to be accounted for by the Crafting EV calculator.</p></div>
+        <section class="panel crafting-ev-panel">
+          <div class="panel-head"><div><div class="eyebrow">BATCH PROFITABILITY</div><h3>Tablet &amp; Waystone crafting EV</h3><p>Test whether buying white items and upgrading them to rare is economically sensible.</p></div><span class="source-status">ASSUMPTION-BASED</span></div>
+          <form id="crafting-ev-form" class="mod-form">
+            <div class="form-row three">
+              <label>Item family<select name="item_family"><option value="tablet">Tablet</option><option value="waystone">Waystone</option></select></label>
+              <label>Exact item base<input name="item_base" required maxlength="160" placeholder="e.g. Precursor Tablet"></label>
+              <label>Tier<input name="tier" type="number" min="1" max="20" step="1" value="15" required></label>
+            </div>
+            <label>Target valuable modifier combination <span class="optional-label">optional · exact English text</span><input name="target_mod_combo" maxlength="500" placeholder="e.g. Expedition + additional bosses"></label>
+            <div class="form-row three">
+              <label>Batch size<input name="batch_size" type="number" min="1" max="100000" step="1" value="10" required></label>
+              <label>Acquisition cost / item (DIV)<input name="base_cost_divine" type="number" min="0" step="any" value="0" required></label>
+              <label>Crafting cost / item (DIV)<input name="crafting_cost_divine" type="number" min="0" step="any" value="0" required></label>
+            </div>
+            <div class="inventory-fill-row">
+              <span>Manual inventory fill helper</span>
+              <label>Free slots<input name="available_slots" type="number" min="0" step="1" value="0"></label>
+              <label>Item width<input name="item_width" type="number" min="1" max="12" step="1" value="1"></label>
+              <label>Item height<input name="item_height" type="number" min="1" max="12" step="1" value="1"></label>
+              <button class="button button-secondary" id="fill-batch-from-slots" type="button">Fill batch size</button>
+            </div>
+            <div class="form-row">
+              <label>Target profit per item (DIV)<input name="target_profit_per_item_divine" type="number" min="0" step="any" value="0" required></label>
+              <label>Probability source / note<input name="probability_source" maxlength="120" value="Manual assumption" required></label>
+            </div>
+            <div class="crafting-outcomes">
+              <div class="panel-head"><div><h4>Possible outcomes</h4><p>Enter mutually exclusive outcomes totalling exactly 100%. Use expected realizable sale values, not optimistic listing prices.</p></div></div>
+              <div class="crafting-outcome-row"><label>Outcome<input name="outcome_label_0" value="Low roll" required></label><label>Chance %<input name="probability_pct_0" type="number" min="0" max="100" step="any" value="0" required></label><label>Expected sale (DIV)<input name="expected_sale_divine_0" type="number" min="0" step="any" value="0" required></label><label class="hit-toggle"><input name="is_valuable_hit_0" type="checkbox"> Valuable hit</label></div>
+              <div class="crafting-outcome-row"><label>Outcome<input name="outcome_label_1" value="Average roll" required></label><label>Chance %<input name="probability_pct_1" type="number" min="0" max="100" step="any" value="0" required></label><label>Expected sale (DIV)<input name="expected_sale_divine_1" type="number" min="0" step="any" value="0" required></label><label class="hit-toggle"><input name="is_valuable_hit_1" type="checkbox"> Valuable hit</label></div>
+              <div class="crafting-outcome-row"><label>Outcome<input name="outcome_label_2" value="Valuable hit" required></label><label>Chance %<input name="probability_pct_2" type="number" min="0" max="100" step="any" value="0" required></label><label>Expected sale (DIV)<input name="expected_sale_divine_2" type="number" min="0" step="any" value="0" required></label><label class="hit-toggle"><input name="is_valuable_hit_2" type="checkbox" checked> Valuable hit</label></div>
+            </div>
+            <button class="button button-primary" type="submit">Calculate batch EV <span>↗</span></button>
+            <p class="form-feedback" id="crafting-ev-feedback" role="status"></p>
+          </form>
+          <div id="crafting-ev-result" class="crafting-ev-result" hidden aria-live="polite"></div>
+          <p class="settings-help">This first calculator uses only your supplied probabilities and expected realizable sale prices. It does not invent PoE 2 modifier weights or official roll odds. No items are bought, crafted or sold automatically.</p>
+        </section>
       </section>
 
       <section class="view" id="view-watchlist"><div class="page-heading"><div><div class="eyebrow">KEEP AN EYE ON IT</div><h1>Your <em>watchlist.</em></h1><p>Keep the items and currencies you care about close at hand.</p></div><span class="page-icon">☆</span></div><div class="feature-empty panel"><span>☆</span><h2>Your watchlist starts here</h2><p>Save market items as soon as live market sources and item search are connected.</p></div></section>
