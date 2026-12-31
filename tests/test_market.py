@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from poe2_market_terminal.market import (
     MarketCategory,
@@ -34,7 +34,7 @@ def test_non_divine_price_requires_conversion():
 
 
 def test_observation_keeps_listing_and_timestamp():
-    timestamp = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
     observation = MarketObservation(
         source="test",
         league="Standard",
