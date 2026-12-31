@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -317,6 +317,63 @@ async function loadLeagueChoices() {
     // Current and Standard remain available offline; a named league can be added later.
   }
 }
+function renderAlerts() {
+  const rules = $("#alerts-rules");
+  const events = $("#alerts-events");
+  if (!rules || !events) return;
+  rules.innerHTML = state.alerts.length ? state.alerts.map((alert) => `
+    <article class="panel" style="padding:16px;margin-bottom:10px">
+      <div class="panel-head"><div><h3>${escapeHtml(alert.item_query)}</h3><p>${escapeHtml(alert.league)} · ${escapeHtml(titleCase(alert.price_kind))} · max data age ${alert.max_age_hours}h</p></div><strong>${Number(alert.target_divine).toFixed(2)} DIV</strong></div>
+      <p class="settings-help">${alert.enabled ? (alert.armed ? "Active · waiting for a qualifying observation" : "Triggered · waiting for price to rise above target before re-arming") : "Paused"}${alert.expires_at ? " · Expires " + escapeHtml(niceDate(alert.expires_at)) : ""}</p>
+      <div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="${alert.id}" data-enabled="${alert.enabled ? "true" : "false"}">${alert.enabled ? "Pause" : "Resume"}</button><button class="button button-secondary" type="button" data-alert-delete="${alert.id}">Delete</button></div>
+    </article>`).join("") : '<div class="empty-state"><strong>No price alerts yet</strong><p>Create a rule to watch a name in your selected league.</p></div>';
+  events.innerHTML = state.alertEvents.length ? state.alertEvents.map((entry) => `
+    <article class="panel" style="padding:14px;margin-bottom:8px">
+      <div class="panel-head"><div><h3>${escapeHtml(entry.item_name)}</h3><p>${escapeHtml(entry.league)} · ${escapeHtml(titleCase(entry.price_kind))} · ${escapeHtml(entry.source)}</p></div><strong>${Number(entry.price_divine).toFixed(2)} DIV</strong></div>
+      <p class="settings-help">Target ${Number(entry.target_divine).toFixed(2)} DIV · observed ${escapeHtml(niceDate(entry.observed_at))} · ${entry.read ? "Read" : "New"}</p>
+      ${entry.read ? "" : `<button class="button button-secondary" type="button" data-alert-read="${entry.id}">Mark as read</button>`}
+    </article>`).join("") : '<div class="empty-state"><strong>No alert hits recorded</strong><p>Matches will appear here when a fresh eligible observation reaches your target.</p></div>';
+  const league = $("#alert-league");
+  if (league && state.settings && document.activeElement?.form !== $("#price-alert-form")) league.value = state.settings.active_league || state.settings.league_selection;
+  $("#alerts-unread-count").textContent = String(state.alertEvents.filter((entry) => !entry.read).length);
+}
+function playAlertSound() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.045;
+    oscillator.connect(gain); gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.16);
+    oscillator.onended = () => context.close();
+  } catch { /* Audio may be unavailable or blocked by the host. */ }
+}
+function notifyAlertHit(entry) {
+  toast(`Price alert: ${entry.item_name} at ${Number(entry.price_divine).toFixed(2)} DIV.`);
+  if (state.settings?.notifications_enabled && "Notification" in window && Notification.permission === "granted") {
+    try { new Notification("PoE 2 Market Terminal · Price alert", { body: `${entry.item_name} · ${Number(entry.price_divine).toFixed(2)} DIV · ${entry.league}` }); } catch { /* Host may block desktop notifications. */ }
+  }
+  if (state.settings?.sound_enabled) playAlertSound();
+}
+async function reloadAlerts() {
+  const [rulesResponse, eventsResponse] = await Promise.all([fetch("/api/alerts"), fetch("/api/alerts/events?limit=100")]);
+  if (!rulesResponse.ok || !eventsResponse.ok) throw new Error("Could not load price alerts.");
+  const rules = await rulesResponse.json();
+  const events = await eventsResponse.json();
+  const previousIds = new Set(state.alertEvents.map((entry) => entry.id));
+  const firstLoad = !state.alertEventsLoaded;
+  state.alerts = rules;
+  state.alertEvents = events;
+  state.alertEventsLoaded = true;
+  if (!firstLoad) {
+    for (const entry of events) if (!previousIds.has(entry.id)) notifyAlertHit(entry);
+  }
+  renderAlerts();
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -345,6 +402,7 @@ async function refreshData() {
     const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings")]);
     if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok) throw new Error("The local API returned an error.");
     state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); renderData();
+    await reloadAlerts();
     await loadLeagueChoices();
     if (state.activeView === "scanner") await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
@@ -457,6 +515,33 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
   if (event.target.closest("#scanner-refresh")) await loadScanner();
   if (event.target.closest("#parse-item-button")) await parsePastedItem();
+  const alertToggle = event.target.closest("[data-alert-toggle]");
+  if (alertToggle) {
+    try {
+      const response = await fetch("/api/alerts/" + alertToggle.dataset.alertToggle, {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled:alertToggle.dataset.enabled !== "true"})});
+      const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not update alert.");
+      await reloadAlerts();
+    } catch (error) { toast(String(error.message || "Could not update alert.")); }
+    return;
+  }
+  const alertDelete = event.target.closest("[data-alert-delete]");
+  if (alertDelete) {
+    try {
+      const response = await fetch("/api/alerts/" + alertDelete.dataset.alertDelete, {method:"DELETE"});
+      if (!response.ok) throw new Error("Could not delete alert.");
+      await reloadAlerts(); toast("Price alert deleted.");
+    } catch (error) { toast(String(error.message || "Could not delete alert.")); }
+    return;
+  }
+  const alertRead = event.target.closest("[data-alert-read]");
+  if (alertRead) {
+    try {
+      const response = await fetch("/api/alerts/events/" + alertRead.dataset.alertRead + "/read", {method:"POST"});
+      if (!response.ok) throw new Error("Could not mark alert as read.");
+      await reloadAlerts();
+    } catch (error) { toast(String(error.message || "Could not update alert history.")); }
+    return;
+  }
   if (event.target.closest("#paper-initialize")) {
     const feedback = $("#paper-init-feedback");
     feedback.textContent = "Initializing wallet from your saved stash…";
@@ -773,6 +858,44 @@ $("#crafting-delete-strategies")?.addEventListener("click", async () => {
     feedback.textContent = "Selected strategies deleted."; 
     await loadSavedCraftingRecipes();
   } catch (error) { feedback.textContent = String(error.message || "Could not delete strategies."); }
+});
+$("#price-alert-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const payload = {
+    item_query: String(data.get("item_query") || "").trim(),
+    league: String(data.get("league") || "").trim(),
+    target_divine: Number(data.get("target_divine")),
+    max_age_hours: Number(data.get("max_age_hours") || 24),
+    price_kind: String(data.get("price_kind") || "any"),
+    expires_in_days: data.get("expires_in_days") ? Number(data.get("expires_in_days")) : null,
+  };
+  const feedback = $("#price-alert-feedback");
+  feedback.textContent = "Saving alert…";
+  try {
+    const response = await fetch("/api/alerts", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not save alert.");
+    form.elements.item_query.value = "";
+    form.elements.target_divine.value = "";
+    feedback.textContent = "Alert saved. It will only react to new, fresh observations in this league.";
+    await reloadAlerts();
+    toast("Price alert saved.");
+  } catch (error) { feedback.textContent = String(error.message || "Could not save alert."); }
+});
+$("#alerts-enable-notifications")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { toast("Desktop notifications are not supported by this app host."); return; }
+  const permission = await Notification.requestPermission();
+  $("#alerts-notification-status").textContent = permission === "granted" ? "Desktop notifications enabled for this app session." : "Notification permission was not granted.";
+});
+$("#alerts-test")?.addEventListener("click", () => {
+  const sample = {item_name:"Notification test",price_divine:1,league:state.settings?.active_league || "Current league"};
+  if ("Notification" in window && Notification.permission === "granted" && state.settings?.notifications_enabled) {
+    try { new Notification("PoE 2 Market Terminal · Test", {body:"Notifications are working while the app is running."}); } catch {}
+  }
+  if (state.settings?.sound_enabled) playAlertSound();
+  toast("Alert test triggered. Check notification and sound permissions.");
 });
 $("#app-settings-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
