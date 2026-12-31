@@ -334,6 +334,15 @@ $("#price-listing-form")?.addEventListener("submit", async (event) => {
   }
 });
 
+const copiedItemText = new URLSearchParams(window.location.search).get("price_check");
+if (copiedItemText) {
+  const itemField = $("#price-check-item-text");
+  if (itemField) {
+    itemField.value = copiedItemText;
+    $("#price-check-form")?.requestSubmit();
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
 refreshData();
 syncPoeNinja(false);
 window.setInterval(refreshData, 60000);
