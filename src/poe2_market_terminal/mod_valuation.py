@@ -21,6 +21,8 @@ class ModComboObservation(BaseModel):
     league: str = Field(min_length=1, max_length=120)
     item_base: str = Field(min_length=1, max_length=160)
     item_name: str | None = Field(default=None, max_length=200)
+    item_family: str = Field(default="equipment", min_length=1, max_length=40)
+    tier: int | None = Field(default=None, ge=1, le=20)
     mods: list[str] = Field(default_factory=list, max_length=12)
     price_amount: float = Field(gt=0)
     price_currency: str = Field(min_length=1, max_length=40)
@@ -71,7 +73,7 @@ def summarize_mod_observations(
     observations: list[ModComboObservation],
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
-    groups: dict[tuple[str, str, str, str, tuple[str, ...]], list[ModComboObservation]] = (
+    groups: dict[tuple[str, str, str, str, str, int | None, tuple[str, ...]], list[ModComboObservation]] = (
         defaultdict(list)
     )
     for observation in observations:
@@ -80,18 +82,20 @@ def summarize_mod_observations(
             observation.league.casefold(),
             observation.price_kind.value,
             observation.price_currency.casefold(),
+            observation.item_family.casefold(),
+            observation.tier,
             tuple(sorted(mod.casefold() for mod in observation.mods)),
         )
         groups[key].append(observation)
 
     summaries: list[dict[str, object]] = []
     base_medians: dict[tuple[str, str, str, str], float] = {}
-    for (base_key, league_key, price_kind, currency_key, mods_key), records in groups.items():
+    for (base_key, league_key, price_kind, currency_key, family_key, tier, mods_key), records in groups.items():
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         if not mods_key and values:
             base_medians[(base_key, league_key, price_kind, currency_key)] = median(values)
 
-    for (base_key, league_key, price_kind, currency_key, _), records in groups.items():
+    for (base_key, league_key, price_kind, currency_key, family_key, tier, _), records in groups.items():
         latest = max(records, key=lambda record: record.observed_at)
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         native_values = [record.price_amount for record in records]
@@ -120,6 +124,8 @@ def summarize_mod_observations(
                     else None
                 ),
                 "price_kind": price_kind,
+                "item_family": latest.item_family,
+                "tier": latest.tier,
                 "latest_source": latest.source,
                 "latest_observed_at": latest.observed_at.isoformat(),
             }
