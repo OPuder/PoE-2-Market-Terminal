@@ -102,7 +102,6 @@ def test_worker_applies_exponential_backoff_after_other_errors(tmp_path):
     assert next_run >= datetime.now(UTC) + timedelta(seconds=7190)
 
 
-
 def test_worker_settings_enforce_hourly_minimum(monkeypatch, tmp_path):
     monkeypatch.setenv("POE2_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("POE2_REFRESH_SECONDS", "180")
