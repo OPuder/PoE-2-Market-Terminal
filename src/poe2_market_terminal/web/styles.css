@@ -178,3 +178,17 @@
 .crafting-recipe-comparison{margin-top:14px;padding:14px;border:1px solid #3b4434;border-radius:6px;background:#171d15}
 .crafting-recipe-comparison[hidden]{display:none}
 @media(max-width:600px){.crafting-recipe-tools{grid-template-columns:1fr}.crafting-recipe-tools>label,.crafting-recipe-tools label:nth-of-type(2),.crafting-recipe-actions,.crafting-recipe-tools .form-feedback{grid-column:1}.crafting-recipe-actions .button{flex:1}}
+
+
+.research-queue-panel{margin-top:16px;padding:18px}
+.research-queue-rows{display:grid;gap:9px}
+.research-queue-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,auto);gap:14px;padding:12px;border:1px solid #30372d;border-radius:5px;background:#141a13}
+.research-queue-main{display:grid;gap:6px;min-width:0}
+.research-queue-main strong{color:#e0d1a7;font:600 13px var(--display)}
+.research-queue-main>span,.research-queue-main small{color:#85907e;font-size:8px;line-height:1.5}
+.research-queue-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.research-queue-actions .button{padding:7px 9px;font-size:8px}
+.research-queue-actions select{max-width:125px;border:1px solid #30372d;border-radius:4px;background:#10140e;color:#dfe4d8;padding:7px;font:9px var(--font)}
+.queue-combo-button{padding:6px 9px;font-size:8px}
+@media(max-width:850px){.research-queue-row{grid-template-columns:1fr}.research-queue-actions{justify-content:flex-start}}
+@media(max-width:520px){.research-queue-actions .button{flex:1}.research-queue-actions select{flex:1;max-width:none}}
