@@ -87,23 +87,52 @@ jobs:
 
       - name: Calculate next patch version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           git fetch --force --tags
-          $latestTag = git tag --list 'v[0-9]*' --sort=-version:refname | Select-Object -First 1
-          if (-not $latestTag) {
+          $releases = gh release list --limit 100 --json tagName,isDraft,isPrerelease | ConvertFrom-Json
+          $publishedVersions = @(
+            $releases |
+              Where-Object { -not $_.isDraft -and -not $_.isPrerelease -and $_.tagName -match '^v[0-9]+\.[0-9]+\.[0-9]+$' } |
+              ForEach-Object {
+                if ($_.tagName -match '^v([0-9]+)\.([0-9]+)\.([0-9]+)$') {
+                  [pscustomobject]@{
+                    Tag = $_.tagName
+                    Major = [int]$Matches[1]
+                    Minor = [int]$Matches[2]
+                    Patch = [int]$Matches[3]
+                  }
+                }
+              }
+          )
+          $latest = $publishedVersions | Sort-Object Major, Minor, Patch -Descending | Select-Object -First 1
+          if (-not $latest) {
             $nextTag = "v0.1.0"
-          } elseif ($latestTag -match '^v([0-9]+)\.([0-9]+)\.([0-9]+)$') {
-            $major = [int]$Matches[1]
-            $minor = [int]$Matches[2]
-            $patch = [int]$Matches[3] + 1
-            $nextTag = "v$major.$minor.$patch"
           } else {
-            throw "Latest version tag '$latestTag' is not in vMAJOR.MINOR.PATCH format."
+            $nextTag = "v$($latest.Major).$($latest.Minor).$($latest.Patch + 1)"
           }
-          "tag=$nextTag" >> $env:GITHUB_OUTPUT
-          Write-Host "Building release $nextTag"
 
+          $draftExists = [bool]($releases | Where-Object { $_.tagName -eq $nextTag -and $_.isDraft })
+          if (-not $draftExists) {
+            $remoteTag = git ls-remote --tags origin "refs/tags/$nextTag"
+            if ($remoteTag) {
+              $tagCommit = (git rev-parse "$nextTag^{commit}").Trim()
+              if ($tagCommit -ne $env:GITHUB_SHA) {
+                throw "Tag $nextTag already exists without a matching draft release and points to $tagCommit, not this build ($env:GITHUB_SHA). Refusing to publish against an unexpected tag."
+              }
+              "existing_tag=true" >> $env:GITHUB_OUTPUT
+            } else {
+              "existing_tag=false" >> $env:GITHUB_OUTPUT
+            }
+          } else {
+            "existing_tag=true" >> $env:GITHUB_OUTPUT
+          }
+
+          "tag=$nextTag" >> $env:GITHUB_OUTPUT
+          "draft_exists=$($draftExists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Preparing release $nextTag (existing draft: $draftExists)"
       - name: Build application and update launcher
         shell: pwsh
         run: |
@@ -130,26 +159,38 @@ jobs:
           $setupZip = "PoE2MarketTerminal-Setup-win-x64.zip"
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $setupZip -Force
 
-      - name: Create and push version tag
-        env:
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
-        shell: pwsh
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a $env:RELEASE_TAG -m "Release $env:RELEASE_TAG"
-          git push origin $env:RELEASE_TAG
-
-      - name: Publish GitHub Release with Windows packages
+      - name: Create draft release, upload packages, and publish
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          DRAFT_EXISTS: ${{ steps.version.outputs.draft_exists }}
+          EXISTING_TAG: ${{ steps.version.outputs.existing_tag }}
         shell: pwsh
         run: |
-          gh release create $env:RELEASE_TAG `
-            "poe2-market-terminal-win-x64.zip" `
-            "poe2-market-terminal-win-x64.zip.sha256" `
-            "PoE2MarketTerminal-Setup-win-x64.zip" `
-            --verify-tag `
-            --title $env:RELEASE_TAG `
-            --generate-notes
+          $assets = @(
+            "poe2-market-terminal-win-x64.zip",
+            "poe2-market-terminal-win-x64.zip.sha256",
+            "PoE2MarketTerminal-Setup-win-x64.zip"
+          )
+
+          if ($env:DRAFT_EXISTS -eq "true") {
+            Write-Host "Resuming incomplete draft release $env:RELEASE_TAG"
+            gh release upload $env:RELEASE_TAG @assets --clobber
+          } else {
+            $createArgs = @(
+              "release", "create", $env:RELEASE_TAG
+            ) + $assets + @(
+              "--draft",
+              "--title", $env:RELEASE_TAG,
+              "--generate-notes"
+            )
+            if ($env:EXISTING_TAG -eq "true") {
+              $createArgs += "--verify-tag"
+            } else {
+              $createArgs += @("--target", $env:GITHUB_SHA)
+            }
+            gh @createArgs
+          }
+
+          # Publish only after every package and checksum has been uploaded.
+          gh release edit $env:RELEASE_TAG --draft=false
