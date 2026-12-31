@@ -101,3 +101,53 @@ def test_retry_after_parser_accepts_seconds_and_uses_safe_fallback():
     assert _retry_after_seconds("30") == 60
     assert _retry_after_seconds(None) == 3600
     assert _retry_after_seconds("invalid") == 3600
+
+
+
+def test_exchange_overview_resolves_core_item_names_and_keeps_liquidity_metadata():
+    from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
+
+    rows = exchange_observations_from_overview(
+        {
+            "core": {
+                "primary": "divine",
+                "items": [
+                    {"id": "fracturing-orb", "name": "Fracturing Orb"},
+                    {"id": "chaos", "name": "Chaos Orb"},
+                ],
+            },
+            "lines": [
+                {
+                    "id": "fracturing-orb",
+                    "primaryValue": 0.4,
+                    "volumePrimaryValue": 12.5,
+                    "maxVolumeCurrency": "chaos",
+                    "maxVolumeRate": 40,
+                    "sparkline": [0.35, 0.38, 0.4],
+                }
+            ],
+        },
+        league="Standard",
+        exchange_type="Fragments",
+        primary_currency="Divine Orb",
+    )
+
+    assert len(rows) == 1
+    assert rows[0].item_name == "Fracturing Orb"
+    assert rows[0].category.value == "exchange"
+    assert rows[0].exchange_type == "Fragments"
+    assert rows[0].price_currency == "Divine Orb"
+    assert rows[0].divine_value == 0.4
+    assert rows[0].volume_primary_value == 12.5
+    assert rows[0].max_volume_currency == "Chaos Orb"
+    assert rows[0].max_volume_rate == 40
+    assert rows[0].sparkline == [0.35, 0.38, 0.4]
+
+
+def test_documented_poe2_exchange_categories_include_catalysts_and_fragments():
+    from poe2_market_terminal.poe_ninja import EXCHANGE_TYPES
+
+    assert "Breach" in EXCHANGE_TYPES
+    assert "Fragments" in EXCHANGE_TYPES
+    assert "Currency" in EXCHANGE_TYPES
+    assert len(EXCHANGE_TYPES) == 15
