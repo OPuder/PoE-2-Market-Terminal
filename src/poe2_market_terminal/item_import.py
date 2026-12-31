@@ -40,6 +40,11 @@ def _looks_like_modifier(line: str) -> bool:
         "attributes",
         "stun threshold",
         "rarity of items",
+        "area contains",
+        "map contains",
+        "waystone drop chance",
+        "monsters have",
+        "additional monsters",
     )
     if lowered.startswith(
         (
@@ -80,7 +85,7 @@ def parse_item_text(request: ItemTextRequest) -> dict[str, object]:
     )
     tier = None
     for line in lines:
-        match = re.search(r"(?:Waystone\\s+)?Tier\\s*:\\s*(\\d+)", line, re.IGNORECASE)
+        match = re.search(r"(?:Waystone\s+)?Tier\s*:\s*(\d+)", line, re.IGNORECASE)
         if match:
             tier = int(match.group(1))
             break
