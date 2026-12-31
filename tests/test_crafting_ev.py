@@ -89,3 +89,31 @@ def test_crafting_ev_does_not_invent_break_even_hit_rate_without_hit_group():
     result = calculate_crafting_ev(request)
 
     assert result["break_even_hit_probability_pct"] is None
+
+
+def test_crafting_ev_api_returns_user_assumption_results():
+    from fastapi.testclient import TestClient
+
+    from poe2_market_terminal.main import app
+
+    response = TestClient(app).post(
+        "/api/crafting/ev",
+        json={
+            "item_family": "tablet",
+            "item_base": "Precursor Tablet",
+            "tier": 5,
+            "batch_size": 5,
+            "base_cost_divine": 0.5,
+            "crafting_cost_divine": 0.2,
+            "probability_source": "Manual test assumption",
+            "outcomes": [
+                {"label": "Low", "probability_pct": 80, "expected_sale_divine": 0.3},
+                {"label": "Valuable", "probability_pct": 20, "expected_sale_divine": 2, "is_valuable_hit": True},
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["batch_size"] == 5
+    assert response.json()["probability_source"] == "Manual test assumption"
+    assert response.json()["automatic_trading"] is False
