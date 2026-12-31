@@ -177,9 +177,7 @@ def market_observations(limit: int = 100) -> list[dict[str, object]]:
 
 
 @app.get("/api/scanner/opportunities")
-def scanner_opportunities(
-    min_deviation_pct: float = 15.0, limit: int = 100
-) -> dict[str, object]:
+def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> dict[str, object]:
     try:
         opportunities = scan_price_deviations(
             store.recent_observations(limit=10000),
