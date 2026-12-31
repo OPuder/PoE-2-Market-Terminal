@@ -67,7 +67,7 @@ Required settings:
 - Hotkey conflict detection, invalid-combination feedback, registration status, and safe fallback. Keep Ctrl+C as the in-game copy action; do not intercept it.
 - General preferences: notifications on/off, sound on/off, notification test, application launch/minimize behavior, data refresh/status, currency display, and reset settings. Only expose options that are actually implemented.
 
-The active league/mode must be applied consistently to Price Checker, Market Explorer, scanner, watchlists, alerts, Mod Intelligence, portfolio valuation, trade-search links, and source jobs where supported.
+The active league/mode must be applied consistently to Price Checker, Market Explorer, scanner, watchlists, alerts, Mod Intelligence, portfolio valuation, trade-search links, and source jobs where supported. The current implementation applies the selected league to Price Checker and supported background feed refreshes. The game-mode profile is persisted and displayed; poe.ninja aggregate feeds are not mode-specific, so their observations must not be presented as Hardcore-only or Softcore-only.
 
 Acceptance criteria:
 - Settings persist across restart.
@@ -80,6 +80,21 @@ Confirmed behavior:
 - Startup automatically selects the newest/current active challenge league; Standard remains selectable.
 - A manually selected league remains active until the user changes it; do not silently rewrite historical observations.
 - Softcore and Hardcore are selectable profile modes. Only apply a mode filter to sources that actually support it; label unsupported mode-specific market data clearly.
+
+### Implementation status — Settings foundation (2026-12-31)
+
+Implemented on `main`:
+- Persisted SQLite application preferences and `GET/PUT /api/settings`.
+- Startup default resolves the current active challenge league; Standard and known poe.ninja league IDs are selectable.
+- Selected league is applied to Price Checker preparation and supported background economy refreshes. Current-league lookup is cached for one hour to avoid repeated league requests during UI refresh.
+- Softcore/Hardcore profile selection is saved and shown in the active profile chip. Public poe.ninja aggregate feed data is not mode-specific and is labelled accordingly rather than falsely partitioned.
+- Configurable Windows global price-check hotkey; Ctrl+Shift+D remains the default. Supported combinations are validated, registration conflicts are surfaced, and changing the shortcut indicates that an app restart is required.
+- Notification and sound preferences are persisted independently. Actual desktop delivery and sound playback remain part of the Alerts milestone and are not claimed as active yet.
+
+Verification:
+- Quality gate and Windows packaging passed in GitHub Actions run #199; release v0.1.6 was published.
+- The follow-up current-league cache change and final Ruff spacing correction are being revalidated by the next run.
+- Windows package creation is verified; an installed-app interactive acceptance test on the user's PC is still outstanding.
 
 ### 3.2 Price Checker rich hover preview and comparison
 
@@ -119,7 +134,7 @@ Required controls:
 - Maximum simultaneous open positions.
 - Per-position loss warning and optional portfolio drawdown warning.
 - Default trade currency and display currency.
-- Presets: Conservative, Balanced, Aggressive, Custom.
+- Presets: Balanced, Aggressive, Custom.
 - Custom mode exposes each limit.
 - Preview how changed limits affect current wallet and open positions.
 
@@ -310,19 +325,15 @@ Open decisions:
 3. Compact dashboard and accessibility.
 4. Full Windows acceptance and release checklist.
 
-## 6. Information still needed from the user
+## 6. Remaining product decisions
 
-Sensible defaults can be used, but confirm these before finalizing the corresponding UX:
+The core Settings decisions are confirmed and no longer block implementation. Remaining alert-specific details will be decided during the Windows notification test:
 
-1. League default: Standard or current challenge league? Can user pin any historical league?
-2. Mode default: Softcore, with Hardcore selectable?
-3. Hotkey: keep Ctrl+Shift+D as default and allow customization?
-4. Reserve: Divine amount, wallet percentage, or both?
-5. Risk presets: are Conservative / Balanced / Aggressive right? Keep current 25 Divine reserve / 15 Divine position / 75 Divine invested / 8 positions as Balanced baseline?
-6. Alerts: Windows notifications and sound enabled by default? Automatically re-arm after price rises above target?
-7. Item comparison: is a 2–4 item comparison tray sufficient?
-8. Tablet/Waystone ranking: highest market value, premium over comparable base, or best expected profit?
-9. Data policy: confirm unsupported trade-site searches remain user-triggered, with no background scraping.
+- Should alerts automatically re-arm after a price rises above target?
+- What maximum data age should be required for a trigger?
+- Should modifier matching be exact or allow selected required-modifier subsets?
+
+The comparison tray remains 2–4 items. Unsupported official trade-site searches remain user-triggered; background scraping and rate-limit evasion are out of scope.
 
 ## 7. Definition of done
 
@@ -339,12 +350,12 @@ A feature is complete only when:
 
 ## 8. Immediate next actions
 
-1. Verify latest GitHub Actions run and current main.
-2. Build persisted settings foundation (league, mode, hotkey, general preferences).
-3. Implement rich Price Checker preview and side-by-side comparison.
-4. Add configurable portfolio risk profiles.
-5. Complete Tablet/Waystone exact-combination intelligence and queue.
-6. Implement durable price alerts with Windows notifications and sound.
+1. Finish the Price Checker rich preview and 2–4 item comparison tray.
+2. Add configurable Portfolio risk profiles with Balanced/Aggressive/Custom and both reserve modes.
+3. Finish Tablet/Waystone family + tier + exact-mod UI and the user-review research queue.
+4. Build the crafting EV/batch calculator with transparent probability assumptions and downside scenarios.
+5. Implement durable price alerts and validate Windows notification/sound behavior.
+6. Upgrade scanner and trading intelligence with realistic net-profit and confidence labels.
 
 ---
 This roadmap is the working source of truth. Update status as code and tests are completed; never mark planned features complete without verified implementation.
@@ -407,11 +418,9 @@ This is a distinct, high-priority capability within Tablet/Waystone Intelligence
 
 ## 11. Revised immediate implementation order
 
-1. Verify latest GitHub Actions status and Windows package baseline.
-2. Implement persisted Settings: auto-current-league default, Standard option, Softcore/Hardcore, configurable hotkey.
-3. Implement rich Price Checker hover/click preview and comparison tray.
-4. Implement portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
-5. Complete Tablet/Waystone family + tier + exact-mod UI and research queue.
-6. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
-7. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
-8. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
+1. Complete Price Checker hover/click preview and comparison tray.
+2. Implement configurable portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
+3. Complete Tablet/Waystone family + tier + exact-mod UI and research queue.
+4. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
+5. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
+6. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
