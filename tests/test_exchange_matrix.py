@@ -107,3 +107,24 @@ def test_exchange_matrix_excludes_stale_observations_and_validates_inputs():
 def test_exchange_matrix_rejects_invalid_result_limit():
     with pytest.raises(ValueError):
         build_exchange_matrix([], league="Standard", limit=0)
+
+
+
+def test_exchange_matrix_compares_currency_and_catalyst_types():
+    now = datetime.now(UTC)
+    rows = [
+        observation("Exalted Orb", 0.18, now=now),
+        observation("Catalyst of Quality", 0.02, now=now).model_copy(
+            update={"category": MarketCategory.EXCHANGE, "exchange_type": "Breach"}
+        ),
+    ]
+
+    result = build_exchange_matrix(rows, league="Standard", now=now)
+    pair = next(
+        pair
+        for pair in result["pairs"]
+        if pair["from_currency"] == "Exalted Orb"
+        and pair["to_currency"] == "Catalyst of Quality"
+    )
+    assert pair["rate"] == pytest.approx(9)
+    assert pair["to_exchange_type"] == "Breach"
