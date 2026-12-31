@@ -5,6 +5,7 @@ on:
     branches:
       - "**"
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,8 +15,9 @@ jobs:
     name: Quality gate
     runs-on: ubuntu-latest
     concurrency:
-      group: quality-${{ github.ref }}
-      cancel-in-progress: true
+      # Isolate each commit so a stalled older quality job cannot block the latest main build.
+      group: quality-${{ github.ref }}-${{ github.sha }}
+      cancel-in-progress: false
     steps:
       - name: Check out source
         uses: actions/checkout@v4
