@@ -50,7 +50,7 @@ The Windows launcher and release packaging are implemented. The first successful
 
 ## User interface
 
-The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Live market-source adapters and fully interactive portfolio/watchlist/alert workflows are still planned.
+The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk, the full Tablet/Waystone research queue and durable alert delivery remain in progress.
 
 ## Settings and game profile
 
