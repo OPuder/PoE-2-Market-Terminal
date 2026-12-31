@@ -62,3 +62,8 @@ The regex builder creates Path of Exile 2 stash/vendor search groups for the sel
 The app can sync the documented public poe.ninja PoE 2 economy endpoints for unique tablets, precursor tablets, and supported unique equipment. The first active challenge league is selected automatically unless `POE2_LEAGUE` is set. Syncing stores timestamped listing snapshots and exact item-base/modifier combinations; the UI runs an initial sync and then refreshes this feed hourly. poe.ninja recommends infrequent polling (PoE 2 economy data refreshes roughly hourly), a descriptive User-Agent, and caching-friendly use. Its API has no stability guarantee.
 
 The documented public poe.ninja economy API does **not** expose rare-item affix market listings. Rare-item support therefore includes a Ctrl+C item-text importer that pre-fills the base and candidate modifiers for review; the user records a visible asking price. The app does not scrape undocumented trade endpoints, claim those prices are completed sales, or infer standalone affix prices from whole-item listings.
+
+
+### Category artwork
+
+The Market categories use Path of Exile 2 item artwork served by PoE2DB: Divine Orb, Temporalis, Silk Robe base art (gold-framed to represent rare gear), and Essence of the Abyss. Existing local SVGs remain as fallbacks if the remote artwork is unavailable. Artwork source pages: https://poe2db.tw/us/Divine_Orb, https://poe2db.tw/us/Temporalis, https://poe2db.tw/Silk_Robe, and https://poe2db.wiki/db/currency/essence-of-the-abyss. Please review the respective source terms before redistributing artwork outside personal/non-commercial use.
