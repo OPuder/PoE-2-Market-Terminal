@@ -21,6 +21,7 @@
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview <span class="nav-pip"></span></button>
         <button class="nav-item" data-view="market"><span class="nav-icon">⌕</span> Market explorer</button>
+        <button class="nav-item" data-view="scanner"><span class="nav-icon">⌁</span> Market scanner</button>
         <button class="nav-item" data-view="mods"><span class="nav-icon">⌗</span> Mod intelligence</button>
         <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span> Watchlist</button>
         <button class="nav-item" data-view="portfolio"><span class="nav-icon">▤</span> Paper portfolio</button>
@@ -96,6 +97,21 @@
           <button class="category-card" data-category="rare"><span class="category-image blue rare-frame"><img src="https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyInt05.webp" alt="Path of Exile 2 Silk Robe item base, styled as rare gear" onerror="this.onerror=null;this.src='/assets/rare-gear.svg'"></span><span class="category-copy"><b>Rare equipment</b><small>Affixes, rolls & item value</small><span class="category-arrow">↗</span></span></button>
           <button class="category-card" data-category="crafting"><span class="category-image green"><img src="https://poe2db.wiki/icons/5e0bfe81f3b76c71.webp" alt="Path of Exile 2 Essence of the Abyss" onerror="this.onerror=null;this.src='/assets/crafting.svg'"></span><span class="category-copy"><b>Crafting</b><small>Essences, omens & materials</small><span class="category-arrow">↗</span></span></button>
         </div>
+      </section>
+
+      <section class="view" id="view-scanner">
+        <div class="page-heading"><div><div class="eyebrow">FIND THE MISPRICED</div><h1>Market <em>scanner.</em></h1><p>Spot unusual price deviations against each item's own historical market baseline.</p></div><span class="page-icon">⌁</span></div>
+        <div class="scanner-intro panel">
+          <div><span class="source-status">HISTORICAL SIGNALS</span><h3>Find prices worth a closer look</h3><p>The scanner compares the newest quote with the median of earlier observations for the same item, league and price type. It needs at least three earlier observations.</p></div>
+          <div class="scanner-controls"><label>Minimum deviation<select id="scanner-threshold"><option value="10">10% deviation</option><option value="15" selected>15% deviation</option><option value="20">20% deviation</option><option value="30">30% deviation</option><option value="40">40% deviation</option></select></label><button class="button button-primary" id="scanner-refresh" type="button">Scan market ↻</button></div>
+        </div>
+        <div class="scanner-stats">
+          <article class="stat-card"><span class="card-kicker">SIGNALS FOUND</span><strong id="scanner-count">—</strong><small>Based on stored observations</small></article>
+          <article class="stat-card"><span class="card-kicker">BELOW BASELINE</span><strong id="scanner-discount-count">—</strong><small>Potentially underpriced</small></article>
+          <article class="stat-card"><span class="card-kicker">ABOVE BASELINE</span><strong id="scanner-premium-count">—</strong><small>Price spikes / premiums</small></article>
+        </div>
+        <div class="panel market-table-panel"><div class="panel-head"><div><h3>Price deviations</h3><p id="scanner-status">Waiting for market history…</p></div><span class="muted-caption">ALL VALUES IN DIVINE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>LATEST PRICE</th><th>HISTORICAL MEDIAN</th><th>DEVIATION</th><th>SAMPLES</th><th>CONFIDENCE</th><th>TYPE / SOURCE</th></tr></thead><tbody id="scanner-rows"><tr><td colspan="7" class="table-empty">Collect repeated market snapshots to unlock price signals.</td></tr></tbody></table></div></div>
+        <div class="notice-panel"><b>Arbitrage: data quality first</b><p>True arbitrage requires simultaneously executable buy and sell quotes, including fees and liquidity. The current poe.ninja feed supplies aggregate market snapshots, not both sides of an executable order book. The scanner therefore reports historical price deviations only and will not label them guaranteed arbitrage.</p></div>
       </section>
 
       <section class="view" id="view-market">
