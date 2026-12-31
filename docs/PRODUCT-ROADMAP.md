@@ -76,10 +76,10 @@ Acceptance criteria:
 - Relevant screens show the active profile, e.g. Standard · Softcore.
 - Hotkey conflicts are reported clearly and never silently disable the companion.
 
-Open decisions:
-- Should current league auto-follow the active challenge league, or can the user pin a named league?
-- Should Standard and current league be compared side by side?
-- Is Hardcore a separate data partition wherever source data supports it, or a trade-search filter only?
+Confirmed behavior:
+- Startup automatically selects the newest/current active challenge league; Standard remains selectable.
+- A manually selected league remains active until the user changes it; do not silently rewrite historical observations.
+- Softcore and Hardcore are selectable profile modes. Only apply a mode filter to sources that actually support it; label unsupported mode-specific market data clearly.
 
 ### 3.2 Price Checker rich hover preview and comparison
 
@@ -123,10 +123,11 @@ Required controls:
 - Custom mode exposes each limit.
 - Preview how changed limits affect current wallet and open positions.
 
-Suggested initial presets are proposals only and require user approval:
-- Conservative: 40% reserve, 5% max position, 40% max invested, 4 positions.
-- Balanced: preserve current defaults as a starting point: 25 Divine reserve, 15 Divine max position, 75 Divine max invested, 8 positions, 3 Divine loss warning.
-- Aggressive: 10% reserve, 20% max position, 90% max invested, 12 positions.
+Confirmed initial presets:
+- Balanced: preserve current defaults as the starting point: 25 Divine reserve, 15 Divine max position, 75 Divine max invested, 8 positions, 3 Divine loss warning.
+- Aggressive: provide a more permissive starting template, with every value visible and editable. Exact values must be chosen transparently in Settings rather than hidden in code.
+- Custom: allow the user to edit each individual limit.
+- Do not add a Conservative preset to the first release.
 
 Safety:
 - Changing limits never changes balances or transaction history.
@@ -135,11 +136,11 @@ Safety:
 - Loss limits are warnings only; never auto-sell.
 - Unknown/stale market or FX data must remain unknown, not zero.
 
-Open decisions:
-- Reserve as Divine amount, percentage, or both?
-- Should aggressive mode permit more concentration or only lower reserve?
-- Per-position loss warning, portfolio-wide loss warning, or both?
-- Global settings or separate risk profile per league/mode?
+Confirmed behavior:
+- Reserve supports either a fixed Divine amount or a percentage of total wallet value; the user selects the mode and value.
+- Balanced and Aggressive presets are available, followed by Custom per-field overrides.
+- Keep the existing per-position loss warning as a warning only; never auto-sell.
+- Settings are scoped to the active paper portfolio. If league/mode-specific portfolios are introduced later, make their risk scope explicit.
 
 ### 3.4 Automated Tablet and Waystone combination intelligence
 
@@ -177,11 +178,11 @@ Acceptance criteria:
 - No automated undocumented trade endpoint requests.
 - User can open prepared search and confirm/save an observation.
 
-Open decisions:
-- Which tablet types first?
-- Minimum sample count for “best” rankings?
-- Does “best” mean highest raw price, premium over base, expected profit, or value relative to acquisition cost?
-- Prioritize user watchlists or discover combinations from supported feed data?
+Confirmed ranking principle:
+- Rank by economic value and expected crafting/flip profit, not highest raw listing price.
+- Exact family/base + tier + full modifier combination is the comparison key.
+- Display acquisition cost, craft cost, expected realizable sale value, data confidence and downside risk where the evidence supports them.
+- Use explicit minimum-sample/confidence labels; do not present low-sample rankings as reliable.
 
 ### 3.5 Price Alerts / Sniping Watch
 
