@@ -34,9 +34,7 @@ class MarketObservation(BaseModel):
     price_currency: str = Field(min_length=1)
     divine_value: float | None = Field(default=None, gt=0)
     price_kind: PriceKind = PriceKind.LISTING
-    observed_at: datetime = Field(
-        default_factory=lambda: datetime.now(UTC)
-    )
+    observed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def normalized_divine(self, divine_rate: float | None = None) -> float | None:
         """Return a Divine-denominated value when a conversion is known."""
