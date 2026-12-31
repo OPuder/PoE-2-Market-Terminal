@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from .market import MarketObservation
+from .market import MarketObservation\nfrom .mod_valuation import ModComboObservation
 
 
 class MarketStore:
@@ -83,6 +83,52 @@ class MarketStore:
                 (limit,),
             ).fetchall()
         return [MarketObservation.model_validate_json(row["payload"]) for row in rows]
+
+    def add_mod_observation(self, observation: ModComboObservation) -> int:
+        payload = observation.model_dump_json()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO mod_combo_observations (
+                    item_base, league, source, price_amount, price_currency,
+                    divine_value, price_kind, observed_at, payload
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    observation.item_base,
+                    observation.league,
+                    observation.source,
+                    observation.price_amount,
+                    observation.price_currency,
+                    observation.divine_value,
+                    observation.price_kind.value,
+                    observation.observed_at.isoformat(),
+                    payload,
+                ),
+            )
+            return int(cursor.lastrowid)
+
+    def recent_mod_observations(
+        self, limit: int = 500
+    ) -> list[ModComboObservation]:
+        if not 1 <= limit <= 10_000:
+            raise ValueError("limit must be between 1 and 10000")
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT payload FROM mod_combo_observations "
+                "ORDER BY observed_at DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [
+            ModComboObservation.model_validate_json(row["payload"]) for row in rows
+        ]
+
+    def mod_observation_count(self) -> int:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS total FROM mod_combo_observations"
+            ).fetchone()
+        return int(row["total"])
 
     def count(self) -> int:
         with self._connect() as connection:
