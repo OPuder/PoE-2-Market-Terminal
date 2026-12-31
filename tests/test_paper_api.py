@@ -217,4 +217,7 @@ def test_custom_risk_limits_and_percentage_reserve_are_enforced(tmp_path, monkey
     assert portfolio["risk_settings"]["preset"] == "custom"
     assert portfolio["risk_settings"]["max_position_divine"] == 60
     assert portfolio["wallet"]["divine_balance"] == 45
-    assert any("below the configured protected reserve" in warning for warning in portfolio["risk_warnings"])
+    assert any(
+        "below the configured protected reserve" in warning
+        for warning in portfolio["risk_warnings"]
+    )
