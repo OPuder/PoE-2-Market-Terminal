@@ -170,6 +170,22 @@ Confirmed behavior:
 - Keep the existing per-position loss warning as a warning only; never auto-sell.
 - Settings are scoped to the active paper portfolio. If league/mode-specific portfolios are introduced later, make their risk scope explicit.
 
+### Implementation status — Portfolio risk settings (2026-12-31)
+
+Implemented on `main`:
+- Persisted risk settings and `GET/PUT /api/paper/risk-settings`.
+- Balanced and Aggressive presets plus Custom; all individual limits remain editable.
+- Balanced baseline: 25 DIV fixed reserve, 15 DIV max position, 75 DIV max invested, 3 DIV per-position loss warning, 8 open positions.
+- Aggressive starting template: 10% reserve, 25 DIV max position, 90 DIV max invested, 5 DIV loss warning, 12 open positions. Values are visible and editable.
+- Reserve supports fixed Divine amount or percentage of total portfolio value at cost (cash plus deployed cost basis).
+- Backend enforces max position, max invested, max open positions and protected reserve before every buy. Sell operations remain available.
+- Lowering limits does not mutate balances or the transaction ledger; existing over-limit exposure and reserve shortfalls are surfaced as warnings.
+- Loss thresholds are warnings only. No automatic sell behavior exists.
+
+Verification:
+- New API/storage tests cover custom settings, percentage reserve, per-position rejection and reserve-shortfall warnings.
+- Quality gate includes Ruff, frontend JavaScript syntax validation, pytest, dependency audit and Python package validation.
+
 ### 3.4 Automated Tablet and Waystone combination intelligence
 
 Goal: maintain the best available price intelligence for exact combinations without unsupported trade-site automation.
@@ -363,12 +379,11 @@ A feature is complete only when:
 
 ## 8. Immediate next actions
 
-1. Implement configurable Portfolio risk profiles with Balanced/Aggressive/Custom and both reserve modes.
-2. Extend Price Checker preview with persisted clipboard item metadata and better touch ergonomics.
-3. Finish Tablet/Waystone family + tier + exact-mod UI and the user-review research queue.
-4. Build the crafting EV/batch calculator with transparent probability assumptions and downside scenarios.
-5. Implement durable price alerts and validate Windows notification/sound behavior.
-6. Upgrade scanner and trading intelligence with realistic net-profit and confidence labels.
+1. Finish Tablet/Waystone family + tier + exact-mod presentation and a user-review research queue.
+2. Build the crafting EV/batch calculator with transparent probability assumptions, batch costs, break-even and downside scenarios.
+3. Extend Price Checker preview with persisted clipboard item metadata and better touch ergonomics.
+4. Implement durable price alerts and validate Windows notification/sound behavior.
+5. Upgrade scanner and trading intelligence with realistic net-profit and confidence labels.
 
 ---
 This roadmap is the working source of truth. Update status as code and tests are completed; never mark planned features complete without verified implementation.
@@ -431,9 +446,8 @@ This is a distinct, high-priority capability within Tablet/Waystone Intelligence
 
 ## 11. Revised immediate implementation order
 
-1. Implement configurable portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
-2. Extend Price Checker inspection with persisted clipboard metadata and improve touch ergonomics.
-3. Complete Tablet/Waystone family + tier + exact-mod UI and research queue.
-4. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
-5. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
-6. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
+1. Complete Tablet/Waystone family + tier + exact-mod presentation and user-review research queue.
+2. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
+3. Extend Price Checker inspection with persisted clipboard metadata and improve touch ergonomics.
+4. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
+5. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
