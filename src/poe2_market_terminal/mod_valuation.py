@@ -127,6 +127,7 @@ def summarize_mod_observations(
         summaries.append(
             {
                 "item_base": latest.item_base,
+                "item_name": latest.item_name,
                 "league": latest.league,
                 "mods": mods,
                 "sample_count": len(records),
@@ -154,6 +155,8 @@ def summarize_mod_observations(
     return sorted(
         summaries,
         key=lambda item: (
+            item["premium_vs_base_divine"] is None,
+            -(item["premium_vs_base_divine"] or 0),
             item["median_divine"] is None,
             -(item["median_divine"] or 0),
             str(item["item_base"]).casefold(),
