@@ -380,9 +380,7 @@ class MarketStore:
             for row in rows
         ]
 
-    def save_crafting_recipe(
-        self, name: str, request: dict[str, object]
-    ) -> dict[str, object]:
+    def save_crafting_recipe(self, name: str, request: dict[str, object]) -> dict[str, object]:
         clean_name = name.strip()
         if not clean_name:
             raise ValueError("Recipe name is required.")
@@ -415,9 +413,7 @@ class MarketStore:
 
     def delete_crafting_recipe(self, recipe_id: int) -> bool:
         with self._connect() as connection:
-            cursor = connection.execute(
-                "DELETE FROM crafting_recipes WHERE id = ?", (recipe_id,)
-            )
+            cursor = connection.execute("DELETE FROM crafting_recipes WHERE id = ?", (recipe_id,))
             return cursor.rowcount > 0
 
     def get_paper_risk_settings(self) -> dict[str, object]:
