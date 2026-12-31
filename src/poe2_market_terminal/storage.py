@@ -131,9 +131,7 @@ class MarketStore:
             )
             return int(cursor.lastrowid)
 
-    def recent_mod_observations(
-        self, limit: int = 500
-    ) -> list[ModComboObservation]:
+    def recent_mod_observations(self, limit: int = 500) -> list[ModComboObservation]:
         if not 1 <= limit <= 10_000:
             raise ValueError("limit must be between 1 and 10000")
         with self._connect() as connection:
@@ -142,9 +140,7 @@ class MarketStore:
                 "ORDER BY observed_at DESC, id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
-        return [
-            ModComboObservation.model_validate_json(row["payload"]) for row in rows
-        ]
+        return [ModComboObservation.model_validate_json(row["payload"]) for row in rows]
 
     def mod_observation_count(self) -> int:
         with self._connect() as connection:
@@ -155,7 +151,5 @@ class MarketStore:
 
     def count(self) -> int:
         with self._connect() as connection:
-            row = connection.execute(
-                "SELECT COUNT(*) AS total FROM market_observations"
-            ).fetchone()
+            row = connection.execute("SELECT COUNT(*) AS total FROM market_observations").fetchone()
         return int(row["total"])
