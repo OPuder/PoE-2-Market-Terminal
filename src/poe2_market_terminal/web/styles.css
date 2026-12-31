@@ -63,3 +63,16 @@
 .first-run-card>p{font-size:11px;line-height:1.7;color:var(--muted);margin:0}
 .first-run-card .profile-form{margin-top:20px}
 @media(max-width:600px){.stash-values{gap:7px}.stash-values>div{padding:9px 7px}.stash-values strong{font-size:16px}.stash-values span{font-size:7px}.first-run-card{padding:21px}}
+
+
+.paper-wallet-panel{margin:14px 0}
+.paper-rates{margin:12px 0 0;color:#84907f;font-size:9px}
+.paper-trade-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(250px,.85fr);gap:14px;margin:14px 0}
+.paper-trade-panel,.paper-risk-panel{padding:18px}
+.paper-risk-panel .guardrail{padding:10px 0;border-bottom:1px solid var(--line)}
+.paper-risk-panel .guardrail:last-of-type{border-bottom:0}
+.paper-table-panel{margin-top:14px}
+#paper-workspace[hidden],#paper-uninitialized[hidden]{display:none}
+#paper-trade-feedback,#paper-init-feedback{min-height:16px}
+#paper-realized-pnl{color:var(--gold2)}
+@media(max-width:850px){.paper-trade-grid{grid-template-columns:1fr}}
