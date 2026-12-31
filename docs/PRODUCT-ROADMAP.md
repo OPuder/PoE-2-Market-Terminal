@@ -256,6 +256,23 @@ Remaining:
 - Generate fully prefilled official trade filters only if a documented and permitted query format is available.
 - Connect queue review to verified listing observations and freshness state.
 
+### Implementation status — Price Alerts (2027-01-01)
+
+First durable alert slice implemented on `main`:
+- Alert rules persist in SQLite and can be created, paused, resumed and deleted.
+- Matching uses a case-insensitive item-name fragment, exact league, selected price kind and a Divine-normalized target.
+- Only newly inserted, fresh observations with a known Divine value can trigger. Estimates, unsupported/unpriced currencies, other leagues and stale observations are ignored.
+- An alert fires once while its condition remains true. It re-arms only after a later eligible observation rises above the target.
+- Optional expiry is persisted and expired rules are disabled; event history is durable and can be marked read.
+- The Alerts workspace shows active rules, armed/triggered/paused state, expiry, unread count and source-attributed hit history.
+- The UI checks local alert history while the terminal is running. Browser desktop notifications require permission; the optional sound is a short local tone. No notification is promised when the app is fully closed, and native Windows toast behavior still needs packaged-app validation.
+
+Known limitations / next slices:
+- Matching currently uses an item-name fragment and league; exact base, rarity, item level, Waystone tier and modifier-set matching are not implemented yet.
+- Targets are entered in Divine. Non-Divine observations only qualify when the stored record already has a trusted Divine normalization; no FX is guessed.
+- Browser notification and sound behavior must be tested on the packaged Windows app, including minimized state. Closed-app delivery is not supported or promised.
+- Add end-to-end API/UI tests and validate expiry/re-arm edge cases against the packaged app.
+
 ### 3.5 Price Alerts / Sniping Watch
 
 Let the user define a target price and receive a notification when a matching item is observed at or below it.
@@ -370,11 +387,11 @@ Open decisions:
 5. [x] Supported feed scope documented; unsupported trade queries remain user-triggered.
 
 ### Milestone 5 — Price alerts
-1. Persist alert definitions/state.
-2. Match fresh eligible observations.
-3. Dedupe/re-arm/expiry logic.
-4. In-app and Windows notifications + sound.
-5. Alert history and end-to-end tests.
+1. [x] Persist alert definitions/state.
+2. [x] Match fresh eligible observations with known Divine normalization.
+3. [x] Dedupe, pause/resume, re-arm after price rises and expiry.
+4. [~] In-app history, browser desktop notifications (permission-based) and local sound; packaged Windows toast/minimized behavior still requires validation.
+5. [~] Durable source-attributed alert history and storage tests; end-to-end UI/Windows tests remain open.
 
 ### Milestone 6 — Trading intelligence and polish
 1. Scanner confidence, liquidity and net margin.
@@ -490,8 +507,9 @@ Remaining:
 
 ## 11. Revised immediate implementation order
 
-1. Add evidence-based queue suggestions for stale, unpriced and low-sample Tablet/Waystone combinations.
-2. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
-3. Persist full clipboard parser metadata with verified listings and extend the hover preview.
-4. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
-5. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
+1. [x] Implement the first durable Price Alerts slice: persisted rules, fresh-observation matching, dedupe/re-arm, expiry, history and an in-app Alerts workspace.
+2. Validate notification and sound behavior in the packaged Windows app; add exact base/mod/tier matching and robust end-to-end tests.
+3. Add evidence-based queue suggestions for stale, unpriced and low-sample Tablet/Waystone combinations.
+4. Extend Crafting EV with sourced/empirical odds, price provenance, sensitivity analysis and uncertainty handling.
+5. Persist full clipboard parser metadata with verified listings and extend the hover preview.
+6. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
