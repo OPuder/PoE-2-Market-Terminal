@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import Settings
+from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .mod_valuation import (
@@ -361,6 +362,11 @@ def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> 
         "minimum_history": 3,
         "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
     }
+
+
+@app.post("/api/crafting/ev")
+def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
+    return calculate_crafting_ev(request)
 
 
 @app.get("/api/mods/valuations")
