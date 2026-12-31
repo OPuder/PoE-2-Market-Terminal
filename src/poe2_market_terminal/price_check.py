@@ -28,10 +28,7 @@ class PriceListingRequest(BaseModel):
 def prepare_price_check(request: PriceCheckRequest) -> dict[str, object]:
     """Parse copied item text and prepare the official PoE 2 trade search page."""
     parsed = parse_item_text(ItemTextRequest(item_text=request.item_text))
-    trade_url = (
-        "https://www.pathofexile.com/trade2/search/"
-        f"{quote(request.league, safe='')}"
-    )
+    trade_url = f"https://www.pathofexile.com/trade2/search/{quote(request.league, safe='')}"
     return {
         **parsed,
         "league": request.league,
@@ -47,9 +44,12 @@ def listing_observation(request: PriceListingRequest) -> MarketObservation:
     lowered = request.item_name.casefold()
     base = request.item_base.casefold()
     category = (
-        MarketCategory.WAYSTONE if "waystone" in base
-        else MarketCategory.TABLET if "tablet" in base
-        else MarketCategory.UNIQUE if request.item_base.casefold() in lowered
+        MarketCategory.WAYSTONE
+        if "waystone" in base
+        else MarketCategory.TABLET
+        if "tablet" in base
+        else MarketCategory.UNIQUE
+        if request.item_base.casefold() in lowered
         else MarketCategory.RARE
     )
     return MarketObservation(
