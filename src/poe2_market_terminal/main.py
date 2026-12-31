@@ -8,10 +8,11 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
 from .config import Settings
+from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .mod_valuation import (
     ModComboObservation,
@@ -62,10 +63,63 @@ class PaperTradeRequest(BaseModel):
     price_currency: str = Field(min_length=1, max_length=40)
 
 
+class AppSettingsRequest(BaseModel):
+    league_selection: str = Field(min_length=1, max_length=120)
+    game_mode: str = Field(pattern="^(softcore|hardcore)$")
+    hotkey: str = Field(min_length=3, max_length=40)
+    notifications_enabled: bool = True
+    sound_enabled: bool = True
+
+    @field_validator("hotkey")
+    @classmethod
+    def validate_hotkey(cls, value: str) -> str:
+        return normalize_hotkey(value)
+
+
 class PlayerProfileRequest(BaseModel):
     divine_orbs: float = Field(ge=0, le=1_000_000_000)
     exalted_orbs: float = Field(ge=0, le=1_000_000_000)
     chaos_orbs: float = Field(ge=0, le=1_000_000_000)
+
+
+def _settings_response() -> dict[str, object]:
+    preferences = store.get_app_settings()
+    selection = str(preferences["league_selection"])
+    if selection == "current":
+        try:
+            active_league = PoeNinjaClient().current_league()
+            league_available = True
+        except (RuntimeError, TypeError, ValueError):
+            active_league = settings.league or "Current league unavailable"
+            league_available = False
+    else:
+        active_league = selection
+        league_available = True
+    return {
+        **preferences,
+        "active_league": active_league,
+        "league_available": league_available,
+    }
+
+
+@app.get("/api/settings")
+def get_app_settings() -> dict[str, object]:
+    return _settings_response()
+
+
+@app.put("/api/settings")
+def save_app_settings(preferences: AppSettingsRequest) -> dict[str, object]:
+    league_selection = preferences.league_selection.strip()
+    if not league_selection:
+        raise HTTPException(status_code=422, detail="Choose a league.")
+    store.save_app_settings(
+        league_selection=league_selection,
+        game_mode=preferences.game_mode,
+        hotkey=preferences.hotkey,
+        notifications_enabled=preferences.notifications_enabled,
+        sound_enabled=preferences.sound_enabled,
+    )
+    return _settings_response()
 
 
 @app.get("/api/profile")
