@@ -133,7 +133,7 @@ class PoeNinjaClient:
     def leagues(self) -> list[dict[str, str]]:
         payload = self._get_json("leagues")
         if not isinstance(payload, list):
-            raise RuntimeError("poe.ninja returned an unexpected league response.")
+            raise TypeError("poe.ninja returned an unexpected league response.")
         return [
             {"id": str(row["id"]), "name": str(row.get("name") or row["id"])}
             for row in payload

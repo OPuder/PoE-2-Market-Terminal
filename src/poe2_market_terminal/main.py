@@ -5,21 +5,20 @@ from __future__ import annotations
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .config import Settings
 from .item_import import ItemTextRequest, parse_item_text
-from .poe_ninja import PoeNinjaClient
-from fastapi import HTTPException
 from .mod_valuation import (
     ModComboObservation,
     RegexRequest,
     build_stash_regex,
     summarize_mod_observations,
 )
+from .poe_ninja import PoeNinjaClient
 from .storage import MarketStore
 
 settings = Settings.from_env()
