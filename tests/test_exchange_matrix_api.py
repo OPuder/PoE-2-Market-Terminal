@@ -31,18 +31,16 @@ def test_exchange_matrix_api_returns_pairwise_rates(tmp_path, monkeypatch):
     payload = response.json()
     assert payload["pair_count"] == 2
     rate = next(
-        pair for pair in payload["pairs"]
-        if pair["from_currency"] == "Exalted Orb"
-        and pair["to_currency"] == "Chaos Orb"
+        pair
+        for pair in payload["pairs"]
+        if pair["from_currency"] == "Exalted Orb" and pair["to_currency"] == "Chaos Orb"
     )
     assert rate["rate"] == 18
     assert rate["executable"] is False
 
 
 def test_exchange_matrix_api_rejects_invalid_freshness(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        main, "store", MarketStore(tmp_path / "exchange-matrix-invalid.db")
-    )
+    monkeypatch.setattr(main, "store", MarketStore(tmp_path / "exchange-matrix-invalid.db"))
     response = TestClient(main.app).get(
         "/api/market/exchange-matrix?league=Standard&max_age_hours=0"
     )
