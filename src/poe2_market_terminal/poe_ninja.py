@@ -40,6 +40,8 @@ def _retry_after_seconds(value: str | None) -> int:
             return max(60, int((retry_at - datetime.now(UTC)).total_seconds()))
         except (TypeError, ValueError, OverflowError):
             return 3600
+
+
 _HTTP_CACHE: dict[str, dict[str, object]] = {}
 ITEM_TYPES = (
     "UniqueTablets",
@@ -102,7 +104,8 @@ def observations_from_overview(
                 league=league,
                 item_name=name,
                 category=(
-                    MarketCategory.TABLET if "tablet" in item_type.casefold()
+                    MarketCategory.TABLET
+                    if "tablet" in item_type.casefold()
                     else MarketCategory.UNIQUE
                 ),
                 price_amount=price,
