@@ -59,6 +59,8 @@ def _resolve_current_league() -> tuple[str, bool]:
         return "Current league unavailable", False
     _CURRENT_LEAGUE_CACHE = (league, now)
     return league, True
+
+
 app.mount("/assets", StaticFiles(directory=web_dir), name="assets")
 
 
