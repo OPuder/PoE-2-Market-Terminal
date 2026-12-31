@@ -100,7 +100,6 @@ def test_currency_pulse_validates_thresholds_and_requires_enough_history():
     assert scan_currency_pulse([row("Too New", 1, 0)], league="Standard") == []
 
 
-
 def test_currency_pulse_includes_exchange_category_items():
     history = [
         row(
