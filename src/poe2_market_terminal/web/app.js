@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], health: null, profile: null, paper: null, settings: null, activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -123,6 +123,54 @@ async function loadPaper() {
     toast(error.message || "Could not load paper portfolio.");
   }
 }
+function renderSettings() {
+  if (!state.settings) return;
+  const settings = state.settings;
+  const leagueName = settings.active_league || settings.league_selection || "League unavailable";
+  const modeName = titleCase(settings.game_mode || "softcore");
+  const chip = $("#league-name");
+  if (chip) chip.textContent = (leagueName + " · " + modeName).toUpperCase();
+  for (const selector of ["#price-check-league", "#price-listing-league"]) {
+    const field = $(selector);
+    if (field) field.value = leagueName;
+  }
+  const form = $("#app-settings-form");
+  if (form && document.activeElement?.form !== form) {
+    form.elements.league_selection.value = settings.league_selection;
+    form.elements.game_mode.value = settings.game_mode;
+    form.elements.hotkey.value = settings.hotkey;
+    form.elements.notifications_enabled.checked = Boolean(settings.notifications_enabled);
+    form.elements.sound_enabled.checked = Boolean(settings.sound_enabled);
+  }
+  const status = $("#hotkey-status");
+  if (status) {
+    const messages = {
+      registered: "Hotkey registered: " + settings.hotkey,
+      conflict: "Windows could not register " + settings.hotkey + ". It may be in use by another application; choose another shortcut.",
+      restart_required: "Saved: " + settings.hotkey + ". Restart the application to activate the new hotkey.",
+      unsupported: "The global hotkey is available in the packaged Windows app only.",
+      not_started: "Configured: " + settings.hotkey + ". The packaged Windows app registers it on startup.",
+    };
+    status.textContent = messages[settings.hotkey_status] || "Hotkey status unavailable.";
+  }
+}
+async function loadLeagueChoices() {
+  const select = $("#settings-league");
+  if (!select || select.dataset.loaded === "true") return;
+  try {
+    const response = await fetch("/api/sources/poe-ninja/leagues");
+    if (!response.ok) return;
+    const leagues = await response.json();
+    for (const league of leagues) {
+      if (!league.id || [...select.options].some((option) => option.value === league.id)) continue;
+      select.add(new Option(league.name || league.id, league.id));
+    }
+    select.dataset.loaded = "true";
+    if (state.settings) select.value = state.settings.league_selection;
+  } catch {
+    // Current and Standard remain available offline; a named league can be added later.
+  }
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -132,7 +180,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper(); renderScanner();
+  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderSettings();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -148,9 +196,10 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); renderData();
+    await loadLeagueChoices();
     if (state.activeView === "scanner") await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
@@ -258,6 +307,37 @@ async function saveProfile(form, feedbackSelector, closeOnSuccess = false) {
     if (feedback) feedback.textContent = String(error.message || "Could not save inventory.");
   }
 }
+$("#app-settings-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const payload = {
+    league_selection: String(data.get("league_selection") || "current"),
+    game_mode: String(data.get("game_mode") || "softcore"),
+    hotkey: String(data.get("hotkey") || ""),
+    notifications_enabled: form.elements.notifications_enabled.checked,
+    sound_enabled: form.elements.sound_enabled.checked,
+  };
+  const feedback = $("#app-settings-feedback");
+  feedback.textContent = "Saving settings…";
+  try {
+    const response = await fetch("/api/settings", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not save settings.");
+    state.settings = result;
+    renderSettings();
+    feedback.textContent = result.hotkey_status === "restart_required"
+      ? "Settings saved. Restart the Windows app to activate the new hotkey."
+      : "Settings saved locally.";
+    toast("Application settings saved.");
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not save settings.");
+  }
+});
 $("#first-run-form")?.addEventListener("submit", (event) => {
   event.preventDefault();
   saveProfile(event.currentTarget, "#first-run-feedback", true);
@@ -310,7 +390,7 @@ async function runPriceCheck(event) {
     const response = await fetch("/api/price-check/prepare", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({item_text: data.get("item_text"), league: data.get("league")}),
+      body: JSON.stringify({item_text: data.get("item_text"), league: state.settings?.active_league || data.get("league")}),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Could not analyse item.");
