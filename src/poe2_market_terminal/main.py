@@ -101,6 +101,11 @@ class AppSettingsRequest(BaseModel):
         return normalize_hotkey(value)
 
 
+class CraftingRecipeSaveRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    request: CraftingEVRequest
+
+
 class PaperRiskSettingsRequest(BaseModel):
     preset: str = Field(pattern="^(balanced|aggressive|custom)$")
     reserve_mode: str = Field(pattern="^(amount|percent)$")
@@ -362,6 +367,28 @@ def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> 
         "minimum_history": 3,
         "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
     }
+
+
+@app.get("/api/crafting/recipes")
+def list_crafting_recipes() -> list[dict[str, object]]:
+    return store.list_crafting_recipes()
+
+
+@app.post("/api/crafting/recipes")
+def save_crafting_recipe(request: CraftingRecipeSaveRequest) -> dict[str, object]:
+    try:
+        return store.save_crafting_recipe(
+            request.name, request.request.model_dump(mode="json")
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.delete("/api/crafting/recipes/{recipe_id}")
+def delete_crafting_recipe(recipe_id: int) -> dict[str, bool]:
+    if not store.delete_crafting_recipe(recipe_id):
+        raise HTTPException(status_code=404, detail="Saved crafting strategy not found.")
+    return {"deleted": True}
 
 
 @app.post("/api/crafting/ev")
