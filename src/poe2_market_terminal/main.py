@@ -413,7 +413,9 @@ def market_currency_pulse(
             "signals": [],
             "count": 0,
             "method": "Currency trend analysis requires an available active league.",
-            "limitations": ["The active league could not be resolved; no signals were calculated."],
+            "limitations": [
+                "The active league could not be resolved; no signals were calculated."
+            ],
         }
     try:
         signals = scan_currency_pulse(
@@ -429,7 +431,10 @@ def market_currency_pulse(
         "league": active_league,
         "signals": signals,
         "count": len(signals),
-        "method": "Currency listing snapshots compared with their rolling seven-day median and recent three-snapshot momentum.",
+        "method": (
+            "Currency listing snapshots compared with their rolling seven-day median "
+            "and recent three-snapshot momentum."
+        ),
         "limitations": [
             "Prices remain in the source feed's quote currency.",
             "Signals are research candidates, not executable buy/sell orders.",
