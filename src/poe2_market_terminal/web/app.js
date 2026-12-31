@@ -81,7 +81,7 @@ async function syncPoeNinja(showToast = true) {
     await refreshData();
     if (showToast) toast(`Imported ${result.market_observations_added} poe.ninja listing snapshots.`);
   } catch (error) {
-    if (status) status.textContent = "SYNC FAILED · CHECK CONNECTION";
+    if (status) status.textContent = `SYNC FAILED · ${String(error.message || "Unknown error").slice(0, 110)}`;
     if (showToast) toast(String(error.message || "Market sync failed."));
   } finally { if (button) button.disabled = false; }
 }
