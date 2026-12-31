@@ -177,7 +177,7 @@ async function syncPoeNinja(showToast = true) {
   } finally { if (button) button.disabled = false; }
 }
 document.addEventListener("click", async (event) => {
-  const nav = event.target.closest("[data-view]"); if (nav) setView(nav.dataset.view);
+  const nav = event.target.closest("[data-view]"); if (nav) { setView(nav.dataset.view); if (nav.dataset.view === "scanner") await loadScanner(); }
   const open = event.target.closest("[data-open-view]"); if (open) setView(open.dataset.openView);
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
   if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
