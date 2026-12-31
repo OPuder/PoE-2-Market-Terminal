@@ -7,6 +7,67 @@ import webbrowser
 from urllib.parse import quote
 
 
+_MODIFIERS = {
+    "CTRL": 0x0002,
+    "ALT": 0x0001,
+    "SHIFT": 0x0004,
+    "WIN": 0x0008,
+}
+_KEY_NAMES = {
+    "SPACE": 0x20,
+    "TAB": 0x09,
+    "ESC": 0x1B,
+    "ENTER": 0x0D,
+    "INSERT": 0x2D,
+    "DELETE": 0x2E,
+    "HOME": 0x24,
+    "END": 0x23,
+    "PAGEUP": 0x21,
+    "PAGEDOWN": 0x22,
+    "UP": 0x26,
+    "DOWN": 0x28,
+    "LEFT": 0x25,
+    "RIGHT": 0x27,
+}
+
+
+def normalize_hotkey(value: str) -> str:
+    """Validate and normalize a global shortcut such as CTRL+SHIFT+D."""
+    tokens = [token.strip().upper() for token in value.split("+") if token.strip()]
+    if len(tokens) < 2:
+        raise ValueError("A hotkey needs at least one modifier and one key.")
+    modifiers = [token for token in tokens if token in _MODIFIERS]
+    keys = [token for token in tokens if token not in _MODIFIERS]
+    if not modifiers or len(keys) != 1 or len(set(modifiers)) != len(modifiers):
+        raise ValueError("Use one key and one or more modifiers: CTRL, ALT, SHIFT or WIN.")
+    key = keys[0]
+    if not (
+        (len(key) == 1 and key.isalnum())
+        or key in _KEY_NAMES
+        or (key.startswith("F") and key[1:].isdigit() and 1 <= int(key[1:]) <= 12)
+    ):
+        raise ValueError("Unsupported hotkey key. Use A-Z, 0-9, F1-F12 or a named navigation key.")
+    order = ("CTRL", "ALT", "SHIFT", "WIN")
+    return "+".join([name for name in order if name in modifiers] + [key])
+
+
+def parse_hotkey(value: str) -> tuple[int, int]:
+    """Return Win32 modifier flags and virtual-key code for a validated shortcut."""
+    normalized = normalize_hotkey(value)
+    tokens = normalized.split("+")
+    modifiers = 0x4000  # MOD_NOREPEAT
+    for token in tokens[:-1]:
+        modifiers |= _MODIFIERS[token]
+    key = tokens[-1]
+    if key in _KEY_NAMES:
+        virtual_key = _KEY_NAMES[key]
+    elif key.startswith("F"):
+        virtual_key = 0x70 + int(key[1:]) - 1
+    else:
+        virtual_key = ord(key)
+    return modifiers, virtual_key
+
+
 def build_price_check_url(item_text: str, base_url: str = "http://127.0.0.1:8765/") -> str:
     """Build a local UI URL carrying the copied item text."""
     if not item_text.strip():
@@ -41,18 +102,32 @@ def _read_windows_clipboard() -> str:
 
 
 def run_hotkey_listener() -> None:
-    """Register Ctrl+Shift+D and open the local item price-check workspace."""
+    """Register the persisted shortcut and open the local item price-check workspace."""
+    from .config import Settings
+    from .storage import MarketStore
+
+    store = MarketStore(Settings.from_env().database_path)
     if sys.platform != "win32":
+        store.set_hotkey_status("unsupported")
         return
 
     import ctypes
     from ctypes import wintypes
 
+    preferences = store.get_app_settings()
+    try:
+        modifiers, virtual_key = parse_hotkey(str(preferences["hotkey"]))
+    except ValueError:
+        store.set_hotkey_status("conflict")
+        return
+
     user32 = ctypes.windll.user32
     hotkey_id = 0x504F45
-    modifiers = 0x0002 | 0x0004  # MOD_CONTROL | MOD_SHIFT
-    if not user32.RegisterHotKey(None, hotkey_id, modifiers, ord("D")):
+    if not user32.RegisterHotKey(None, hotkey_id, modifiers, virtual_key):
+        store.set_hotkey_status("conflict")
         return
+
+    store.set_hotkey_status("registered")
     message = wintypes.MSG()
     try:
         while user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
