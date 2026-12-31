@@ -75,29 +75,31 @@ def summarize_mod_observations(
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
     groups: dict[
-        tuple[str, str, str, tuple[str, ...]], list[ModComboObservation]
+        tuple[str, str, str, str, tuple[str, ...]], list[ModComboObservation]
     ] = defaultdict(list)
     for observation in observations:
         key = (
             observation.item_base.casefold(),
             observation.league.casefold(),
             observation.price_kind.value,
+            observation.price_currency.casefold(),
             tuple(sorted(mod.casefold() for mod in observation.mods)),
         )
         groups[key].append(observation)
 
     summaries: list[dict[str, object]] = []
-    base_medians: dict[tuple[str, str, str], float] = {}
-    for (base_key, league_key, price_kind, mods_key), records in groups.items():
+    base_medians: dict[tuple[str, str, str, str], float] = {}
+    for (base_key, league_key, price_kind, currency_key, mods_key), records in groups.items():
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         if not mods_key and values:
-            base_medians[(base_key, league_key, price_kind)] = median(values)
+            base_medians[(base_key, league_key, price_kind, currency_key)] = median(values)
 
-    for (base_key, league_key, price_kind, _), records in groups.items():
+    for (base_key, league_key, price_kind, currency_key, _), records in groups.items():
         latest = max(records, key=lambda record: record.observed_at)
         values = [value for record in records if (value := record.normalized_divine()) is not None]
+        native_values = [record.price_amount for record in records]
         mods = sorted(latest.mods, key=str.casefold)
-        baseline = base_medians.get((base_key, league_key, price_kind)) if mods else None
+        baseline = (\n            base_medians.get((base_key, league_key, price_kind, currency_key))\n            if mods\n            else None\n        )
         median_value = median(values) if values else None
         summaries.append(
             {
@@ -106,6 +108,10 @@ def summarize_mod_observations(
                 "mods": mods,
                 "sample_count": len(records),
                 "priced_sample_count": len(values),
+                "price_currency": latest.price_currency,
+                "min_price": min(native_values),
+                "median_price": median(native_values),
+                "max_price": max(native_values),
                 "min_divine": min(values) if values else None,
                 "median_divine": median_value,
                 "max_divine": max(values) if values else None,
