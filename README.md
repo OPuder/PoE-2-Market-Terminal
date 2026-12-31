@@ -37,6 +37,10 @@ Every market observation should retain its source, retrieval timestamp, league, 
 - Analysis engine for spreads, trends, alerts, and portfolio valuation
 - Automated tests and CI
 
+## Windows installation and automatic updates
+
+See [Windows update instructions](docs/WINDOWS_UPDATES.md). Each successful push to `main` runs linting and tests, builds the Windows application and launcher, and publishes a versioned GitHub Release. Start the installed program with `PoE2MarketTerminalLauncher.exe`; it checks for updates before starting the application. The updater verifies the downloaded package checksum and keeps the SQLite database in the Windows user's Local AppData directory, outside the replaceable application files.
+
 ## Status
 
-Repository initialization. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
+The Windows launcher and release packaging are implemented. The first successful Windows release build is required before the setup ZIP and automatic update feed become available. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
