@@ -67,6 +67,7 @@ def test_mods_are_deduplicated_case_insensitively():
     with pytest.raises(ValueError, match="Duplicate modifiers"):
         observation("Expert Bow", ["Attack Speed", "attack speed"], 1, datetime.now(UTC))
 
+
 def test_listing_and_completed_trade_values_are_not_mixed():
     timestamp = datetime(2026, 12, 31, tzinfo=UTC)
     listing = observation("Expert Bow", ["Attack Speed"], 20, timestamp)
@@ -85,3 +86,20 @@ def test_listing_and_completed_trade_values_are_not_mixed():
 
     assert len(summaries) == 2
     assert {row["price_kind"] for row in summaries} == {"listing", "completed_trade"}
+
+
+def test_native_price_is_kept_when_divine_conversion_is_unknown():
+    record = ModComboObservation(
+        source="manual",
+        league="Standard",
+        item_base="Expert Bow",
+        mods=["Attack Speed"],
+        price_amount=125,
+        price_currency="Exalted",
+    )
+
+    summary = summarize_mod_observations([record])[0]
+
+    assert summary["median_price"] == 125
+    assert summary["price_currency"] == "Exalted"
+    assert summary["median_divine"] is None
