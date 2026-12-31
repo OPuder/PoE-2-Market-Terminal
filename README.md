@@ -55,3 +55,10 @@ The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact mult
 The **Mod Intelligence** workspace stores observed prices for complete item-base + modifier combinations, grouped by league. It reports sample count, Divine-normalized median and range, and — only where base-only observations exist — the observed price difference versus that base. A complete item price is never misrepresented as the standalone value of one affix.
 
 The regex builder creates Path of Exile 2 stash/vendor search groups for the selected base and every selected modifier, with AND matching and a 250-character length check. Paste a fitting result into the in-game search field. Use the English client wording for the most reliable matches. Mod prices are only as good as the observations entered or imported; the app does not fabricate missing values.
+
+
+## Live PoE 2 market ingestion
+
+The app can sync the documented public poe.ninja PoE 2 economy endpoints for unique tablets, precursor tablets, and supported unique equipment. The first active challenge league is selected automatically unless `POE2_LEAGUE` is set. Syncing stores timestamped listing snapshots and exact item-base/modifier combinations; the UI runs an initial sync and then refreshes this feed hourly. poe.ninja recommends infrequent polling (PoE 2 economy data refreshes roughly hourly), a descriptive User-Agent, and caching-friendly use. Its API has no stability guarantee.
+
+The documented public poe.ninja economy API does **not** expose rare-item affix market listings. Rare-item support therefore includes a Ctrl+C item-text importer that pre-fills the base and candidate modifiers for review; the user records a visible asking price. The app does not scrape undocumented trade endpoints, claim those prices are completed sales, or infer standalone affix prices from whole-item listings.

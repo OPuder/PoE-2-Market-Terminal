@@ -1,9 +1,9 @@
-const state = { observations: [], health: null, activeView: "overview" };
+const state = { observations: [], modValuations: [], health: null, activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
 const titleCase = (value) => String(value || "other").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
+function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
   if (!target) return;
@@ -31,7 +31,19 @@ function renderMarket() {
     const price = item.divine_value ?? item.price_amount;
     const currency = item.divine_value != null ? "DIV" : item.price_currency;
     return `<tr><td>${escapeHtml(item.item_name)}</td><td>${escapeHtml(titleCase(item.category))}</td><td>${Number(price).toLocaleString(undefined,{maximumFractionDigits:2})} ${escapeHtml(currency)}</td><td><span class="type-pill ${escapeHtml(item.price_kind)}">${escapeHtml(titleCase(item.price_kind))}</span></td><td>${escapeHtml(item.league)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(niceDate(item.observed_at))}</td></tr>`;
-  }).join("") : '<tr><td colspan="7" class="table-empty">No matching observations. Connect a market source to start collecting real prices.</td></tr>';
+  }).join("") : '<tr><td colspan="7" class="table-empty">No matching observations. Sync a supported market source to start collecting real prices.</td></tr>';
+}
+function renderMods() {
+  const rows = state.modValuations;
+  $("#mod-observation-count").textContent = `${rows.reduce((sum,row) => sum + Number(row.sample_count || 0),0)} observations · ${rows.length} combinations`;
+  $("#mod-valuation-rows").innerHTML = rows.length ? rows.map((row) => {
+    const median = row.median_divine != null ? `${Number(row.median_divine).toFixed(2)} DIV` : row.median_price != null ? `${Number(row.median_price).toFixed(2)} ${escapeHtml(row.price_currency)}` : "—";
+    const low = row.min_divine != null ? row.min_divine : row.min_price;
+    const high = row.max_divine != null ? row.max_divine : row.max_price;
+    const unit = row.median_divine != null ? " DIV" : ` ${escapeHtml(row.price_currency)}`;
+    const premium = row.premium_vs_base_divine == null ? "—" : `${Number(row.premium_vs_base_divine) >= 0 ? "+" : ""}${Number(row.premium_vs_base_divine).toFixed(2)} DIV`;
+    return `<tr><td>${escapeHtml(row.item_base)}<small class="table-subline">${escapeHtml(row.league)} · ${escapeHtml(row.price_kind)}</small></td><td><div class="mod-combo">${row.mods.length ? row.mods.map(mod => `<span>${escapeHtml(mod)}</span>`).join("") : "<span>Base only</span>"}</div></td><td class="value-cell">${median}</td><td>${Number(low).toFixed(2)}–${Number(high).toFixed(2)}${unit}</td><td>${row.sample_count}</td><td class="premium-positive">${premium}</td><td>${escapeHtml(row.latest_source)}<small class="table-subline">${escapeHtml(niceDate(row.latest_observed_at))}</small></td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="table-empty">No mod-combination observations yet. Sync supported tablet data or import a rare item and record its listing price.</td></tr>';
 }
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
@@ -41,26 +53,85 @@ function renderData() {
   $("#settings-status").textContent = state.health?.status === "ok" ? "Connected" : "Unavailable";
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
-  $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Once a data source is connected, recent listings and price observations will appear here.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket();
+  $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
+  renderMarket(); renderMods();
 }
 async function refreshData() {
-  const button = $("#refresh-button"); button.classList.add("spinning");
+  const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500")]);
-    if (!healthResponse.ok || !marketResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); renderData();
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
     toast("Could not refresh local market data.");
-  } finally { button.classList.remove("spinning"); }
+  } finally { button?.classList.remove("spinning"); }
 }
-document.addEventListener("click", (event) => {
+async function syncPoeNinja(showToast = true) {
+  const button = $("#poe-ninja-sync");
+  const status = $("#poe-ninja-sync-status");
+  if (button) button.disabled = true;
+  if (status) status.textContent = "SYNCING LIVE ECONOMY DATA…";
+  try {
+    const response = await fetch("/api/sources/poe-ninja/sync", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "poe.ninja sync failed");
+    state.lastSync = new Date().toISOString();
+    if (status) status.textContent = `SYNCED · ${result.league} · ${result.market_observations_added} ITEMS`;
+    await refreshData();
+    if (showToast) toast(`Imported ${result.market_observations_added} poe.ninja listing snapshots.`);
+  } catch (error) {
+    if (status) status.textContent = "SYNC FAILED · CHECK CONNECTION";
+    if (showToast) toast(String(error.message || "Market sync failed."));
+  } finally { if (button) button.disabled = false; }
+}
+document.addEventListener("click", async (event) => {
   const nav = event.target.closest("[data-view]"); if (nav) setView(nav.dataset.view);
   const open = event.target.closest("[data-open-view]"); if (open) setView(open.dataset.openView);
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
+  if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
+  if (event.target.closest("#parse-item-button")) await parsePastedItem();
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
-$("#refresh-button").addEventListener("click", refreshData);
+$("#refresh-button")?.addEventListener("click", refreshData);
+$("#mod-observation-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget; const data = Object.fromEntries(new FormData(form).entries());
+  data.mods = String(data.mods || "").split("\n").map(value => value.trim()).filter(Boolean);
+  data.price_amount = Number(data.price_amount);
+  data.divine_value = data.divine_value ? Number(data.divine_value) : null;
+  try {
+    const response = await fetch("/api/mods/observations", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not save observation");
+    $("#mod-form-feedback").textContent = `Saved observation #${result.id}.`;
+    await refreshData();
+  } catch (error) { $("#mod-form-feedback").textContent = String(error.message); }
+});
+$("#mod-regex-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+  data.mods = String(data.mods || "").split("\n").map(value => value.trim()).filter(Boolean);
+  try {
+    const response = await fetch("/api/mods/regex", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not generate regex");
+    $("#regex-result").innerHTML = `<div class="regex-output">${escapeHtml(result.pattern)}</div><div class="regex-meta ${result.fits ? "" : "over-limit"}"><span>${result.length}/${result.max_length} characters · ${result.fits ? "Ready to paste" : "Too long for the game search field"}</span><button class="copy-regex" type="button" id="copy-regex-button" ${result.fits ? "" : "disabled"}>Copy</button></div>`;
+    $("#copy-regex-button")?.addEventListener("click", async () => { await navigator.clipboard.writeText(result.pattern); toast("Regex copied."); });
+  } catch (error) { $("#regex-result").textContent = String(error.message); }
+});
+async function parsePastedItem() {
+  const text = $("#item-text-import")?.value || "";
+  if (!text.trim()) { $("#item-import-feedback").textContent = "Paste the copied item text first."; return; }
+  try {
+    const response = await fetch("/api/mods/parse-item", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({item_text:text})});
+    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not parse item");
+    const form = $("#mod-observation-form");
+    form.elements.item_base.value = result.item_base;
+    form.elements.item_name.value = result.item_name;
+    form.elements.mods.value = result.mods.join("\n");
+    $("#item-import-feedback").textContent = `Read ${result.rarity} item: ${result.mods.length} modifier candidates. Review and edit before saving.`;
+  } catch (error) { $("#item-import-feedback").textContent = String(error.message); }
+}
 refreshData();
+syncPoeNinja(false);
 window.setInterval(refreshData, 60000);
+window.setInterval(() => syncPoeNinja(false), 60 * 60 * 1000);

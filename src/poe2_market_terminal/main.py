@@ -11,6 +11,9 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .config import Settings
+from .item_import import ItemTextRequest, parse_item_text
+from .poe_ninja import PoeNinjaClient
+from fastapi import HTTPException
 from .mod_valuation import (
     ModComboObservation,
     RegexRequest,
@@ -51,6 +54,46 @@ def market_observations(limit: int = 100) -> list[dict[str, object]]:
 def mod_valuations(limit: int = 500) -> list[dict[str, object]]:
     observations = store.recent_mod_observations(limit)
     return summarize_mod_observations(observations)
+
+
+@app.get("/api/sources/poe-ninja/leagues")
+def poe_ninja_leagues() -> list[dict[str, str]]:
+    try:
+        return PoeNinjaClient().leagues()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/sources/poe-ninja/sync")
+def sync_poe_ninja() -> dict[str, object]:
+    try:
+        client = PoeNinjaClient()
+        league = settings.league or client.current_league()
+        observations, combinations, category_counts = client.collect(league)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    for observation in observations:
+        store.add_observation(observation)
+    for combination in combinations:
+        store.add_mod_observation(combination)
+    return {
+        "source": "poe.ninja economy API",
+        "league": league,
+        "market_observations_added": len(observations),
+        "mod_combinations_added": len(combinations),
+        "categories": category_counts,
+        "price_kind": "listing",
+        "rare_items": "Not supplied by the documented public poe.ninja economy API. Paste item text and record a verified asking price in Mod Intelligence.",
+    }
+
+
+@app.post("/api/mods/parse-item")
+def parse_mod_item(request: ItemTextRequest) -> dict[str, object]:
+    try:
+        return parse_item_text(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/mods/observations", status_code=201)
