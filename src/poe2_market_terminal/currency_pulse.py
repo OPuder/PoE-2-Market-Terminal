@@ -68,9 +68,7 @@ def scan_currency_pulse(
         # Keep a rolling seven-day window so old regimes do not dominate.
         latest_at = _as_utc(history[-1].observed_at)
         window_start = latest_at - timedelta(days=7)
-        history = [
-            item for item in history if _as_utc(item.observed_at) >= window_start
-        ]
+        history = [item for item in history if _as_utc(item.observed_at) >= window_start]
         if len(history) < min_samples:
             continue
 
@@ -89,9 +87,7 @@ def scan_currency_pulse(
             previous_level = float(median(previous_window))
             if previous_level > 0:
                 momentum_pct = (
-                    (float(median(recent_window)) - previous_level)
-                    / previous_level
-                    * 100.0
+                    (float(median(recent_window)) - previous_level) / previous_level * 100.0
                 )
 
         if deviation_pct <= -min_change_pct:
@@ -101,11 +97,7 @@ def scan_currency_pulse(
                 else "wait_for_stabilization"
             )
         elif deviation_pct >= min_change_pct:
-            signal = (
-                "sell_watch"
-                if momentum_pct is None or momentum_pct <= 2.0
-                else "rally_watch"
-            )
+            signal = "sell_watch" if momentum_pct is None or momentum_pct <= 2.0 else "rally_watch"
         elif momentum_pct is not None and momentum_pct >= min_change_pct:
             signal = "momentum_up"
         elif momentum_pct is not None and momentum_pct <= -min_change_pct:
