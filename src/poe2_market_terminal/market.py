@@ -14,6 +14,8 @@ class MarketCategory(StrEnum):
     RARE = "rare"
     CRAFTING = "crafting"
     OTHER = "other"
+    TABLET = "tablet"
+    WAYSTONE = "waystone"
 
 
 class PriceKind(StrEnum):
