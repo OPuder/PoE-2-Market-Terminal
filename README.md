@@ -49,3 +49,9 @@ The Windows launcher and release packaging are implemented. The first successful
 ## User interface
 
 The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Live market-source adapters and fully interactive portfolio/watchlist/alert workflows are still planned.
+
+## Mod-combination intelligence and stash regex
+
+The **Mod Intelligence** workspace stores observed prices for complete item-base + modifier combinations, grouped by league. It reports sample count, Divine-normalized median and range, and — only where base-only observations exist — the observed price difference versus that base. A complete item price is never misrepresented as the standalone value of one affix.
+
+The regex builder creates Path of Exile 2 stash/vendor search groups for the selected base and every selected modifier, with AND matching and a 250-character length check. Paste a fitting result into the in-game search field. Use the English client wording for the most reliable matches. Mod prices are only as good as the observations entered or imported; the app does not fabricate missing values.
