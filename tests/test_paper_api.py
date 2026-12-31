@@ -20,6 +20,22 @@ def test_paper_wallet_api_initializes_and_books_buy_sell(tmp_path, monkeypatch):
     assert initialized.status_code == 200
     assert initialized.json()["wallet"]["divine_balance"] == 100
 
+    # Reserve validation requires observed Divine conversion rates for the
+    # nonzero Exalted and Chaos balances copied into the paper wallet.
+    for name, rate in (("Exalted Orb", 0.02), ("Chaos Orb", 0.0002)):
+        store.add_observation(
+            MarketObservation(
+                source="test market feed",
+                league="Test League",
+                item_name=name,
+                category=MarketCategory.CURRENCY,
+                price_amount=rate,
+                price_currency="Divine",
+                divine_value=rate,
+                price_kind=PriceKind.LISTING,
+            )
+        )
+
     bought = client.post(
         "/api/paper/trades",
         json={
