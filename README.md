@@ -64,6 +64,8 @@ The **Mod Intelligence** workspace stores observed prices for complete item-base
 
 The regex builder creates Path of Exile 2 stash/vendor search groups for the selected base and every selected modifier, with AND matching and a 250-character length check. Paste a fitting result into the in-game search field. Use the English client wording for the most reliable matches. Tablet and Waystone combinations are grouped by exact family, base, tier and modifiers. The Mod Lab sorts by observed premium over a comparable base-only item, not raw listing price; this is not a guaranteed profit estimate.
 
+Exact Tablet/Waystone combinations can be added to a local research queue, deduplicated by family/base/tier/league/mod set, prioritized and moved through review states. The app can copy search details and open the official league search page, but the user must enter filters and review offers manually. No background trade-site queries are sent.
+
 The Crafting EV panel calculates batch cost, expected net profit, ROI, loss probability, target-profit probability, expected valuable hits and break-even hit chance. Users enter their own probability distribution and expected realizable sale prices; the distribution must total 100%. The inventory fill helper uses manually entered free slots and item dimensions. Strategies can be saved, loaded and compared (2–4 at a time). No official modifier odds are invented, and no crafting/trading actions are automated. Verified game-mechanics odds, sensitivity analysis and fully sourced market-price integration remain future work.
 
 
