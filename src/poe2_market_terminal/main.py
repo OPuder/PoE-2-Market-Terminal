@@ -78,11 +78,16 @@ def get_paper_portfolio() -> dict[str, object]:
     cash_divine = None
     deployed_divine = sum(float(position["cost_divine"]) for position in positions)
     if wallet is not None:
-        cash_divine = (
-            float(wallet["divine_balance"])
-            + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
-            + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
+        has_unpriced_currency = (
+            (float(wallet["exalted_balance"]) > 0 and "exalted" not in rates)
+            or (float(wallet["chaos_balance"]) > 0 and "chaos" not in rates)
         )
+        if not has_unpriced_currency:
+            cash_divine = (
+                float(wallet["divine_balance"])
+                + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
+                + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
+            )
     market_prices: dict[str, float] = {}
     for observation in store.recent_observations(limit=10000):
         key = observation.item_name.casefold()
@@ -113,9 +118,7 @@ def get_paper_portfolio() -> dict[str, object]:
             "equity_at_cost_divine": (
                 cash_divine + deployed_divine if cash_divine is not None else None
             ),
-            "realized_pnl_divine": sum(
-                float(row["realized_pnl_divine"] or 0) for row in transactions
-            ),
+            "realized_pnl_divine": store.paper_realized_pnl(),
             "unrealized_pnl_divine": sum(
                 float(position["unrealized_pnl_divine"] or 0) for position in positions
             ),
