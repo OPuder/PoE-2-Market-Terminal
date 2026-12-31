@@ -56,7 +56,10 @@ def scan_currency_pulse(
         observed_at = _as_utc(observation.observed_at)
         if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
             continue
-        key = (observation.item_name.casefold(), observation.price_currency.casefold())
+        key = (
+            observation.item_name.casefold(),
+            observation.price_currency.casefold(),
+        )
         grouped[key].append(observation)
 
     signals: list[dict[str, object]] = []
@@ -98,7 +101,11 @@ def scan_currency_pulse(
                 else "wait_for_stabilization"
             )
         elif deviation_pct >= min_change_pct:
-            signal = "sell_watch" if momentum_pct is None or momentum_pct <= 2.0 else "rally_watch"
+            signal = (
+                "sell_watch"
+                if momentum_pct is None or momentum_pct <= 2.0
+                else "rally_watch"
+            )
         elif momentum_pct is not None and momentum_pct >= min_change_pct:
             signal = "momentum_up"
         elif momentum_pct is not None and momentum_pct <= -min_change_pct:
