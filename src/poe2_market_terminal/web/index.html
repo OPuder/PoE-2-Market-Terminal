@@ -296,7 +296,34 @@
           <section class="panel market-table-panel paper-table-panel"><div class="panel-head"><div><h3>Transaction history</h3><p>Every paper buy and sell, newest first.</p></div></div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTION</th><th>ITEM</th><th>QUANTITY</th><th>TOTAL</th><th>REALIZED P&amp;L</th></tr></thead><tbody id="paper-transaction-rows"><tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr></tbody></table></div></section>
         </div>
       </section>
-      <section class="view" id="view-alerts"><div class="page-heading"><div><div class="eyebrow">NEVER MISS A MOVE</div><h1>Market <em>alerts.</em></h1><p>Plan price thresholds and get notified when the market reaches your target.</p></div><span class="page-icon">⌁</span></div><div class="feature-empty panel"><span>⌁</span><h2>Alerts are ready to be configured</h2><p>Alert rules will become active once reliable market feeds are connected. No fake signals, no made-up prices.</p></div></section>
+      <section class="view" id="view-alerts">
+        <div class="page-heading"><div><div class="eyebrow">NEVER MISS A MOVE</div><h1>Market <em>alerts.</em></h1><p>Watch fresh, source-attributed observations against your target price.</p></div><span class="page-icon">⌁</span></div>
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-head"><div><h3>Create a price alert</h3><p>Match an item name in one league. Target prices are normalized to Divine.</p></div></div>
+            <form id="price-alert-form" class="profile-form">
+              <label>Item name contains<input name="item_query" minlength="2" maxlength="160" placeholder="e.g. Temporalis" required></label>
+              <label>League<input id="alert-league" name="league" maxlength="120" required></label>
+              <label>Target price (DIV)<input name="target_divine" type="number" min="0.0001" step="any" placeholder="e.g. 8.5" required></label>
+              <div class="form-row"><label>Accepted price type<select name="price_kind"><option value="any">Listings or completed trades</option><option value="listing">Listings only</option><option value="completed_trade">Completed trades only</option></select></label><label>Maximum data age<select name="max_age_hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24" selected>24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></label></div>
+              <label>Expire after<select name="expires_in_days"><option value="">Never (until deleted)</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></label>
+              <button class="button button-primary" type="submit">Save price alert ↗</button>
+              <p class="form-feedback" id="price-alert-feedback" aria-live="polite"></p>
+            </form>
+            <p class="settings-help">Matching is based on a case-insensitive item-name fragment and exact league. Exact modifier, tier and rarity matching will follow in a later slice.</p>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h3>Delivery & test</h3><p>Notifications are delivered while the terminal is running.</p></div></div>
+            <p class="settings-help">Desktop notifications depend on host support and permission. Sound uses a short local tone. Neither channel is guaranteed while the app is closed.</p>
+            <div class="preview-actions"><button class="button button-secondary" id="alerts-enable-notifications" type="button">Enable desktop notifications</button><button class="button button-secondary" id="alerts-test" type="button">Test alert</button></div>
+            <p class="settings-help" id="alerts-notification-status" aria-live="polite">Notification permission has not been requested.</p>
+            <div class="risk-note">No trade-site searches are run in the background. A triggered alert is a lead to inspect, not proof that an item is still available.</div>
+          </section>
+        </div>
+        <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Your alert rules</h3><p>Pause, resume or delete saved rules.</p></div><span class="muted-caption">PERSISTED LOCALLY</span></div><div id="alerts-rules"><div class="empty-state">Loading alerts…</div></div></section>
+        <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Alert history</h3><p>New matches · <span id="alerts-unread-count">0</span> unread</p></div><span class="muted-caption">SOURCE ATTRIBUTED</span></div><div id="alerts-events"><div class="empty-state">Loading alert history…</div></div></section>
+      </section>
+      
       <section class="view" id="view-sources"><div class="page-heading"><div><div class="eyebrow">DATA IN. INSIGHT OUT.</div><h1>Data <em>sources.</em></h1><p>Transparent market intelligence starts with knowing where every price came from.</p></div><span class="page-icon">◉</span></div><div class="panel source-sync-panel">
           <div><div class="eyebrow">SUPPORTED LIVE ECONOMY FEED</div><h2>poe.ninja · PoE 2</h2><p>Automatic hourly snapshots for supported currency, tablet and unique-item feeds. The worker respects cooldowns and stores source-attributed listing observations.</p><span class="source-status" id="poe-ninja-sync-status">BACKGROUND WORKER STARTING…</span></div>
           <button class="button button-primary" id="poe-ninja-sync" type="button">Sync market data <span>↻</span></button>
