@@ -28,12 +28,38 @@ def dashboard() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, str | int]:
-    return {"status": "ok", "version": __version__, "observations": store.count()}
+    return {
+        "status": "ok",
+        "version": __version__,
+        "observations": store.count(),
+        "mod_observations": store.mod_observation_count(),
+    }
 
 
 @app.get("/api/market/observations")
 def market_observations(limit: int = 100) -> list[dict[str, object]]:
     return [item.model_dump(mode="json") for item in store.recent_observations(limit)]
+
+
+@app.get("/api/mods/valuations")
+def mod_valuations(limit: int = 500) -> list[dict[str, object]]:
+    observations = store.recent_mod_observations(limit)
+    return summarize_mod_observations(observations)
+
+
+@app.post("/api/mods/observations", status_code=201)
+def add_mod_observation(observation: ModComboObservation) -> dict[str, object]:
+    observation_id = store.add_mod_observation(observation)
+    return {
+        "id": observation_id,
+        "normalized_divine": observation.normalized_divine(),
+        "message": "Observation stored. This is a market observation, not a guaranteed mod value.",
+    }
+
+
+@app.post("/api/mods/regex")
+def create_mod_regex(request: RegexRequest) -> dict[str, object]:
+    return build_stash_regex(request)
 
 
 def run() -> None:
