@@ -58,9 +58,7 @@ def test_paper_wallet_requires_saved_stash_before_initialization(tmp_path, monke
     assert "Set your real currency stash" in response.json()["detail"]
 
 
-def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(
-    tmp_path, monkeypatch
-):
+def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(tmp_path, monkeypatch):
 
     store = MarketStore(tmp_path / "paper-mark-to-market.db")
     monkeypatch.setattr(main, "store", store)
