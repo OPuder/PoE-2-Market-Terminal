@@ -41,6 +41,11 @@ jobs:
           ruff check .
           ruff format --check .
 
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check src/poe2_market_terminal/web/app.js
+          node --check src/poe2_market_terminal/web/mod-lab.js
+
       - name: Run tests with coverage report
         run: pytest --cov=poe2_market_terminal --cov-branch --cov-report=term-missing --cov-report=xml -q
 
