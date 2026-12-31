@@ -88,3 +88,20 @@
 .scanner-stats .stat-card { min-height:112px; }
 .scanner-stats .stat-card strong { font-family:var(--font-display); font-size:30px; }
 @media (max-width:760px) { .scanner-intro { align-items:stretch; flex-direction:column; } .scanner-controls { flex-wrap:wrap; } .scanner-stats { grid-template-columns:1fr; } }
+
+
+/* Persisted application settings */
+.settings-profile-card{grid-column:span 2}
+.settings-help,.settings-note{margin:0;color:#84907f;font-size:9px;line-height:1.6}
+.settings-note{padding:11px 12px;border-left:2px solid #6d5b37;background:#171b14}
+.settings-toggles{display:grid;gap:9px;margin:2px 0}
+.profile-form .toggle-setting{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #30372d;border-radius:5px;background:#141811}
+.toggle-setting input{width:16px;height:16px;accent-color:#c5a467;flex:0 0 auto}
+.toggle-setting span{display:grid;gap:3px}
+.toggle-setting b{color:#d7ddce;font-size:10px}
+.toggle-setting small{color:#778272;font-size:8px;font-weight:400}
+.profile-form select{width:100%;border:1px solid #30372d;border-radius:5px;background:#11140f;color:#e7e9df;padding:10px 11px;outline:none;font:12px var(--font)}
+.profile-form select:focus{border-color:#9c824b;box-shadow:0 0 0 2px #d8b66d18}
+.profile-form input[readonly]{color:#a7ad9c;background:#171b14}
+#hotkey-status{min-height:14px}
+@media(max-width:850px){.settings-profile-card{grid-column:auto}}
