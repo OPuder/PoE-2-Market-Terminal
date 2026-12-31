@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from time import monotonic
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -37,6 +38,27 @@ market_worker = MarketBackgroundWorker(store, settings)
 web_dir = Path(__file__).parent / "web"
 
 app = FastAPI(title="PoE 2 Market Terminal", version=__version__)
+
+_CURRENT_LEAGUE_CACHE: tuple[str, float] | None = None
+_CURRENT_LEAGUE_CACHE_SECONDS = 3600
+
+
+def _resolve_current_league() -> tuple[str, bool]:
+    global _CURRENT_LEAGUE_CACHE
+    if settings.league:
+        return settings.league, True
+    now = monotonic()
+    if (
+        _CURRENT_LEAGUE_CACHE is not None
+        and now - _CURRENT_LEAGUE_CACHE[1] < _CURRENT_LEAGUE_CACHE_SECONDS
+    ):
+        return _CURRENT_LEAGUE_CACHE[0], True
+    try:
+        league = PoeNinjaClient().current_league()
+    except (RuntimeError, TypeError, ValueError):
+        return "Current league unavailable", False
+    _CURRENT_LEAGUE_CACHE = (league, now)
+    return league, True
 app.mount("/assets", StaticFiles(directory=web_dir), name="assets")
 
 
@@ -86,12 +108,7 @@ def _settings_response() -> dict[str, object]:
     preferences = store.get_app_settings()
     selection = str(preferences["league_selection"])
     if selection == "current":
-        try:
-            active_league = PoeNinjaClient().current_league()
-            league_available = True
-        except (RuntimeError, TypeError, ValueError):
-            active_league = settings.league or "Current league unavailable"
-            league_available = False
+        active_league, league_available = _resolve_current_league()
     else:
         active_league = selection
         league_available = True
