@@ -63,7 +63,7 @@ Based on the repository README and implementation history:
 
 ### Market data and storage
 - Local Python backend, web UI, and SQLite persistence.
-- Supported documented poe.ninja PoE 2 economy feeds for currency exchange, supported unique equipment, and supported tablet feeds.
+- Supported documented poe.ninja PoE 2 economy feeds for 15 exchange categories (including Fragments and Breach/Catalysts), supported unique equipment, and supported tablet feeds.
 - Background worker starts with the packaged local app; default/minimum cadence is one hour.
 - Conditional ETag/Last-Modified requests, cooldown/backoff handling, worker status endpoint.
 - Observations retain source, time, league, and price kind.
