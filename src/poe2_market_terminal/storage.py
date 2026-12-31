@@ -20,6 +20,7 @@ class MarketStore:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database_path)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
     def _initialize(self) -> None:
@@ -380,6 +381,11 @@ class MarketStore:
 
     def list_price_alerts(self) -> list[dict[str, object]]:
         with self._connect() as connection:
+            connection.execute(
+                "UPDATE price_alerts SET enabled = 0 WHERE enabled = 1 "
+                "AND expires_at IS NOT NULL AND expires_at <= ?",
+                (datetime.now(UTC).isoformat(),),
+            )
             rows = connection.execute(
                 "SELECT * FROM price_alerts ORDER BY enabled DESC, created_at DESC, id DESC"
             ).fetchall()
