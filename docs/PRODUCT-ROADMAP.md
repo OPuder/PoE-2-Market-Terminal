@@ -347,3 +347,70 @@ A feature is complete only when:
 
 ---
 This roadmap is the working source of truth. Update status as code and tests are completed; never mark planned features complete without verified implementation.
+
+
+## 9. Confirmed user decisions (2026-12-31)
+
+These decisions supersede the corresponding open questions above:
+
+- **League default:** automatically select the newest/current active challenge league on startup. Standard remains selectable. The user can change league in Settings. The active league selection must be visible and consistently applied.
+- **Game mode:** support both Softcore and Hardcore. Proposed default is Softcore; confirm only if a later UX decision requires it.
+- **Portfolio reserve:** support both a fixed Divine amount and a percentage of wallet value. The user chooses the mode/value.
+- **Risk profiles:** provide Balanced and Aggressive presets, plus Custom values. Do not force a Conservative preset into the first version. Balanced/Aggressive are starting templates; every limit can be individually edited. Preserve existing baseline values as the initial Balanced starting point unless the user changes them: 25 Divine reserve, 15 Divine max position, 75 Divine max invested, 8 open positions, and 3 Divine per-position loss warning.
+- **Price alert sound:** notification behavior and sound implementation still need to be evaluated on Windows. Do not assume a particular system sound or promise alerts while the app is fully closed until tested. Provide a test action and independent notification/sound toggles when implemented.
+- **Tablet/Waystone ranking:** prioritize economic value and expected crafting/flip profit, not simply the highest raw market price. The key use case is deciding whether it is worth buying/crafting a batch of white items into rare/yellow items in the hope of rolling valuable modifiers.
+
+## 10. New feature: Crafting EV / batch profitability calculator for Tablets and Waystones
+
+This is a distinct, high-priority capability within Tablet/Waystone Intelligence. The user wants to answer: “If I fill my inventory with these bases, craft them from white to yellow, and aim for valuable modifier combinations, what will the batch cost and what profit can I realistically expect?”
+
+### User workflow
+1. Select item family/type (Waystone or Tablet), tier/base, league, and game mode.
+2. Enter or select the white/base item acquisition price.
+3. Choose crafting path/upgrade method (for example white-to-rare/yellow) and enter all relevant currency/material costs per attempt.
+4. Set batch size, including a convenient “inventory full” quantity. Inventory capacity must be configurable or derived from verified item dimensions and available inventory space; do not hardcode a universal count.
+5. Define desirable modifier outcomes / target combinations, including minimum acceptable tiers or value ranges where applicable.
+6. Review the probability assumptions and data source before calculating.
+7. Calculate batch spend, expected outcomes, expected resale value, expected net profit, ROI, break-even threshold, and downside scenarios.
+
+### Required calculation model
+- Total input cost = base item cost × batch size + crafting materials/currency × attempts + any other explicitly entered costs.
+- Model the probability of rolling each target modifier and relevant tier only when supported by reliable game-mechanics data or a clearly labelled empirical sample.
+- Account for modifier eligibility, item level/tier restrictions, affix group/exclusion rules, number of affixes, and any crafting-step sequence that changes the outcome probabilities.
+- Do not multiply independent probabilities if modifier rolls are not independent. Where exact joint probabilities are unavailable, label the estimate as approximate and show assumptions.
+- For each outcome class, combine probability with a price estimate for that exact base + tier + modifier combination, keeping listings, completed trades, and estimates distinct.
+- Expected batch revenue = sum(probability of each outcome × expected realizable sale value) × batch size, with unsold/low-value outcomes represented explicitly.
+- Expected net profit = expected revenue − total input/crafting cost − user-configured sale/transaction cost assumptions (if applicable).
+- Show expected value alongside a distribution/range of outcomes; do not imply the average result is guaranteed.
+- Show probability of loss, probability of reaching a target profit, break-even success rate, expected number of valuable hits, and expected profit per item/batch.
+- Allow sensitivity analysis for base price, craft cost, target modifier prices, and probability assumptions.
+- Show the source, timestamp, sample count, and confidence for every price input and probability input.
+
+### Data and UX requirements
+- Provide a “Fill inventory” helper, but let the user override batch quantity.
+- Support saved crafting recipes/strategies and compare multiple recipes side by side.
+- Let users define “good outcome” tiers and mod combinations; show which combinations drive most of the expected value.
+- Separate market value from expected realizable sale value. Listing prices alone must not be presented as guaranteed sale proceeds.
+- Provide low/base/high scenarios and a clear warning when the data sample is too small.
+- If official crafting odds, modifier weights, or joint probabilities are unknown, do not invent them. Allow user-entered assumptions and empirical observations, label them clearly, and show uncertainty. If probabilities cannot be estimated responsibly, provide a cost and outcome calculator without claiming an EV/profit forecast.
+- Keep this as analysis only: never craft, buy, or sell automatically.
+
+### Acceptance criteria
+- A user can calculate the cost of a full configurable batch of selected Waystones/Tablets.
+- The calculation shows all cost components and quantity assumptions.
+- Exact tier + modifier combinations map to their own price observations; no pooling across unlike tiers or mods.
+- Probability assumptions are visible and traceable; unknown odds are never fabricated.
+- Results show expected net profit, ROI, break-even, probability of loss, and downside/base/upside outcomes when sufficient data exists.
+- Changing one cost, probability, or market price updates the calculation consistently.
+- Tests cover zero/unknown probabilities, missing price data, low sample sizes, mutually exclusive affixes, and batch-size changes.
+
+## 11. Revised immediate implementation order
+
+1. Verify latest GitHub Actions status and Windows package baseline.
+2. Implement persisted Settings: auto-current-league default, Standard option, Softcore/Hardcore, configurable hotkey.
+3. Implement rich Price Checker hover/click preview and comparison tray.
+4. Implement portfolio settings with Balanced/Aggressive presets, Custom overrides, and both Divine-amount and percentage reserve modes.
+5. Complete Tablet/Waystone family + tier + exact-mod UI and research queue.
+6. Build the crafting EV/batch calculator, starting with transparent manual probability assumptions and adding verified game-mechanics odds only when sourced.
+7. Implement durable price alerts; validate Windows notification and sound behavior before promising minimized/closed-app delivery.
+8. Upgrade scanner and trading intelligence with realistic net-profit estimates and data-confidence labels.
