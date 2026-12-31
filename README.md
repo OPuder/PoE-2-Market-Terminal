@@ -45,18 +45,18 @@ See [Windows update instructions](docs/WINDOWS_UPDATES.md). Each successful push
 
 ## Status
 
-The Windows launcher and release packaging are implemented. The first successful Windows release build is required before the setup ZIP and automatic update feed become available. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
+The Windows launcher and release packaging have been implemented and previously published. Each new main-branch change must still pass its own quality gate and Windows packaging job before it is treated as release-verified. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
 
 
 ## User interface
 
-The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk, the full Tablet/Waystone research queue and durable alert delivery remain in progress.
+The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk and the local Tablet/Waystone research queue are implemented. Price-alert rules and event history are persisted; in-app notifications and sound are available while the application is running, but packaged Windows notification behavior and minimized-state delivery still require acceptance testing.
 
 ## Settings and game profile
 
 Settings are persisted locally in SQLite through `GET /api/settings` and `PUT /api/settings`. The current challenge league is selected automatically on first launch; Standard and the league IDs returned by poe.ninja are available in the selector. Softcore and Hardcore are saved as the active game profile. Because the supported poe.ninja aggregate feed is not mode-specific, the UI does not claim that those feed prices belong exclusively to one mode.
 
-The global price-check hotkey defaults to Ctrl+Shift+D and supports validated modifier/key combinations. Windows registration status is shown in Settings; a newly saved shortcut is activated after restarting the app. Notification and sound toggles are currently saved preferences for the upcoming Alerts feature; they do not yet imply active desktop delivery.
+The global price-check hotkey defaults to Ctrl+Shift+D and supports validated modifier/key combinations. Windows registration status is shown in Settings; a newly saved shortcut is activated after restarting the app. Notification and sound toggles are persisted independently. Price alerts create local events and can trigger in-app/browser notifications and a short local tone while the application is running. Browser notification permission is required, and delivery while minimized or fully closed is not guaranteed until packaged Windows acceptance testing is complete.
 
 ## Mod-combination intelligence and stash regex
 
