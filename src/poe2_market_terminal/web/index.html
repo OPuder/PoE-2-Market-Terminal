@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10120f">
+  <title>PoE 2 Market Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="PoE 2 Market Terminal home">
+        <span class="brand-mark">P</span>
+        <span class="brand-copy"><strong>MARKET<span>TERMINAL</span></strong><small>PATH OF EXILE 2</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview <span class="nav-pip"></span></button>
+        <button class="nav-item" data-view="market"><span class="nav-icon">⌕</span> Market explorer</button>
+        <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span> Watchlist</button>
+        <button class="nav-item" data-view="portfolio"><span class="nav-icon">▤</span> Paper portfolio</button>
+        <button class="nav-item" data-view="alerts"><span class="nav-icon">⌁</span> Alerts</button>
+      </nav>
+      <div class="nav-label tools-label">TOOLS</div>
+      <nav class="main-nav">
+        <button class="nav-item" data-view="sources"><span class="nav-icon">◉</span> Data sources</button>
+        <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-status">
+        <span class="status-dot"></span>
+        <div><strong id="connection-label">Local terminal</strong><small id="connection-detail">Connecting to engine…</small></div>
+      </div>
+      <div class="sidebar-footer">BUILT FOR EXILES <span>v<span id="sidebar-version">—</span></span></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="league-chip"><i></i><span id="league-name">LEAGUE NOT SET</span></span>
+          <button class="icon-button" id="refresh-button" title="Refresh market data" aria-label="Refresh market data">↻</button>
+          <div class="avatar">EX</div>
+        </div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome-row">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR MARKET COMMAND CENTER</div>
+            <h1>See the market.<br><em>Make your move.</em></h1>
+            <p class="welcome-copy">Track value, spot opportunities and manage your Divine portfolio — all in one place.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+            <img src="/assets/divine-orb.svg" alt="">
+            <span class="hero-art-caption">MARKET INTELLIGENCE<br><b>FOR EXILES</b></span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>TRACKED OBSERVATIONS</span><span class="stat-icon">◉</span></div><strong id="stat-observations">—</strong><small>Market records stored locally</small></article>
+          <article class="stat-card"><div class="stat-top"><span>PAPER BALANCE</span><span class="stat-icon gold">◈</span></div><strong>100.00 <small class="unit">DIV</small></strong><small>Virtual starting capital</small></article>
+          <article class="stat-card"><div class="stat-top"><span>DEPLOYED CAPITAL</span><span class="stat-icon">↗</span></div><strong>0.00 <small class="unit">DIV</small></strong><small>75 DIV maximum allocation</small></article>
+          <article class="stat-card"><div class="stat-top"><span>OPEN POSITIONS</span><span class="stat-icon">▤</span></div><strong>0 <small class="unit">/ 8</small></strong><small>Paper trades only</small></article>
+        </div>
+
+        <div class="section-heading"><div><div class="eyebrow">MARKET PULSE</div><h2>Latest activity</h2></div><button class="text-button" data-open-view="market">Explore market <span>↗</span></button></div>
+        <div class="content-grid">
+          <section class="panel activity-panel">
+            <div class="panel-head"><div><h3>Recent observations</h3><p>Latest prices collected by your local terminal</p></div><span class="live-label"><i></i> LOCAL FEED</span></div>
+            <div id="recent-observations" class="observation-list">
+              <div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Once a data source is connected, recent listings and price observations will appear here.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>
+            </div>
+          </section>
+          <section class="panel allocation-panel">
+            <div class="panel-head"><div><h3>Portfolio guardrails</h3><p>Your paper-trading risk profile</p></div><span class="shield">◇</span></div>
+            <div class="capital-ring"><div class="ring-inner"><strong>100</strong><span>DIV START</span></div></div>
+            <div class="guardrail"><div><span>Maximum invested</span><b>75 DIV</b></div><div class="track"><i style="width:75%"></i></div></div>
+            <div class="guardrail"><div><span>Protected reserve</span><b>25 DIV</b></div><div class="track reserve"><i style="width:25%"></i></div></div>
+            <div class="risk-note"><span>✦</span> Risk limits are simulation defaults. No trades are ever executed automatically.</div>
+          </section>
+        </div>
+        <div class="section-heading category-heading"><div><div class="eyebrow">EXPLORE THE ECONOMY</div><h2>Market categories</h2></div><span class="muted-caption">ONE VIEW. EVERY OPPORTUNITY.</span></div>
+        <div class="category-grid">
+          <button class="category-card" data-category="currency"><span class="category-image"><img src="/assets/divine-orb.svg" alt="Illustration of a Divine Orb"></span><span class="category-copy"><b>Currency</b><small>Orbs, shards & exchange rates</small><span class="category-arrow">↗</span></span></button>
+          <button class="category-card" data-category="unique"><span class="category-image violet"><img src="/assets/unique-relic.svg" alt="Illustration of a unique relic"></span><span class="category-copy"><b>Unique items</b><small>Build-defining gear & rare drops</small><span class="category-arrow">↗</span></span></button>
+          <button class="category-card" data-category="rare"><span class="category-image blue"><img src="/assets/rare-gear.svg" alt="Illustration of rare equipment"></span><span class="category-copy"><b>Rare equipment</b><small>Affixes, rolls & item value</small><span class="category-arrow">↗</span></span></button>
+          <button class="category-card" data-category="crafting"><span class="category-image green"><img src="/assets/crafting.svg" alt="Illustration of crafting materials"></span><span class="category-copy"><b>Crafting</b><small>Essences, omens & materials</small><span class="category-arrow">↗</span></span></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-market">
+        <div class="page-heading"><div><div class="eyebrow">DISCOVER & COMPARE</div><h1>Market <em>explorer.</em></h1><p>Search your collected observations and compare asking prices with completed trades.</p></div><span class="page-icon">⌕</span></div>
+        <div class="toolbar panel"><label class="search-box"><span>⌕</span><input id="market-search" type="search" placeholder="Search items, currencies, sources…"></label><select id="category-filter" aria-label="Filter by category"><option value="">All categories</option><option value="currency">Currency</option><option value="unique">Unique</option><option value="rare">Rare</option><option value="crafting">Crafting</option><option value="other">Other</option></select><select id="kind-filter" aria-label="Filter by price type"><option value="">All price types</option><option value="listing">Listings</option><option value="completed_trade">Completed trades</option><option value="estimate">Estimates</option></select></div>
+        <div class="panel market-table-panel"><div class="panel-head"><div><h3>Market observations</h3><p id="market-result-count">Loading collected records…</p></div><span class="muted-caption">VALUES IN DIVINE WHERE AVAILABLE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>CATEGORY</th><th>PRICE</th><th>PRICE TYPE</th><th>LEAGUE</th><th>SOURCE</th><th>OBSERVED</th></tr></thead><tbody id="market-rows"><tr><td colspan="7" class="table-empty">No market observations collected yet.</td></tr></tbody></table></div></div>
+      </section>
+
+      <section class="view" id="view-watchlist"><div class="page-heading"><div><div class="eyebrow">KEEP AN EYE ON IT</div><h1>Your <em>watchlist.</em></h1><p>Keep the items and currencies you care about close at hand.</p></div><span class="page-icon">☆</span></div><div class="feature-empty panel"><span>☆</span><h2>Your watchlist starts here</h2><p>Save market items as soon as live market sources and item search are connected.</p></div></section>
+      <section class="view" id="view-portfolio"><div class="page-heading"><div><div class="eyebrow">PAPER TRADING</div><h1>Portfolio <em>overview.</em></h1><p>Practice your strategy with virtual Divine Orbs. Your real game inventory is never touched.</p></div><span class="page-icon">▤</span></div><div class="portfolio-cards"><article class="stat-card"><span class="card-kicker">STARTING BALANCE</span><strong>100.00 <small class="unit">DIV</small></strong><small>Virtual capital</small></article><article class="stat-card"><span class="card-kicker">AVAILABLE TO INVEST</span><strong>75.00 <small class="unit">DIV</small></strong><small>Maximum allocation</small></article><article class="stat-card"><span class="card-kicker">PROTECTED RESERVE</span><strong>25.00 <small class="unit">DIV</small></strong><small>Kept out of positions</small></article></div><div class="feature-empty panel"><span>◇</span><h2>No open paper positions</h2><p>When portfolio tracking is enabled, your entries, exits, P&amp;L and risk exposure will be shown here.</p></div></section>
+      <section class="view" id="view-alerts"><div class="page-heading"><div><div class="eyebrow">NEVER MISS A MOVE</div><h1>Market <em>alerts.</em></h1><p>Plan price thresholds and get notified when the market reaches your target.</p></div><span class="page-icon">⌁</span></div><div class="feature-empty panel"><span>⌁</span><h2>Alerts are ready to be configured</h2><p>Alert rules will become active once reliable market feeds are connected. No fake signals, no made-up prices.</p></div></section>
+      <section class="view" id="view-sources"><div class="page-heading"><div><div class="eyebrow">DATA IN. INSIGHT OUT.</div><h1>Data <em>sources.</em></h1><p>Transparent market intelligence starts with knowing where every price came from.</p></div><span class="page-icon">◉</span></div><div class="source-grid"><article class="source-card panel"><div class="source-symbol">⌘</div><h3>Source attribution</h3><p>Every observation retains its source, league and timestamp for traceability.</p><span class="source-status">CORE MODEL AVAILABLE</span></article><article class="source-card panel"><div class="source-symbol">◷</div><h3>Price history</h3><p>Store snapshots over time and build a reliable view of market movement.</p><span class="source-status">LOCAL STORAGE READY</span></article><article class="source-card panel"><div class="source-symbol">⇄</div><h3>Completed trades</h3><p>Keep confirmed sales separate from asking prices and estimates.</p><span class="source-status pending">CONNECTOR REQUIRED</span></article></div><div class="notice-panel"><b>Data integrity first</b><p>The current build provides local storage and an observation API. Live PoE 2 market adapters are not connected yet, so the interface will never invent market prices or pretend sample data is real.</p></div></section>
+      <section class="view" id="view-settings"><div class="page-heading"><div><div class="eyebrow">MAKE IT YOURS</div><h1>Terminal <em>settings.</em></h1><p>Your local environment and default paper-trading risk limits.</p></div><span class="page-icon">⚙</span></div><div class="settings-grid"><article class="panel setting-card"><h3>Local terminal</h3><p>Runs on your PC. Market records are stored in your local application data folder.</p><div class="setting-row"><span>Backend status</span><b id="settings-status">Checking…</b></div><div class="setting-row"><span>Application version</span><b id="settings-version">—</b></div><div class="setting-row"><span>Stored observations</span><b id="settings-observations">—</b></div></article><article class="panel setting-card"><h3>Risk profile</h3><p>Default simulation guardrails. These do not place real trades.</p><div class="setting-row"><span>Max position size</span><b>15 DIV</b></div><div class="setting-row"><span>Max invested capital</span><b>75 DIV</b></div><div class="setting-row"><span>Max loss per position</span><b>3 DIV</b></div><div class="setting-row"><span>Max open positions</span><b>8</b></div></article></div></section>
+      <footer class="main-footer"><span>POE 2 MARKET TERMINAL</span><span>INDEPENDENT MARKET INTELLIGENCE · PAPER TRADING ONLY</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
