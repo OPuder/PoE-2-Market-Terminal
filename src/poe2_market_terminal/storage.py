@@ -66,6 +66,22 @@ class MarketStore:
             )
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS paper_risk_settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    preset TEXT NOT NULL DEFAULT 'balanced',
+                    reserve_mode TEXT NOT NULL DEFAULT 'amount',
+                    reserve_value REAL NOT NULL DEFAULT 25,
+                    max_position_divine REAL NOT NULL DEFAULT 15,
+                    max_invested_divine REAL NOT NULL DEFAULT 75,
+                    max_loss_per_position_divine REAL NOT NULL DEFAULT 3,
+                    max_open_positions INTEGER NOT NULL DEFAULT 8,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS paper_transactions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     action TEXT NOT NULL CHECK (action IN ('buy', 'sell')),
@@ -334,6 +350,88 @@ class MarketStore:
                 (status,),
             )
 
+    def get_paper_risk_settings(self) -> dict[str, object]:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT preset, reserve_mode, reserve_value, max_position_divine, "
+                "max_invested_divine, max_loss_per_position_divine, max_open_positions, "
+                "updated_at FROM paper_risk_settings WHERE id = 1"
+            ).fetchone()
+        if row is None:
+            return {
+                "preset": "balanced",
+                "reserve_mode": "amount",
+                "reserve_value": 25.0,
+                "max_position_divine": 15.0,
+                "max_invested_divine": 75.0,
+                "max_loss_per_position_divine": 3.0,
+                "max_open_positions": 8,
+                "updated_at": None,
+            }
+        return {
+            "preset": str(row["preset"]),
+            "reserve_mode": str(row["reserve_mode"]),
+            "reserve_value": float(row["reserve_value"]),
+            "max_position_divine": float(row["max_position_divine"]),
+            "max_invested_divine": float(row["max_invested_divine"]),
+            "max_loss_per_position_divine": float(row["max_loss_per_position_divine"]),
+            "max_open_positions": int(row["max_open_positions"]),
+            "updated_at": row["updated_at"],
+        }
+
+    def save_paper_risk_settings(
+        self,
+        *,
+        preset: str,
+        reserve_mode: str,
+        reserve_value: float,
+        max_position_divine: float,
+        max_invested_divine: float,
+        max_loss_per_position_divine: float,
+        max_open_positions: int,
+    ) -> dict[str, object]:
+        if preset not in {"balanced", "aggressive", "custom"}:
+            raise ValueError("Risk preset must be Balanced, Aggressive or Custom.")
+        if reserve_mode not in {"amount", "percent"}:
+            raise ValueError("Reserve mode must be amount or percent.")
+        if reserve_value < 0 or (reserve_mode == "percent" and reserve_value > 100):
+            raise ValueError("Reserve must be non-negative and a percentage cannot exceed 100.")
+        if min(max_position_divine, max_invested_divine) <= 0:
+            raise ValueError("Position and invested limits must be greater than zero.")
+        if max_position_divine > max_invested_divine:
+            raise ValueError("Maximum position cannot exceed maximum invested capital.")
+        if max_loss_per_position_divine < 0 or max_open_positions < 1:
+            raise ValueError("Loss warning must be non-negative and at least one position allowed.")
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO paper_risk_settings (
+                    id, preset, reserve_mode, reserve_value, max_position_divine,
+                    max_invested_divine, max_loss_per_position_divine,
+                    max_open_positions, updated_at
+                ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO UPDATE SET
+                    preset = excluded.preset,
+                    reserve_mode = excluded.reserve_mode,
+                    reserve_value = excluded.reserve_value,
+                    max_position_divine = excluded.max_position_divine,
+                    max_invested_divine = excluded.max_invested_divine,
+                    max_loss_per_position_divine = excluded.max_loss_per_position_divine,
+                    max_open_positions = excluded.max_open_positions,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (
+                    preset,
+                    reserve_mode,
+                    reserve_value,
+                    max_position_divine,
+                    max_invested_divine,
+                    max_loss_per_position_divine,
+                    max_open_positions,
+                ),
+            )
+        return self.get_paper_risk_settings()
+
     def initialize_paper_wallet(self) -> dict[str, object]:
         """Seed the independent paper wallet once from the manually entered stash."""
         with self._connect() as connection:
@@ -459,6 +557,21 @@ class MarketStore:
             wallet = connection.execute("SELECT * FROM paper_wallet WHERE id = 1").fetchone()
             if wallet is None:
                 raise ValueError("Initialize the paper wallet from your stash first.")
+            risk_row = connection.execute(
+                "SELECT reserve_mode, reserve_value, max_position_divine, "
+                "max_invested_divine, max_open_positions FROM paper_risk_settings WHERE id = 1"
+            ).fetchone()
+            risk = (
+                dict(risk_row)
+                if risk_row is not None
+                else {
+                    "reserve_mode": "amount",
+                    "reserve_value": 25.0,
+                    "max_position_divine": 15.0,
+                    "max_invested_divine": 75.0,
+                    "max_open_positions": 8,
+                }
+            )
             transactions = connection.execute(
                 "SELECT action, item_name, quantity, total_divine "
                 "FROM paper_transactions ORDER BY id"
@@ -491,14 +604,21 @@ class MarketStore:
                 balance = float(wallet[balance_column])
                 if balance + 1e-9 < total_currency:
                     raise ValueError(f"Not enough {currency_key.title()} Orbs in the paper wallet.")
-                if cost_basis + total_divine > 15.0 + 1e-9:
-                    raise ValueError("Position limit exceeded: maximum 15 DIV per item.")
-                if deployed + total_divine > 75.0 + 1e-9:
+                if cost_basis + total_divine > float(risk["max_position_divine"]) + 1e-9:
                     raise ValueError(
-                        "Portfolio allocation limit exceeded: maximum 75 DIV invested."
+                        "Position limit exceeded: maximum "
+                        f"{float(risk['max_position_divine']):g} DIV per item."
                     )
-                if held_quantity <= 1e-9 and open_positions >= 8:
-                    raise ValueError("Position limit exceeded: maximum 8 open positions.")
+                if deployed + total_divine > float(risk["max_invested_divine"]) + 1e-9:
+                    raise ValueError(
+                        "Portfolio allocation limit exceeded: maximum "
+                        f"{float(risk['max_invested_divine']):g} DIV invested."
+                    )
+                if held_quantity <= 1e-9 and open_positions >= int(risk["max_open_positions"]):
+                    raise ValueError(
+                        "Position limit exceeded: maximum "
+                        f"{int(risk['max_open_positions'])} open positions."
+                    )
                 unpriced_balances = [
                     currency_name
                     for currency_name, balance_key in (
@@ -513,14 +633,26 @@ class MarketStore:
                         "Cannot verify the 25 DIV reserve until an observed exchange "
                         f"rate is available for {', '.join(unpriced_balances)}."
                     )
-                liquid_after = (
+                wallet_value = (
                     float(wallet["divine_balance"])
                     + float(wallet["exalted_balance"]) * rates.get("exalted", 0.0)
                     + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
-                    - total_divine
                 )
-                if liquid_after < 25.0 - 1e-9:
-                    raise ValueError("Protected reserve: keep at least 25 DIV uninvested.")
+                required_reserve = (
+                    float(risk["reserve_value"])
+                    if risk["reserve_mode"] == "amount"
+                    else wallet_value * float(risk["reserve_value"]) / 100.0
+                )
+                liquid_after = wallet_value - total_divine
+                if liquid_after < required_reserve - 1e-9:
+                    reserve_label = (
+                        f"{required_reserve:g} DIV"
+                        if risk["reserve_mode"] == "amount"
+                        else f"{float(risk['reserve_value']):g}% of wallet value"
+                    )
+                    raise ValueError(
+                        f"Protected reserve: keep at least {reserve_label} uninvested."
+                    )
                 connection.execute(
                     f"UPDATE paper_wallet SET {balance_column} = {balance_column} - ? WHERE id = 1",
                     (total_currency,),
