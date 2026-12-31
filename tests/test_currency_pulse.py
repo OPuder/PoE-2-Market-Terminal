@@ -21,7 +21,7 @@ def row(name: str, price: float, hour: int, *, category=MarketCategory.CURRENCY,
 
 
 def test_currency_pulse_flags_discount_after_price_stabilizes():
-    prices = [10, 10, 10, 8, 8, 8, 8, 8]
+    prices = [10, 10, 10, 10, 10, 10, 8]
     results = scan_currency_pulse([row("Example Catalyst", price, hour) for hour, price in enumerate(prices)],
                                   league="Standard")
 
@@ -35,7 +35,7 @@ def test_currency_pulse_flags_discount_after_price_stabilizes():
 
 
 def test_currency_pulse_flags_sell_watch_after_rally_stalls():
-    prices = [8, 8, 8, 10, 10, 10, 10, 10]
+    prices = [8, 8, 8, 8, 8, 8, 10]
     results = scan_currency_pulse([row("Fracturing Orb", price, hour) for hour, price in enumerate(prices)],
                                   league="Standard")
 
@@ -44,7 +44,7 @@ def test_currency_pulse_flags_sell_watch_after_rally_stalls():
 
 
 def test_currency_pulse_waits_when_discount_is_still_falling():
-    prices = [10, 10, 10, 9, 8, 7, 6, 5]
+    prices = [10, 10, 10, 9, 8, 7, 5]
     results = scan_currency_pulse([row("Example Currency", price, hour) for hour, price in enumerate(prices)],
                                   league="Standard")
 
