@@ -114,7 +114,6 @@ def test_exchange_matrix_excludes_stale_observations_and_validates_inputs():
         build_exchange_matrix([], league="Standard", max_age_hours=0)
 
 
-
 def test_exchange_matrix_rejects_invalid_result_limit():
     with pytest.raises(ValueError):
         build_exchange_matrix([], league="Standard", limit=0)
@@ -134,15 +133,13 @@ def test_exchange_matrix_compares_currency_and_catalyst_types():
     pair = next(
         pair
         for pair in result["pairs"]
-        if pair["from_currency"] == "Exalted Orb"
-        and pair["to_currency"] == "Catalyst of Quality"
+        if pair["from_currency"] == "Exalted Orb" and pair["to_currency"] == "Catalyst of Quality"
     )
     assert pair["rate"] == pytest.approx(9)
     assert pair["to_exchange_type"] == "Breach"
     primary_rate = next(
         pair
         for pair in result["pairs"]
-        if pair["from_currency"] == "Catalyst of Quality"
-        and pair["to_currency"] == "Divine Orb"
+        if pair["from_currency"] == "Catalyst of Quality" and pair["to_currency"] == "Divine Orb"
     )
     assert primary_rate["rate"] == pytest.approx(0.02)
