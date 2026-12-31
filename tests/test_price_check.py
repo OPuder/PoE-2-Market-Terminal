@@ -97,3 +97,9 @@ def test_price_check_api_prepares_and_stores_observation(tmp_path, monkeypatch):
     assert saved.status_code == 201
     assert saved.json()["observation"]["price_kind"] == "listing"
     assert len(store.recent_observations()) == 1
+
+
+def test_parse_item_text_identifies_waystone_family_and_tier():
+    result = parse_item_text(ItemTextRequest(item_text="Rarity: Rare\\nDread\\nWaystone\\nWaystone Tier: 15\\nArea contains an additional Expedition"))
+    assert result["item_family"] == "waystone"
+    assert result["tier"] == 15
