@@ -70,32 +70,36 @@ def test_worker_reports_mixed_price_kinds_without_collapsing_estimates(tmp_path)
 
     class MixedClient:
         def collect(self, league):
-            return [
-                MarketObservation(
-                    source="poe.ninja economy API",
-                    league=league,
-                    item_name="Listed item",
-                    price_amount=2,
-                    price_currency="Divine",
-                    price_kind=PriceKind.LISTING,
-                ),
-                MarketObservation(
-                    source="poe.ninja economy API",
-                    league=league,
-                    item_name="Estimated unique",
-                    price_amount=3,
-                    price_currency="Divine",
-                    price_kind=PriceKind.ESTIMATE,
-                ),
-                MarketObservation(
-                    source="poe.ninja economy API",
-                    league=league,
-                    item_name="Currency exchange",
-                    price_amount=0.1,
-                    price_currency="Divine",
-                    price_kind=PriceKind.COMPLETED_TRADE,
-                ),
-            ], [], {"Currency": 1, "UniqueWeapons": 1}
+            return (
+                [
+                    MarketObservation(
+                        source="poe.ninja economy API",
+                        league=league,
+                        item_name="Listed item",
+                        price_amount=2,
+                        price_currency="Divine",
+                        price_kind=PriceKind.LISTING,
+                    ),
+                    MarketObservation(
+                        source="poe.ninja economy API",
+                        league=league,
+                        item_name="Estimated unique",
+                        price_amount=3,
+                        price_currency="Divine",
+                        price_kind=PriceKind.ESTIMATE,
+                    ),
+                    MarketObservation(
+                        source="poe.ninja economy API",
+                        league=league,
+                        item_name="Currency exchange",
+                        price_amount=0.1,
+                        price_currency="Divine",
+                        price_kind=PriceKind.COMPLETED_TRADE,
+                    ),
+                ],
+                [],
+                {"Currency": 1, "UniqueWeapons": 1},
+            )
 
     worker = MarketBackgroundWorker(
         MarketStore(tmp_path / "price-kinds.db"),
