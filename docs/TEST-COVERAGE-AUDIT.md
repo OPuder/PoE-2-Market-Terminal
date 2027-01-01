@@ -2,13 +2,13 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `9d8a0fd7c99ddbc8d354ddafab492db7fe457383`
+Audit baseline commit: `29e1980befa543293d9c84d22167407a288d31fa`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53206475519**), commit `9d8a0fd7c99ddbc8d354ddafab492db7fe457383`: **314 Python tests passed**, 5 warnings; Ruff, frontend checks, dependency audit and distribution validation passed.
+- Latest verified quality gate (workflow run **53208597260**), commit `29e1980befa543293d9c84d22167407a288d31fa`: **316 Python tests passed**, 5 warnings; Ruff, frontend checks, dependency audit and distribution validation passed.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
@@ -40,7 +40,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Market Regime | `test_market_regime.py`, `test_market_regime_api.py`; workflow #476 verifies worker snapshots persist and feed the Market Regime API alongside scanner and Mod Intelligence. Other source/league/quote-currency and long-history scenarios remain open. |
 | Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`, `test_scanner_api.py`; source-specific combo/base medians, same-source scanner context, source-specific Crafting EV references, exact combo persistence and API behavior are covered. |
 | Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind and same-source base/target comparison are covered; frontend market-context presentation remains open. |
-| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53206475519` passed; Windows v0.1.96 package build and smoke tests passed. |
+| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53206475519` passed; Windows v0.1.97 package build and smoke tests passed. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
 | Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
@@ -216,3 +216,14 @@ The user has inspected the Windows application and considers its appearance broa
 - Scanner enrichment requires an exact source match in addition to base, league, family, tier, modifiers, price kind and quote currency. If no same-source context exists, the scanner does not attach an unrelated valuation.
 - Crafting EV returns distinct source-specific listing/completed-trade market observations; its base/target premium comparison only uses a base observation from the same source.
 - Unit, persisted API, scanner-context and Crafting EV regressions passed. Workflow `53206475519`: **314 Python tests**, 87% coverage, Ruff, frontend checks, dependency audit and distribution validation passed. Windows v0.1.96 native build, installer/portable assembly and smoke tests passed in workflow `53206812668`.
+
+
+## Paper portfolio FX consistency and execution provenance — workflow 53208597260 / v0.1.97
+
+- Portfolio FX valuation now selects evidence from one provider and one price basis (listing or completed trade) for the active league. It does not construct a wallet value by mixing providers or mixing listing prices with completed-trade prices.
+- When no single evidence group covers every non-zero currency balance, the affected rates remain unavailable and total cash/equity valuation is withheld rather than presented as a misleading partial total.
+- New paper transactions persist the FX source, price kind, observation timestamp and league used to convert the transaction into Divine. The API returns rate evidence; the UI shows the provider/basis/age and transaction-level provenance. Legacy rows remain readable and are labelled as provenance unavailable.
+- SQLite schema v5 adds the FX provenance columns using additive migrations. Existing wallet, ledger, market observations and prior transaction data remain intact; backup/restore migration continues to validate the current schema.
+- Regressions cover source/basis isolation, incomplete cross-provider coverage, active-league behavior, stored transaction provenance, UI presentation and schema migration.
+- Workflow `53208597260`: **316 Python tests passed**, **87% coverage**, Ruff, frontend utility/syntax checks, dependency audit and Python distribution validation passed.
+- Windows v0.1.97 native build, installer/portable assembly, package smoke tests and release publication passed. This does not replace interactive Windows acceptance.

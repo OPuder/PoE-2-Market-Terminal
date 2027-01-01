@@ -981,3 +981,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Validation: workflow `53206475519` passed 314 Python tests at 87% coverage, Ruff, frontend checks, dependency audit and Python distribution validation. Windows v0.1.96 native build, installer/portable assembly and smoke tests passed.
 - This remains market context only; it does not infer crafting probabilities or guaranteed sale proceeds.
 
+
+
+### Verified increment — Paper portfolio FX consistency (2027-01-01)
+
+- FX rates used for portfolio valuation and paper trades are selected from one shared source and one price basis (listing or completed trade), scoped to the active league.
+- A source/basis group that cannot cover all held non-zero currencies no longer produces a seemingly complete Divine wallet value. Total cash/equity valuation remains unavailable until the evidence is coherent.
+- Each newly booked paper transaction records the FX source, price kind, observation timestamp and league used at execution time. The portfolio UI displays current rate evidence and transaction-level provenance.
+- SQLite schema v5 adds those columns through additive migration; legacy transaction rows remain intact and clearly lack provenance.
+- Validation: workflow `53208597260` passed **316 Python tests** at **87% coverage**, Ruff, frontend checks, dependency audit and distribution validation. Windows v0.1.97 was published after native build and portable/installer smoke tests.
+- Interactive Windows acceptance remains open. This block does not enable automatic trading or move real currency.
+
