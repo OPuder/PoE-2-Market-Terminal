@@ -169,3 +169,70 @@ def test_download_latest_release_rolls_back_when_staged_app_cannot_be_installed(
     assert installed.read_bytes() == b"keep this version"
     assert json.loads((app_dir / "version.json").read_text(encoding="utf-8"))["version"] == "1.0.0"
     assert not (tmp_path / "app.previous").exists()
+
+
+def test_launcher_starts_existing_app_when_update_fails_and_formats_error(monkeypatch, tmp_path):
+    import launcher
+
+    executable = tmp_path / "app" / launcher.APP_EXECUTABLE
+    executable.parent.mkdir()
+    executable.write_bytes(b"installed app")
+    errors = []
+    launches = []
+    monkeypatch.setattr(launcher.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(launcher.sys, "executable", str(tmp_path / "launcher.exe"))
+    monkeypatch.setattr(
+        launcher,
+        "_download_latest_release",
+        lambda _root: (_ for _ in ()).throw(ValueError("checksum mismatch")),
+    )
+    monkeypatch.setattr(launcher, "_error", lambda title, message: errors.append((title, message)))
+    monkeypatch.setattr(
+        launcher.subprocess,
+        "Popen",
+        lambda args, **kwargs: launches.append((args, kwargs)),
+    )
+
+    assert launcher.main() == 0
+
+    assert len(launches) == 1
+    assert launches[0][0] == [str(executable)]
+    assert "Update failed" in errors[0][1]
+    assert "\\n\\n" in errors[0][1]
+
+
+def test_launcher_reports_missing_installed_executable(monkeypatch, tmp_path):
+    import launcher
+
+    monkeypatch.setattr(launcher.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(launcher.sys, "executable", str(tmp_path / "launcher.exe"))
+    monkeypatch.setattr(launcher, "_download_latest_release", lambda _root: False)
+    errors = []
+    monkeypatch.setattr(launcher, "_error", lambda title, message: errors.append((title, message)))
+
+    assert launcher.main() == 1
+
+    assert "Application files are missing" in errors[0][1]
+
+
+def test_launcher_reports_process_start_failure_with_line_breaks(monkeypatch, tmp_path):
+    import launcher
+
+    executable = tmp_path / "app" / launcher.APP_EXECUTABLE
+    executable.parent.mkdir()
+    executable.write_bytes(b"installed app")
+    monkeypatch.setattr(launcher.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(launcher.sys, "executable", str(tmp_path / "launcher.exe"))
+    monkeypatch.setattr(launcher, "_download_latest_release", lambda _root: False)
+    monkeypatch.setattr(
+        launcher.subprocess,
+        "Popen",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("access denied")),
+    )
+    errors = []
+    monkeypatch.setattr(launcher, "_error", lambda title, message: errors.append((title, message)))
+
+    assert launcher.main() == 1
+
+    assert "could not be started" in errors[0][1]
+    assert "\\n\\n" in errors[0][1]
