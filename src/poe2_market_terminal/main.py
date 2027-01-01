@@ -31,10 +31,12 @@ from .mod_valuation import (
 )
 from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
 from .price_check import (
+    CandidateReviewRequest,
     PriceCheckRequest,
     PriceListingRequest,
     PriceSniperRequest,
     evaluate_listing,
+    review_candidate,
     listing_observation,
     prepare_price_check,
 )
@@ -474,6 +476,20 @@ def evaluate_price_check_listing(request: PriceSniperRequest) -> dict[str, objec
     """Evaluate a manually reviewed listing against exact, fresh local history."""
     try:
         return evaluate_listing(request, store.recent_observations(limit=10_000))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/price-check/review")
+def review_price_check_candidate(request: CandidateReviewRequest) -> dict[str, object]:
+    """Join listing evidence, exact mod valuation and an optional profit scenario."""
+    try:
+        return review_candidate(
+            request,
+            store.recent_observations(limit=10_000),
+            store.recent_mod_observations(limit=10_000),
+            store.get_currency_rates(max_age_hours=24),
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

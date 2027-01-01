@@ -112,3 +112,12 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Do not mark an area complete until assertions have been inspected and required tests pass.
 - Manual game/UI checks remain explicitly open where CI cannot reproduce the actual game or desktop session.
 - Update this document whenever the test inventory or coverage status changes.
+
+
+## Candidate review integration — implementation and regression coverage
+
+- The new price-check review endpoint joins the existing Listing Sniper result, exact fresh Mod Intelligence observations and an optional fee-aware profit scenario.
+- Mod valuation matching is exact on league/base/family/tier/modifier set and limited to fresh listing/completed-trade records; estimate records are excluded and evidence types remain separate.
+- Profit scenario uses the manually entered candidate ask as buy price and a user-entered resale assumption. Gross and net remain separate; net is withheld until both fee fields are entered. No sale probability or guaranteed liquidity is inferred.
+- The new candidate-review test module covers the combined logic and API/storage/FX boundary, including missing/stale/mismatched evidence and fee assumptions.
+- CI and Windows packaging status: pending verification for the implementing commit.

@@ -78,6 +78,122 @@ class PriceSniperRequest(PriceListingRequest):
     """User-reviewed asking price to compare with exact local market history."""
 
 
+class CandidateReviewRequest(PriceSniperRequest):
+    """One review request spanning market evidence, mod valuation and profit scenario."""
+
+    sale_price: float | None = Field(default=None, gt=0, le=1_000_000_000)
+    sale_currency: str = Field(default="divine", pattern="^(divine|exalted|chaos)$")
+    sale_price_basis: str = Field(default="completed_trade", pattern="^(listing|completed_trade|manual_estimate)$")
+    additional_cost_divine: float = Field(default=0, ge=0, le=1_000_000_000)
+    fee_pct: float | None = Field(default=None, ge=0, le=100)
+    fixed_fee_sale_currency: float | None = Field(default=None, ge=0, le=1_000_000_000)
+
+
+
+
+def review_candidate(
+    request: CandidateReviewRequest,
+    market_observations: list[MarketObservation],
+    mod_observations: list[object],
+    rates: dict[str, float],
+    *,
+    max_age_hours: float = 36,
+) -> dict[str, object]:
+    """Combine the Sniper, exact Mod Intelligence evidence and an optional fee-aware scenario."""
+    from .mod_valuation import summarize_mod_observations
+    from .profit_calculator import ProfitCalculationRequest, calculate_profit
+
+    if max_age_hours <= 0:
+        raise ValueError("max_age_hours must be greater than zero")
+
+    sniper_request = PriceSniperRequest(
+        **request.model_dump(include=set(PriceSniperRequest.model_fields))
+    )
+    sniper = evaluate_listing(sniper_request, market_observations)
+    candidate = listing_observation(sniper_request)
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(hours=max_age_hours)
+    wanted_mods = tuple(sorted(mod.strip().casefold() for mod in candidate.mods))
+    exact_mods = []
+    for observation in mod_observations:
+        kind = observation.price_kind.value
+        if kind not in {"listing", "completed_trade"}:
+            continue
+        observed_at = observation.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        observed_at = observed_at.astimezone(UTC)
+        if not cutoff <= observed_at <= now + timedelta(minutes=5):
+            continue
+        if observation.league.casefold() != candidate.league.casefold():
+            continue
+        if observation.item_base.strip().casefold() != candidate.item_base.casefold():
+            continue
+        if observation.item_family.casefold() != (candidate.item_family or "equipment").casefold():
+            continue
+        if observation.tier != candidate.tier:
+            continue
+        observed_mods = tuple(sorted(mod.strip().casefold() for mod in observation.mods))
+        if observed_mods != wanted_mods:
+            continue
+        exact_mods.append(observation)
+
+    valuations = summarize_mod_observations(exact_mods)
+    mod_intelligence: dict[str, object] = {
+        "matches": valuations,
+        "sample_count": sum(int(row["sample_count"]) for row in valuations),
+        "max_age_hours": max_age_hours,
+        "matching_policy": (
+            "Exact league, item base, family, tier and complete modifier set; "
+            "fresh listing and completed-trade observations only. Estimates excluded."
+        ),
+        "message": (
+            "Exact fresh Mod Intelligence observations found."
+            if valuations
+            else "No fresh exact-match Mod Intelligence observations. No mod premium is inferred."
+        ),
+    }
+
+    if request.sale_price is None:
+        profit_scenario: dict[str, object] = {
+            "status": "not_requested",
+            "message": "Enter an expected sale price to calculate a gross/net scenario.",
+        }
+    else:
+        buy_currency = _currency_key(candidate.price_currency)
+        if buy_currency not in {"divine", "exalted", "chaos"}:
+            profit_scenario = {
+                "status": "unsupported_buy_currency",
+                "message": "Profit calculation supports Divine, Exalted and Chaos buy prices only.",
+            }
+        else:
+            profit_request = ProfitCalculationRequest(
+                buy_price=candidate.price_amount,
+                buy_currency=buy_currency,
+                sale_price=request.sale_price,
+                sale_currency=request.sale_currency,
+                quantity=1,
+                additional_cost_divine=request.additional_cost_divine,
+                fee_pct=request.fee_pct,
+                fixed_fee_sale_currency=request.fixed_fee_sale_currency,
+                sale_price_basis=request.sale_price_basis,
+            )
+            profit_scenario = calculate_profit(profit_request, rates)
+
+    return {
+        "candidate": sniper["candidate"],
+        "sniper": sniper,
+        "mod_intelligence": mod_intelligence,
+        "profit_scenario": profit_scenario,
+        "automatic_trading": False,
+        "review_policy": (
+            "The Sniper verdict is based on asking listings; Mod Intelligence keeps listing "
+            "and completed-trade values separate; profit is a user-entered scenario. "
+            "No sale probability, liquidity or guaranteed profit is inferred."
+        ),
+    }
+
+
 def _currency_key(value: str) -> str:
     normalized = value.strip().casefold()
     for suffix in (" orb", " orbs"):

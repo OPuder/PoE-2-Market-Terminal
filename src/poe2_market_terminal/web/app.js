@@ -1221,16 +1221,24 @@ $("#price-check-form")?.addEventListener("submit", runPriceCheck);
 $("#price-sniper-evaluate")?.addEventListener("click", async () => {
   const form = $("#price-listing-form");
   const data = Object.fromEntries(new FormData(form).entries());
+  const optionalNumber = (name) => {
+    const value = String(data[name] ?? "").trim();
+    return value === "" ? null : Number(value);
+  };
   data.price_amount = Number(data.price_amount);
   data.mods = JSON.parse(form.dataset.mods || "[]");
   data.item_family = form.dataset.item_family || data.item_family || "equipment";
   data.tier = form.dataset.tier ? Number(form.dataset.tier) : (data.tier ? Number(data.tier) : null);
+  data.sale_price = optionalNumber("sale_price");
+  data.additional_cost_divine = Number(data.additional_cost_divine || 0);
+  data.fee_pct = optionalNumber("fee_pct");
+  data.fixed_fee_sale_currency = optionalNumber("fixed_fee_sale_currency");
   const feedback = $("#price-listing-feedback");
   const resultNode = $("#price-sniper-result");
-  feedback.textContent = "Comparing with fresh, exact-match market history…";
+  feedback.textContent = "Reviewing exact market and modifier evidence…";
   resultNode.hidden = true;
   try {
-    const response = await fetch("/api/price-check/evaluate", {
+    const response = await fetch("/api/price-check/review", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(data),
@@ -1240,26 +1248,56 @@ $("#price-sniper-evaluate")?.addEventListener("click", async () => {
       const detail = Array.isArray(result.detail)
         ? result.detail.map((entry) => entry.msg).join("; ")
         : result.detail;
-      throw new Error(detail || "Could not evaluate this offer.");
+      throw new Error(detail || "Could not review this candidate.");
     }
+    const sniper = result.sniper;
     const renderComparison = (label, row, deviation) => {
-      if (!row) return `<div><span>${label}</span><strong>NO MATCHING HISTORY</strong></div>`;
-      const delta = deviation == null ? "—" : `${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%`;
-      return `<div><span>${label} · ${row.sample_count} samples</span><strong>${Number(row.median).toFixed(3)} ${escapeHtml(data.price_currency)}</strong><small>Range ${Number(row.minimum).toFixed(3)}–${Number(row.maximum).toFixed(3)} · candidate vs median ${delta}</small></div>`;
+      if (!row) return "<div><span>" + label + "</span><strong>NO MATCHING HISTORY</strong></div>";
+      const delta = deviation == null ? "—" : (deviation > 0 ? "+" : "") + deviation.toFixed(1) + "%";
+      return "<div><span>" + label + " · " + row.sample_count + " samples</span><strong>" +
+        Number(row.median).toFixed(3) + " " + escapeHtml(data.price_currency) +
+        "</strong><small>Range " + Number(row.minimum).toFixed(3) + "–" +
+        Number(row.maximum).toFixed(3) + " · candidate vs median " + delta + "</small></div>";
     };
-    resultNode.innerHTML = `
-      <div class="price-sniper-verdict"><b>${escapeHtml(result.verdict.replaceAll("_", " ").toUpperCase())}</b><p>${escapeHtml(result.explanation)}</p></div>
-      <div class="price-sniper-grid">
-        ${renderComparison("Asking-listing median", result.comparisons.listing, result.deviation_pct.listing)}
-        ${renderComparison("Completed-trade median", result.comparisons.completed_trade, result.deviation_pct.completed_trade)}
-      </div>
-      <p class="settings-help">${escapeHtml(result.trade_context)}</p>
-      <p class="settings-help">${escapeHtml(result.matching_policy)} Maximum age: ${result.max_age_hours}h. No sale probability or guaranteed profit is inferred.</p>
-    `;
+    const modRows = result.mod_intelligence.matches.map((row) => {
+      const native = Number(row.median_price).toFixed(3) + " " + escapeHtml(row.price_currency);
+      const divine = row.median_divine == null ? "DIV value unavailable" : Number(row.median_divine).toFixed(3) + " DIV";
+      return "<div><span>" + escapeHtml(row.price_kind.replaceAll("_", " ")) + " · " +
+        row.sample_count + " samples</span><strong>" + native + "</strong><small>" +
+        divine + " · range " + Number(row.min_price).toFixed(3) + "–" +
+        Number(row.max_price).toFixed(3) + " " + escapeHtml(row.price_currency) + "</small></div>";
+    }).join("");
+    const profit = result.profit_scenario;
+    let profitHtml = "<p class='settings-help'>" + escapeHtml(profit.message) + "</p>";
+    if (profit.status === "missing_fx") {
+      profitHtml += "<p class='settings-help'>Missing fresh FX: " +
+        escapeHtml(profit.missing_fx_currencies.join(", ")) + "</p>";
+    } else if (profit.gross_profit_total_divine != null) {
+      const money = (value) => value == null ? "—" : Number(value).toFixed(3) + " DIV";
+      profitHtml = "<div class='price-sniper-grid'>" +
+        "<div><span>Gross profit / item</span><strong>" + money(profit.gross_profit_per_item_divine) + "</strong></div>" +
+        "<div><span>Gross total</span><strong>" + money(profit.gross_profit_total_divine) + "</strong></div>" +
+        "<div><span>Net profit / item</span><strong>" + money(profit.net_profit_per_item_divine) + "</strong></div>" +
+        "<div><span>Net total</span><strong>" + money(profit.net_profit_total_divine) + "</strong></div></div>" +
+        "<p class='settings-help'>" + escapeHtml(profit.message) + " " +
+        escapeHtml(profit.sale_price_warning || "") + "</p>";
+    }
+    resultNode.innerHTML =
+      "<div class='price-sniper-verdict'><b>" + escapeHtml(sniper.verdict.replaceAll("_", " ").toUpperCase()) +
+      "</b><p>" + escapeHtml(sniper.explanation) + "</p></div>" +
+      "<h4>Listing Sniper</h4><div class='price-sniper-grid'>" +
+      renderComparison("Asking-listing median", sniper.comparisons.listing, sniper.deviation_pct.listing) +
+      renderComparison("Completed-trade median", sniper.comparisons.completed_trade, sniper.deviation_pct.completed_trade) +
+      "</div><h4>Mod Intelligence · exact combination</h4>" +
+      (modRows || "<p class='settings-help'>" + escapeHtml(result.mod_intelligence.message) + "</p>") +
+      "<p class='settings-help'>" + escapeHtml(result.mod_intelligence.matching_policy) +
+      " Maximum age: " + result.mod_intelligence.max_age_hours + "h.</p>" +
+      "<h4>Profit Calculator</h4>" + profitHtml +
+      "<p class='settings-help'>" + escapeHtml(result.review_policy) + "</p>";
     resultNode.hidden = false;
-    feedback.textContent = "Evaluation complete. Save separately to add this visible asking price to history.";
+    feedback.textContent = "Review complete. Saving the visible asking price remains a separate action.";
   } catch (error) {
-    feedback.textContent = String(error.message || "Could not evaluate this offer.");
+    feedback.textContent = String(error.message || "Could not review this candidate.");
   }
 });
 

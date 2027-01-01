@@ -862,3 +862,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Requires at least three comparable asking listings before reporting a baseline or a potentially-underpriced verdict. The 15% threshold is a research heuristic, not a profit probability.
 - No live trade-site scraping, automatic polling, purchase or sale. Evaluation is separate from saving the user-verified listing.
 - Added tests for exact identity, league/mod/currency isolation, stale observations, price-kind separation, insufficient history and API behavior. CI verification pending.
+
+
+## Implemented increment — unified candidate review (2027-01-01)
+
+- [x] Add one user-triggered review endpoint joining Listing Sniper, exact Mod Intelligence evidence and the existing fee-aware Profit Calculator.
+- [x] Match Mod Intelligence on league, exact base, family, tier and complete modifier set; only fresh (36-hour) listing/completed-trade observations qualify. Estimates are excluded.
+- [x] Keep asking listings and completed trades separate in the review output. No mod premium is inferred when no exact fresh observation exists.
+- [x] Calculate gross/net scenario from the candidate's entered buy price and user-entered expected sale price; net remains unavailable until both fee assumptions are supplied, including explicit zero.
+- [x] Add direct logic and API integration tests for exact match, stale/mismatched/estimate exclusion, price-kind separation, missing history and incomplete fees.
+- [ ] Verify the new commit through the full CI quality gate and Windows package/release workflow.
+- [ ] Interactive acceptance in the packaged Windows app remains required.

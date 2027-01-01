@@ -162,9 +162,23 @@
             <label>Active league<input name="league" id="price-listing-league" value="poe2" required maxlength="100" readonly></label>
             <label>Price<input name="price_amount" type="number" min="0.000001" step="any" required></label>
             <label>Currency<select name="price_currency"><option>Divine</option><option>Exalted</option><option>Chaos</option></select></label>
+            <div class="price-review-scenario">
+              <h4>Optional resale scenario</h4>
+              <p class="settings-help">Use your own expected sale price. Completed-trade references, active asks and estimates remain distinct.</p>
+              <div class="form-row three">
+                <label>Expected sale price<input name="sale_price" type="number" min="0.000001" step="any" placeholder="Leave blank to skip"></label>
+                <label>Sale currency<select name="sale_currency"><option value="divine">Divine</option><option value="exalted">Exalted</option><option value="chaos">Chaos</option></select></label>
+                <label>Sale evidence<select name="sale_price_basis"><option value="completed_trade">Completed trade reference</option><option value="listing">Active listing only</option><option value="manual_estimate">Manual estimate</option></select></label>
+              </div>
+              <div class="form-row three">
+                <label>Extra cost / item (DIV)<input name="additional_cost_divine" type="number" min="0" step="any" value="0"></label>
+                <label>Fee percentage %<input name="fee_pct" type="number" min="0" max="100" step="any" placeholder="Blank = unknown"></label>
+                <label>Fixed fee / item<input name="fixed_fee_sale_currency" type="number" min="0" step="any" placeholder="Sale currency · blank = unknown"></label>
+              </div>
+            </div>
             <div class="price-sniper-actions">
-              <button class="button button-secondary" id="price-sniper-evaluate" type="button">Evaluate this offer</button>
-              <span class="optional-label">Fresh exact-match history only</span>
+              <button class="button button-secondary" id="price-sniper-evaluate" type="button">Review full candidate</button>
+              <span class="optional-label">Sniper + Mod Intelligence + fee-aware scenario</span>
             </div>
             <div id="price-sniper-result" class="price-sniper-result" hidden aria-live="polite"></div>
             <button class="button button-primary" type="submit">Save listing to database</button>
