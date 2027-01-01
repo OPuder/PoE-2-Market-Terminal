@@ -201,10 +201,10 @@ def test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped(
     )
     now = datetime.now(UTC)
     observations = [
-        ("base listing", "Standard", [], PriceKind.LISTING, 4, now),
-        ("target listing", "Standard", ["Attack Speed"], PriceKind.LISTING, 12, now),
-        ("base completed", "Standard", [], PriceKind.COMPLETED_TRADE, 4, now),
-        ("target completed", "Standard", ["Attack Speed"], PriceKind.COMPLETED_TRADE, 10, now),
+        ("listing feed", "Standard", [], PriceKind.LISTING, 4, now),
+        ("listing feed", "Standard", ["Attack Speed"], PriceKind.LISTING, 12, now),
+        ("completed feed", "Standard", [], PriceKind.COMPLETED_TRADE, 4, now),
+        ("completed feed", "Standard", ["Attack Speed"], PriceKind.COMPLETED_TRADE, 10, now),
         ("estimate", "Standard", ["Attack Speed"], PriceKind.ESTIMATE, 999, now),
         ("other league", "Hardcore", ["Attack Speed"], PriceKind.LISTING, 500, now),
         (
