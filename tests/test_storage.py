@@ -204,3 +204,78 @@ def test_store_reopen_preserves_trading_settings_history_and_research(tmp_path):
     assert len(reopened_recipes) == 1
     assert reopened_recipes[0]["id"] == recipe["id"]
     assert reopened_recipes[0]["request"]["steps"] == ["essence", "check mods"]
+
+
+def test_store_migrates_legacy_alerts_and_preserves_existing_events(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy-alert-history.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TABLE price_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_query TEXT NOT NULL,
+                league TEXT NOT NULL,
+                target_divine REAL NOT NULL,
+                max_age_hours INTEGER NOT NULL DEFAULT 24,
+                price_kind TEXT NOT NULL DEFAULT 'any',
+                enabled INTEGER NOT NULL DEFAULT 1,
+                armed INTEGER NOT NULL DEFAULT 1,
+                expires_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO price_alerts (item_query, league, target_divine) VALUES (?, ?, ?)",
+            ("Temporalis", "Standard", 12),
+        )
+        connection.execute(
+            """
+            CREATE TABLE price_alert_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                alert_id INTEGER NOT NULL REFERENCES price_alerts(id) ON DELETE CASCADE,
+                observation_id INTEGER NOT NULL,
+                item_name TEXT NOT NULL,
+                league TEXT NOT NULL,
+                price_divine REAL NOT NULL,
+                price_kind TEXT NOT NULL,
+                source TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                read_at TEXT,
+                UNIQUE(alert_id, observation_id)
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO price_alert_events (
+                alert_id, observation_id, item_name, league, price_divine,
+                price_kind, source, observed_at
+            ) VALUES (1, 42, 'Temporalis', 'Standard', 10, 'listing',
+                      'legacy import', '2026-12-31T12:00:00+00:00')
+            """
+        )
+
+    store = MarketStore(database)
+
+    alerts = store.list_price_alerts()
+    events = store.list_price_alert_events(unread_only=True)
+    assert len(alerts) == 1
+    assert alerts[0]["item_query"] == "Temporalis"
+    assert alerts[0]["mods"] == []
+    assert alerts[0]["mods_match"] == "contains"
+    assert len(events) == 1
+    assert events[0]["alert_id"] == alerts[0]["id"]
+    assert events[0]["item_name"] == "Temporalis"
+    assert events[0]["price_divine"] == 10
+    assert events[0]["source"] == "legacy import"
+    assert events[0]["read"] is False
+
+    reopened = MarketStore(database)
+    assert reopened.list_price_alert_events(unread_only=True) == events
+    assert reopened.mark_price_alert_event_read(events[0]["id"]) is True
+    assert reopened.list_price_alert_events(unread_only=True) == []
