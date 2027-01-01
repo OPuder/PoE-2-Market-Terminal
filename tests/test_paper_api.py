@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 
 from poe2_market_terminal import main
@@ -221,3 +223,94 @@ def test_custom_risk_limits_and_percentage_reserve_are_enforced(tmp_path, monkey
         "below the configured protected reserve" in warning
         for warning in portfolio["risk_warnings"]
     )
+
+
+def test_paper_api_does_not_value_wallet_with_stale_fx_or_allow_currency_trade(
+    tmp_path, monkeypatch
+):
+    store = MarketStore(tmp_path / "paper-stale-fx-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 1000},
+    )
+    client.post("/api/paper/initialize")
+    store.add_observation(
+        MarketObservation(
+            source="old market feed",
+            league="Test League",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.001,
+            price_currency="Divine",
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=datetime.now(UTC) - timedelta(hours=25),
+        )
+    )
+
+    portfolio = client.get("/api/paper").json()
+    assert portfolio["rates"] == {"divine": 1.0}
+    assert portfolio["summary"]["cash_divine"] is None
+    assert portfolio["summary"]["equity_at_cost_divine"] is None
+
+    rejected = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Stale FX item",
+            "quantity": 1,
+            "unit_price": 100,
+            "price_currency": "Chaos",
+        },
+    )
+    assert rejected.status_code == 409
+    assert "exchange rate" in rejected.json()["detail"].casefold()
+    assert store.get_paper_wallet()["chaos_balance"] == 1000
+    assert store.paper_positions() == []
+    assert store.paper_transactions() == []
+
+
+def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(
+    tmp_path, monkeypatch
+):
+    store = MarketStore(tmp_path / "paper-fresh-fx-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 1000},
+    )
+    client.post("/api/paper/initialize")
+    store.add_observation(
+        MarketObservation(
+            source="fresh market feed",
+            league="Test League",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.0015,
+            price_currency="Divine",
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=datetime.now(UTC) - timedelta(hours=1),
+        )
+    )
+
+    portfolio = client.get("/api/paper").json()
+    assert portfolio["rates"]["chaos"] == 0.0015
+    assert portfolio["summary"]["cash_divine"] == 101.5
+    assert portfolio["summary"]["equity_at_cost_divine"] == 101.5
+
+    bought = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Fresh FX item",
+            "quantity": 1,
+            "unit_price": 100,
+            "price_currency": "Chaos",
+        },
+    )
+    assert bought.status_code == 201
+    assert bought.json()["trade"]["total_divine"] == 0.15
+    assert bought.json()["portfolio"]["wallet"]["chaos_balance"] == 900
+    assert bought.json()["portfolio"]["summary"]["cash_divine"] == 101.35

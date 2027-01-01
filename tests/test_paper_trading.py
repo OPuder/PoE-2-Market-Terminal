@@ -345,7 +345,6 @@ def test_sale_in_different_currency_uses_sale_exchange_rate(tmp_path):
     assert store.paper_positions()[0]["quantity"] == 1
 
 
-
 def test_sale_in_chaos_credits_chaos_wallet_and_uses_sale_fx_for_pnl(tmp_path):
     store = seeded_store(tmp_path)
     rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.0015}
