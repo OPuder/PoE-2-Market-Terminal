@@ -146,7 +146,9 @@ def test_currency_watch_exposes_native_quote_and_optional_divine_conversion(tmp_
     assert result["last_observed"]["category"] == "currency"
 
 
-def test_alert_event_read_api_updates_unread_filter_and_reports_missing_events(tmp_path, monkeypatch):
+def test_alert_event_read_api_updates_unread_filter_and_reports_missing_events(
+    tmp_path, monkeypatch
+):
     store = MarketStore(tmp_path / "alert-event-read-api.db")
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
