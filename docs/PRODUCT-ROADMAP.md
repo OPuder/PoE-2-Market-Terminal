@@ -643,3 +643,70 @@ Acceptance criteria:
 - [ ] Both launch paths check and apply verified app updates.
 - [ ] GitHub release publishes installer EXE, portable ZIP, and updater payload only after quality and Windows packaging succeed.
 - [ ] Windows build and package smoke checks pass; interactive acceptance on the user's PC remains a final check.
+
+## 14. Mandatory quality and regression testing policy — 2027-01-01
+
+**This policy is permanent and applies to every existing feature, every new feature, every bug fix, every refactor, and every release. It must be read before implementation and updated as the test suite evolves. A feature is not complete merely because its code works in isolation or the build is green.**
+
+### Non-negotiable development rules
+
+1. **Tests are part of the feature, not follow-up work.** Every new feature or behavior change must add or update automated tests in the same change.
+2. **Test existing behavior before changing it.** When fixing a bug, first add a regression test that reproduces the failure (or document why it cannot be automated and add the strongest feasible substitute). The test must fail before the fix and pass after it.
+3. **Test feature interactions.** Whenever a feature reads, writes, triggers, displays, configures, or otherwise depends on another feature, add integration tests across that boundary. Do not test only isolated functions.
+4. **Protect old functionality.** Changes to shared models, storage, settings, API contracts, event flows, background workers, UI state, packaging, or update logic require regression tests for all affected consumers.
+5. **Test failure and edge paths.** Include invalid input, missing/unknown data, empty results, stale data, boundary values, persistence/restart, duplicate actions, timeouts/source failures, and recovery where relevant.
+6. **No silent test weakening.** Do not delete, skip, loosen, or rewrite an assertion merely to make CI green. Any justified change to expected behavior must be documented and reviewed against the product requirements.
+7. **No release on a red or incomplete gate.** A release/tag must only be created after all required checks and packaging jobs succeed. Failed, cancelled, skipped-required, or inconclusive checks must not publish a release.
+8. **Roadmap discipline.** Add acceptance criteria and a test plan to each roadmap feature before or alongside implementation. Record test files/suites, integration boundaries, CI result/run, and remaining manual acceptance checks when marking work complete.
+9. **No claim of zero bugs.** Passing tests reduce regression risk but cannot prove the absence of every defect. State exactly what was tested and what still requires real Windows/game/user acceptance.
+
+### Required test layers
+
+- **Unit tests:** deterministic business logic, parsers, normalization, calculations, matching, scoring, validation and state transitions.
+- **API/contract tests:** endpoint success and failure responses, schemas, status codes, validation, authentication/security boundaries if applicable, and compatibility with callers.
+- **Storage/migration tests:** SQLite reads/writes, constraints, migrations from prior released schemas, transaction integrity, restart persistence and backup/restore where applicable.
+- **Integration tests:** every meaningful interaction between backend services, storage, workers, settings, alerts, scanner, portfolio, market data, clipboard parser, Price Checker, and UI/API contracts.
+- **Frontend tests:** rendering/state transitions, user actions, empty/loading/error states, keyboard/accessibility behavior and API failure handling. Prefer executable automated tests over syntax-only checks.
+- **End-to-end tests:** critical user journeys across the real application boundary, including first launch, settings, price check, portfolio operations, alerts, data refresh, and update/recovery flows where feasible.
+- **Packaged Windows tests:** smoke-test the actual built installer and portable artifact, not only the development server. Verify launch without a terminal, backend readiness, UI availability, data path, clean shutdown, update payload and preserved user data.
+- **Game/clipboard companion tests:** parser fixtures from representative copied PoE 2 items, malformed/partial clipboard content, hotkey registration/conflicts, handoff to the local Price Checker, league selection and trade-search preparation. Manual in-game acceptance remains required where the game itself cannot be automated reliably.
+
+### Mandatory change workflow
+
+For every change:
+1. Read this policy and the relevant roadmap section.
+2. Identify affected features and all consumers/dependencies.
+3. Add/update unit tests and interaction/regression tests before or with the implementation.
+4. Run targeted tests, then the complete required local/CI suite.
+5. Review coverage gaps and ensure no tests were skipped unexpectedly.
+6. Build and smoke-test relevant packages; run Windows-specific checks for desktop, launcher, hotkey, updater or installer changes.
+7. Update the roadmap with implementation status, exact test coverage added, CI run/result, and outstanding manual checks.
+8. Publish only after every required quality gate passes.
+
+### Required CI quality gates
+
+The main-branch release workflow must enforce, as applicable:
+- dependency/lockfile consistency and formatting/lint;
+- Python unit, API, integration, migration and regression tests;
+- frontend lint/type/syntax and automated UI tests;
+- coverage reporting with a tracked baseline and no unexplained regression;
+- dependency/security audit;
+- package/build validation;
+- Windows installer and portable-package build plus smoke tests;
+- release-artifact allowlist and checksum verification.
+
+A check that is required for a changed component must not be silently skipped. If a test layer is not yet available (for example full game-driven E2E), record that gap explicitly, add the strongest automated fixture/integration substitute, and retain the manual acceptance step. Expand automation over time; do not treat a documented gap as a permanent exemption.
+
+### Current rollout — audit and expand existing coverage
+
+- [ ] Inventory every existing feature, API route, worker, parser, storage model/migration, frontend workspace and Windows component.
+- [ ] Map each feature to unit, API, storage, integration, UI/E2E and packaged-app tests; mark genuine gaps.
+- [ ] Add regression coverage for all known failures reported in the current Windows release, prioritizing the Price Checker / in-game clipboard + hotkey workflow.
+- [ ] Add cross-feature tests for settings/league propagation, market observations/scanner/opportunity engine, alerts/notifications, portfolio/FX/risk limits, Mod Intelligence and Market Regime.
+- [ ] Add migration and restart/persistence tests across upgrades from supported previous releases.
+- [ ] Add packaged installer and portable smoke tests, including no-terminal startup and update/data-preservation behavior.
+- [ ] Establish and report coverage baseline; set enforceable thresholds after measuring the current suite, without gaming the metric.
+- [ ] Keep this policy in the developer workflow and CI documentation so it is visible at implementation and release time.
+
+**Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.
+
