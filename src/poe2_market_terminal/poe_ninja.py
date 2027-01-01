@@ -404,7 +404,12 @@ class PoeNinjaClient:
                     "exchange/current/overview",
                     {"league": league, "type": exchange_type},
                 )
-                overview = payload if isinstance(payload, dict) else {}
+                if not isinstance(payload, dict) or not isinstance(payload.get("lines"), list):
+                    raise RuntimeError(
+                        f"Unexpected poe.ninja {exchange_type} overview payload; "
+                        "expected an object containing a lines array."
+                    )
+                overview = payload
                 primary_for_type = _primary_currency_name(overview, primary)
                 if not primary_for_type:
                     raise RuntimeError(
@@ -437,8 +442,13 @@ class PoeNinjaClient:
                     "stash/current/item/overview",
                     {"league": league, "type": item_type},
                 )
+                if not isinstance(payload, dict) or not isinstance(payload.get("lines"), list):
+                    raise RuntimeError(
+                        f"Unexpected poe.ninja {item_type} overview payload; "
+                        "expected an object containing a lines array."
+                    )
                 found_market, found_combos = observations_from_overview(
-                    payload if isinstance(payload, dict) else {},
+                    payload,
                     league=league,
                     item_type=item_type,
                     primary_currency=primary,
