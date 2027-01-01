@@ -230,8 +230,13 @@ def test_poe_ninja_http_errors_and_network_errors_are_normalized(monkeypatch):
         raise URLError("offline")
 
     monkeypatch.setattr(poe_ninja, "urlopen", network_error)
-    with pytest.raises(RuntimeError, match="request failed"):
-        poe_ninja.PoeNinjaClient()._get_json("leagues")
+    with pytest.raises(RuntimeError, match="request failed") as network:
+        poe_ninja.PoeNinjaClient()._get_json(
+            "exchange/current/overview",
+            {"league": "Conquerors of Wraeclast", "type": "Currency"},
+        )
+    assert "league=Conquerors+of+Wraeclast" in str(network.value)
+    assert "type=Currency" in str(network.value)
 
 
 def test_poe_ninja_invalid_json_is_reported_as_runtime_error(monkeypatch):
@@ -347,7 +352,12 @@ def test_poe_ninja_http_500_includes_exact_league_and_category(monkeypatch):
             request.full_url,
             500,
             "Internal Server Error",
-            {"Content-Type": "text/plain; charset=utf-8"},
+            {
+                "Content-Type": "text/plain; charset=utf-8",
+                "Server": "cloudflare",
+                "CF-Ray": "abc123-test",
+                "X-Request-Id": "request-456",
+            },
             BytesIO(b"Internal Server"),
         )
 
@@ -365,6 +375,9 @@ def test_poe_ninja_http_500_includes_exact_league_and_category(monkeypatch):
     assert "league=Conquerors+of+Wraeclast" in message
     assert "type=Currency" in message
     assert "Internal Server" in message
+    assert "Server=cloudflare" in message
+    assert "CF-Ray=abc123-test" in message
+    assert "X-Request-Id=request-456" in message
 
 
 def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monkeypatch):

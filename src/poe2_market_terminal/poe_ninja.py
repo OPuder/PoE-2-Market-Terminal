@@ -43,6 +43,20 @@ def _retry_after_seconds(value: str | None) -> int:
             return 3600
 
 
+def _provider_response_metadata(headers: object) -> str:
+    """Expose useful provider/CDN diagnostics without dumping arbitrary headers."""
+    get = getattr(headers, "get", None)
+    if not callable(get):
+        return ""
+    fields = []
+    for name in ("Server", "CF-Ray", "X-Request-Id", "X-Correlation-Id", "Via", "Date"):
+        value = get(name)
+        if value:
+            normalized = " ".join(str(value).split())[:100]
+            fields.append(f"{name}={normalized}")
+    return "; ".join(fields)
+
+
 _HTTP_CACHE: dict[str, dict[str, object]] = {}
 EXCHANGE_TYPES = (
     "Currency",
@@ -317,12 +331,15 @@ class PoeNinjaClient:
                     payload = json.loads(raw_body.decode("utf-8-sig"))
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     content_type = response.headers.get("Content-Type", "unknown content type")
+                    metadata = _provider_response_metadata(response.headers)
+                    metadata_text = f"; {metadata}" if metadata else ""
                     preview = raw_body.decode("utf-8", errors="replace").strip()
                     preview = " ".join(preview.split())[:160] or "<empty response>"
                     status = getattr(response, "status", 200)
                     raise RuntimeError(
                         f"poe.ninja returned invalid JSON for {request_target} "
-                        f"(HTTP {status}, content-type {content_type}); response: {preview}"
+                        f"(HTTP {status}, content-type {content_type}{metadata_text}); "
+                        f"response: {preview}"
                     ) from exc
                 _HTTP_CACHE[url] = {
                     "etag": response.headers.get("ETag"),
@@ -344,14 +361,17 @@ class PoeNinjaClient:
                 ) from exc
             raw_body = exc.read()
             content_type = exc.headers.get("Content-Type", "unknown content type")
+            metadata = _provider_response_metadata(exc.headers)
+            metadata_text = f"; {metadata}" if metadata else ""
             preview = raw_body.decode("utf-8", errors="replace").strip()
             preview = " ".join(preview.split())[:160] or "<empty response>"
             raise RuntimeError(
                 f"poe.ninja request failed for {request_target} "
-                f"(HTTP {exc.code}, content-type {content_type}); response: {preview}"
+                f"(HTTP {exc.code}, content-type {content_type}{metadata_text}); "
+                f"response: {preview}"
             ) from exc
         except (URLError, TimeoutError) as exc:
-            raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
+            raise RuntimeError(f"poe.ninja request failed for {request_target}: {exc}") from exc
 
     def leagues(self) -> list[dict[str, str]]:
         payload = self._get_json("leagues")
