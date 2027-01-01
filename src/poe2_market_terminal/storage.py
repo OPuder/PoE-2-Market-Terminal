@@ -597,7 +597,9 @@ class MarketStore:
         if price_kind not in {"any", "listing", "completed_trade"}:
             raise ValueError("Unsupported alert price type.")
         if min_discount_pct is not None and not 0 < min_discount_pct <= 95:
-            raise ValueError("Historical discount threshold must be greater than 0 and at most 95%.")
+            raise ValueError(
+                "Historical discount threshold must be greater than 0 and at most 95%."
+            )
         if watch_type not in {"item", "currency"}:
             raise ValueError("Watch type must be item or currency.")
         if watch_type == "currency" and (
