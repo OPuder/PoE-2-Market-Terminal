@@ -25,7 +25,7 @@ def test_exchange_matrix_api_returns_pairwise_rates(tmp_path, monkeypatch):
             )
         )
 
-    response = client.get("/api/market/exchange-matrix?league=Standard")
+    response = client.get("/api/market/exchange-matrix?league=%20Standard%20")
 
     assert response.status_code == 200
     payload = response.json()
@@ -37,6 +37,7 @@ def test_exchange_matrix_api_returns_pairwise_rates(tmp_path, monkeypatch):
     )
     assert rate["rate"] == 18
     assert rate["executable"] is False
+    assert rate["source"] == "poe.ninja economy API"
 
 
 def test_exchange_matrix_api_rejects_invalid_freshness(tmp_path, monkeypatch):
