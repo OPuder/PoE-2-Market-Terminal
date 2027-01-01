@@ -134,12 +134,7 @@ jobs:
           PORTABLE: Extract this folder to a writable location and start PoE2MarketTerminalLauncher.exe.
           "@ | Set-Content (Join-Path $packageRoot "README.txt") -Encoding utf8
 
-          $updateZip = "poe2-market-terminal-win-x64.zip"
-          Compress-Archive -Path (Join-Path $appRoot "*") -DestinationPath $updateZip -Force
-          $hash = (Get-FileHash $updateZip -Algorithm SHA256).Hash.ToLower()
-          "$hash  $updateZip" | Set-Content "$updateZip.sha256" -Encoding ascii
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath "PoE2MarketTerminal-Portable-win-x64.zip" -Force
-          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath "PoE2MarketTerminal-Setup-win-x64.zip" -Force
 
           $env:RELEASE_VERSION = $env:RELEASE_TAG.TrimStart("v")
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "installer\PoE2MarketTerminal.iss"
@@ -154,10 +149,7 @@ jobs:
         shell: pwsh
         run: |
           $assets = @(
-            "poe2-market-terminal-win-x64.zip",
-            "poe2-market-terminal-win-x64.zip.sha256",
             "PoE2MarketTerminal-Portable-win-x64.zip",
-            "PoE2MarketTerminal-Setup-win-x64.zip",
             "dist/PoE2MarketTerminal-Setup-win-x64.exe"
           )
           if ($env:DRAFT_EXISTS -eq "true") {
