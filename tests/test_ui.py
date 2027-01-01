@@ -84,6 +84,17 @@ def test_opportunity_workspace_exposes_manual_fee_aware_profit_calculator():
     assert "fee_assumptions_missing" in script.text or "net_profit_total_divine" in script.text
 
 
+def test_saving_settings_refreshes_league_dependent_workspace_data():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    submit_start = source.index('$("#app-settings-form")?.addEventListener("submit"')
+    submit_end = source.index('$("#first-run-form")?.addEventListener("submit"', submit_start)
+    settings_submit = source[submit_start:submit_end]
+    assert "state.settings = result;" in settings_submit
+    assert "await refreshData();" in settings_submit
+
+
 def test_settings_expose_guided_pro_and_optional_league_start_guide():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
