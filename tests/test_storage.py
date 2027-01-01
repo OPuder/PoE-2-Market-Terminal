@@ -653,6 +653,7 @@ def test_store_upgrades_v3_database_without_losing_existing_market_data(tmp_path
     with sqlite3.connect(database) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         tables = {
-            row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
     assert "farm_research_runs" in tables
