@@ -774,6 +774,7 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [x] Publish v0.1.48 with portable ZIP and installer EXE.
 - [ ] Reproduce the user's reported live poe.ninja HTTP 500 using the newly expanded diagnostics; the provider-side root cause is not yet confirmed.
 - [x] Add a 24-hour freshness window for currency FX rates; stale and implausibly future-dated quotes are excluded from paper-trade conversion and wallet valuation.
+- [x] Scope paper-wallet FX conversion and profit-calculator currency rates to the active league; add Standard/Hardcore isolation regression tests.
 - [ ] Complete remaining paper-wallet/risk edge cases and cross-workspace valuation checks.
 - [ ] Expand historical database migration fixtures and perform real Windows restore/update acceptance.
 

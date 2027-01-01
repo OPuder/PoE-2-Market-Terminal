@@ -410,3 +410,37 @@ def test_paper_position_mark_uses_only_fresh_active_league_observations(tmp_path
     assert position["market_price_quote_currency"] == "Divine"
     assert position["market_price_age_hours"] == 0.5
     assert position["unrealized_pnl_divine"] == 1
+
+ 
+def test_paper_wallet_fx_rates_are_scoped_to_active_league(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "paper-fx-league.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 1000},
+    )
+    client.post("/api/paper/initialize")
+    for league, rate in (("Hardcore", 0.02), ("Standard", 0.01)):
+        store.add_observation(
+            MarketObservation(
+                source=f"{league} currency feed",
+                league=league,
+                item_name="Chaos Orb",
+                category=MarketCategory.CURRENCY,
+                price_amount=rate,
+                price_currency="Divine",
+                divine_value=rate,
+                price_kind=PriceKind.COMPLETED_TRADE,
+            )
+        )
+    portfolio = client.get("/api/paper").json()
+    assert portfolio["rates"]["chaos"] == 0.01
+    assert portfolio["summary"]["cash_divine"] == 110

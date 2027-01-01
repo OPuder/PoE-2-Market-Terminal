@@ -407,3 +407,22 @@ def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_pat
     assert position["cost_divine"] == 5
     assert position["average_cost_divine"] == 5
     assert reopened.paper_realized_pnl() == 2
+
+ 
+def test_currency_rates_can_be_scoped_to_a_specific_league(tmp_path):
+    store = MarketStore(tmp_path / "currency-rates-league.db")
+    for league, rate in (("Standard", 0.01), ("Hardcore", 0.02)):
+        store.add_observation(
+            MarketObservation(
+                source=f"{league} feed",
+                league=league,
+                item_name="Chaos Orb",
+                category=MarketCategory.CURRENCY,
+                price_amount=rate,
+                price_currency="Divine",
+                divine_value=rate,
+                price_kind=PriceKind.COMPLETED_TRADE,
+            )
+        )
+    assert store.get_currency_rates(league="Standard") == {"divine": 1.0, "chaos": 0.01}
+    assert store.get_currency_rates(league="Hardcore") == {"divine": 1.0, "chaos": 0.02}

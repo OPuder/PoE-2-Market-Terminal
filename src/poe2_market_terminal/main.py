@@ -491,7 +491,10 @@ def review_price_check_candidate(request: CandidateReviewRequest) -> dict[str, o
             request,
             store.recent_observations(limit=10_000),
             store.recent_mod_observations(limit=10_000),
-            store.get_currency_rates(max_age_hours=24),
+            store.get_currency_rates(
+                max_age_hours=24,
+                league=str(_settings_response()["active_league"]).strip(),
+            ),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
