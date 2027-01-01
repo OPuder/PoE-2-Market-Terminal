@@ -68,12 +68,16 @@ class MarketBackgroundWorker:
         )
         self._thread.start()
 
-    def stop(self) -> None:
+    def stop(self, timeout: float | None = 3) -> bool:
+        """Stop the background loop; pass None to wait until it has fully exited."""
         self._stop.set()
         if self._thread is not None:
-            self._thread.join(timeout=3)
+            self._thread.join(timeout=timeout)
+            if self._thread.is_alive():
+                return False
         with self._lock:
             self._state = "stopped"
+        return True
 
     def run_once(self) -> dict[str, object]:
         """Run one supported snapshot collection without overlapping another sync."""

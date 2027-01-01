@@ -123,8 +123,11 @@ async def restore_database_backup(request: Request) -> dict[str, object]:
         handle.write(payload)
     try:
         worker_was_running = market_worker.is_running
-        if worker_was_running:
-            market_worker.stop()
+        if worker_was_running and not market_worker.stop(timeout=None):
+            raise HTTPException(
+                status_code=503,
+                detail="Market worker did not stop; database restore was not started.",
+            )
         try:
             safety_backup = store.restore_from(temp_path)
         except (OSError, RuntimeError, ValueError) as exc:

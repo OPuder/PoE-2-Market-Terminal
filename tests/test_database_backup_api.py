@@ -57,3 +57,33 @@ def test_restore_api_rejects_invalid_file_without_changing_live_data(tmp_path, m
     assert response.status_code == 422
     assert store.get_player_profile()["divine_orbs"] == 88
     assert not list((tmp_path / "backups").glob("market.db.pre-restore-*.bak"))
+
+
+def test_restore_waits_for_worker_to_stop_before_replacing_database(tmp_path, monkeypatch):
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    store.save_player_profile(42, 0, 0)
+    backup = client.get("/api/data/backup")
+    store.save_player_profile(7, 0, 0)
+
+    calls = []
+
+    class RunningWorker:
+        is_running = True
+
+        def stop(self, *, timeout):
+            calls.append(("stop", timeout))
+            return True
+
+        def start(self):
+            calls.append(("start",))
+
+    monkeypatch.setattr(main, "market_worker", RunningWorker())
+    response = client.post(
+        "/api/data/restore",
+        content=backup.content,
+        headers={"content-type": "application/octet-stream"},
+    )
+
+    assert response.status_code == 200
+    assert calls == [("stop", None), ("start",)]
+    assert store.get_player_profile()["divine_orbs"] == 42

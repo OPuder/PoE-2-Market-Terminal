@@ -376,3 +376,35 @@ def test_sync_api_preserves_rate_limit_retry_after(monkeypatch):
     assert response.status_code == 429
     assert response.headers["retry-after"] == "1800"
     assert "rate limit" in response.json()["detail"]
+
+
+def test_worker_stop_can_wait_for_full_background_exit(monkeypatch, tmp_path):
+    threads = []
+
+    class FakeThread:
+        def __init__(self, *, target, name, daemon):
+            self.alive = False
+            self.join_timeout = "not-called"
+            threads.append(self)
+
+        def is_alive(self):
+            return self.alive
+
+        def start(self):
+            self.alive = True
+
+        def join(self, timeout=None):
+            self.join_timeout = timeout
+            self.alive = False
+
+    monkeypatch.setattr("poe2_market_terminal.worker.threading.Thread", FakeThread)
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "worker-stop-wait.db"),
+        make_settings(tmp_path),
+        SuccessfulClient,
+    )
+    worker.start()
+
+    assert worker.stop(timeout=None) is True
+    assert threads[0].join_timeout is None
+    assert worker.status()["state"] == "stopped"
