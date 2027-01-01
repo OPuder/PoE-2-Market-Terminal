@@ -308,9 +308,7 @@ def test_worker_marks_partial_sync_without_hiding_category_errors(tmp_path):
     status = worker.status()
 
     assert result["partial"] is True
-    assert result["category_errors"] == {
-        "Breach": "HTTP 500 Internal Server Error"
-    }
+    assert result["category_errors"] == {"Breach": "HTTP 500 Internal Server Error"}
     assert status["state"] == "partial"
     assert "1 categories failed" in status["last_error"]
     assert status["last_success_at"] is not None
