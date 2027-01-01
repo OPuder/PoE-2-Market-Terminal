@@ -105,9 +105,7 @@ def summarize_mod_observations(
         if not mods_key and values:
             base_medians[
                 (base_key, league_key, source_key, price_kind, currency_key, family_key, tier)
-            ] = (
-                median(values)
-            )
+            ] = median(values)
 
     for (
         base_key,
