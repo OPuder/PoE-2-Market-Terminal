@@ -71,7 +71,6 @@ def test_opportunity_cockpit_exposes_ranked_filters_and_manual_handoffs():
     assert "data-opportunity-market" in script.text
 
 
-
 def test_opportunity_workspace_exposes_manual_fee_aware_profit_calculator():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
