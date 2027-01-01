@@ -1,4 +1,9 @@
-from scripts.detect_release_changes import requires_release, write_github_output
+from scripts.detect_release_changes import (
+    changed_paths_since_release,
+    latest_published_release_tag,
+    requires_release,
+    write_github_output,
+)
 
 
 def test_application_and_installer_changes_require_release():
@@ -53,3 +58,25 @@ def test_latest_published_release_tag_returns_none_without_stable_release():
     assert latest_published_release_tag(
         [{"tagName": "v0.1.44", "isDraft": True, "isPrerelease": False}]
     ) is None
+
+
+def test_changed_paths_are_compared_with_published_release_not_last_push(monkeypatch):
+    from scripts import detect_release_changes
+
+    commands = []
+
+    def fake_check_output(command, text):
+        commands.append(command)
+        if command[:3] == ["git", "rev-list", "-n"]:
+            return "published-release-commit\n"
+        return "src/poe2_market_terminal/main.py\ntests/test_worker.py\n"
+
+    monkeypatch.setattr(detect_release_changes.subprocess, "check_output", fake_check_output)
+
+    paths = changed_paths_since_release("v0.1.43", "current-head")
+
+    assert paths == ["src/poe2_market_terminal/main.py", "tests/test_worker.py"]
+    assert commands == [
+        ["git", "rev-list", "-n", "1", "v0.1.43"],
+        ["git", "diff", "--name-only", "published-release-commit", "current-head"],
+    ]
