@@ -610,11 +610,11 @@ The following milestones are implemented on `main` and included in release `v0.1
 1. [x] **Market Regime Dashboard v1** — compact dedicated workspace with tracked-market breadth, up/down/flat counts, category median movement, volatility, sample depth and age; uses stored observations only and isolates source, league and quote currency. Remaining: validate against real stored observations and refine thresholds.
 2. [x] **Currency and item watchlists** — persistent user-selected targets, absolute Divine target and optional additional discount vs a 7-day same-kind median (minimum three comparable observations); clear native quote, Divine conversion, source and freshness. Reuses existing alert infrastructure and does not add polling.
 3. [x] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; signal-family filters, evidence explanations and one-click manual Price Checker navigation. Uses existing stored API results and adds no polling loop.
-4. [ ] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status.
-5. [ ] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
+4. [x] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status. Implemented in v1 with explicit fee completeness and active-league FX.
+5. [x] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping. Implemented with separate listing/completed-trade evidence and no automated trade-site access.
 6. [ ] **Evidence-based farm/craft research** — compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
 7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
-8. [ ] **Portfolio mark-to-market integrity** — scope position valuation to the active league and fresh comparable quotes; expose quote currency, price kind, source and age; keep unknown values unknown.
+8. [x] **Portfolio mark-to-market integrity** — scope position valuation and currency FX to the active league and fresh observations; expose quote currency, price kind, source and age; keep unknown values unknown.
 
 ### Implemented increment — Fee-aware profit calculator v1 (CI verification pending)
 
@@ -775,6 +775,7 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [ ] Reproduce the user's reported live poe.ninja HTTP 500 using the newly expanded diagnostics; the provider-side root cause is not yet confirmed.
 - [x] Add a 24-hour freshness window for currency FX rates; stale and implausibly future-dated quotes are excluded from paper-trade conversion and wallet valuation.
 - [x] Scope paper-wallet FX conversion and profit-calculator currency rates to the active league; add Standard/Hardcore isolation regression tests.
+- [x] Scope paper-wallet, paper-trade and candidate-review FX rates to the active league; regression tests cover Standard/Hardcore separation.
 - [ ] Complete remaining paper-wallet/risk edge cases and cross-workspace valuation checks.
 - [ ] Expand historical database migration fixtures and perform real Windows restore/update acceptance.
 
@@ -854,6 +855,7 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [x] Add storage regression tests for currency-vs-item isolation, persistence and invalid currency filters.
 - [x] Optional historical discount threshold (7-day median, same league/category/item identity and same price kind; at least three prior comparable observations).
 - [x] Preserve and display native currency quote alongside Divine conversion when available.
+- [x] Re-arm a triggered percentage watch when its historical-discount condition clears, even if its absolute ceiling has not been crossed.
 - [ ] Packaged Windows interactive acceptance remains follow-up work.
 - [ ] CI quality gate and Windows packaging for this increment pending.
 

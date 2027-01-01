@@ -419,3 +419,62 @@ def test_watchlist_discount_alert_rearms_when_discount_condition_clears(tmp_path
     assert store.list_price_alerts()[0]["armed"] is True
     store.add_observation(make_observation(price=8))
     assert len(store.list_price_alert_events()) == 2
+
+
+def test_legacy_price_alert_tables_migrate_watch_and_event_evidence_columns(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy-alert-schema.db"
+    with sqlite3.connect(database) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE price_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_query TEXT NOT NULL,
+                league TEXT NOT NULL,
+                target_divine REAL NOT NULL,
+                max_age_hours INTEGER NOT NULL DEFAULT 24,
+                price_kind TEXT NOT NULL DEFAULT 'any',
+                enabled INTEGER NOT NULL DEFAULT 1,
+                armed INTEGER NOT NULL DEFAULT 1,
+                expires_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            INSERT INTO price_alerts (id, item_query, league, target_divine)
+            VALUES (1, 'Temporalis', 'Standard', 10);
+            CREATE TABLE price_alert_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                alert_id INTEGER NOT NULL REFERENCES price_alerts(id) ON DELETE CASCADE,
+                observation_id INTEGER NOT NULL,
+                item_name TEXT NOT NULL,
+                league TEXT NOT NULL,
+                price_divine REAL NOT NULL,
+                price_kind TEXT NOT NULL,
+                source TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                read_at TEXT,
+                UNIQUE(alert_id, observation_id)
+            );
+            INSERT INTO price_alert_events (
+                alert_id, observation_id, item_name, league, price_divine,
+                price_kind, source, observed_at
+            ) VALUES (1, 7, 'Temporalis', 'Standard', 8, 'listing', 'legacy', '2026-12-31T12:00:00+00:00');
+            """
+        )
+
+    store = MarketStore(database)
+    alert = store.list_price_alerts()[0]
+    event = store.list_price_alert_events()[0]
+    assert alert["watch_type"] == "item"
+    assert alert["min_discount_pct"] is None
+    assert event["historical_median_divine"] is None
+    assert event["discount_pct"] is None
+    new_alert = store.create_price_alert(
+        item_query="Headhunter",
+        league="Standard",
+        target_divine=20,
+        min_discount_pct=15,
+    )
+    assert new_alert["min_discount_pct"] == 15
