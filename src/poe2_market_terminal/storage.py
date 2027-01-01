@@ -513,7 +513,9 @@ class MarketStore:
             raise ValueError("Unsupported alert price type.")
         if watch_type not in {"item", "currency"}:
             raise ValueError("Watch type must be item or currency.")
-        if watch_type == "currency" and (item_base.strip() or item_family or tier is not None or mods):
+        if watch_type == "currency" and (
+            item_base.strip() or item_family or tier is not None or mods
+        ):
             raise ValueError("Currency watches cannot include item-specific filters.")
         if item_family not in {"", "equipment", "tablet", "waystone"}:
             raise ValueError("Invalid item family.")

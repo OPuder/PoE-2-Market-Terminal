@@ -11,9 +11,15 @@ def matches_watch_target(alert: dict[str, object], observation: MarketObservatio
     """Match item identity and market scope without applying the alert price threshold."""
     if observation.price_kind.value not in {"listing", "completed_trade"}:
         return False
-    if str(alert.get("watch_type", "item")) == "currency" and observation.category.value != "currency":
+    if (
+        str(alert.get("watch_type", "item")) == "currency"
+        and observation.category.value != "currency"
+    ):
         return False
-    if str(alert.get("watch_type", "item")) == "item" and observation.category.value == "currency":
+    if (
+        str(alert.get("watch_type", "item")) == "item"
+        and observation.category.value == "currency"
+    ):
         return False
     if str(alert.get("league", "")).casefold() != observation.league.casefold():
         return False

@@ -381,8 +381,6 @@ function renderAlerts() {
   if (league && state.settings && document.activeElement?.form !== $("#price-alert-form")) league.value = state.settings.active_league || state.settings.league_selection;
   const watchLeague = $("#watchlist-league");
   if (watchLeague && state.settings && document.activeElement?.form !== $("#watchlist-form")) watchLeague.value = state.settings.active_league || state.settings.league_selection;
-  const watchLeague = $("#watchlist-league");
-  if (watchLeague && state.settings && document.activeElement?.form !== $("#watchlist-form")) watchLeague.value = state.settings.active_league || state.settings.league_selection;
   $("#alerts-unread-count").textContent = String(state.alertEvents.filter((entry) => !entry.read).length);
 }
 function renderWatchlist() {
