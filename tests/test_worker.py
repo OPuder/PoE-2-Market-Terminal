@@ -688,7 +688,8 @@ def test_partial_sync_does_not_mark_research_tasks_stale(tmp_path):
     store.update_research_task(task["id"], status="ready_for_review")
 
     class PartialResearchClient:
-        last_collection_errors = {"PrecursorTablets": "HTTP 503"}
+        def __init__(self):
+            self.last_collection_errors = {"PrecursorTablets": "HTTP 503"}
 
         def collect(self, league):
             return [], [], {"Currency": 12}
