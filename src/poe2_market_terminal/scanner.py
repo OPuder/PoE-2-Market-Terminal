@@ -102,7 +102,8 @@ def scan_price_deviations(
         else:
             stability_score = 3.0
         volume = latest.volume_primary_value
-        if volume is None:
+        if volume is None or not math.isfinite(volume) or volume < 0:
+            volume = None
             volume_score = 0.0
         else:
             volume_score = min(20.0, 5.0 + math.log10(volume + 1) * 2.5)
