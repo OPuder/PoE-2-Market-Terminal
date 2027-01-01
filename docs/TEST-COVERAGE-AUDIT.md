@@ -45,6 +45,14 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
 | Windows installer / portable | `.github/workflows/ci.yml`; run #497 built both packages, smoke-tested portable and installer packages, and successfully published v0.1.45. Real interactive startup, installed in-place update and user-data preservation on the user's PC remain open. |
 
+## Implemented increment — fee-aware profit calculator v1 (CI verification pending)
+
+- New `POST /api/profit/calculate` endpoint calculates manual buy/sale scenarios in Divine equivalents.
+- Currency conversion accepts only the existing local fresh-rate store (24-hour maximum); missing Exalted/Chaos rates remain unavailable.
+- Gross profit is distinct from net profit. Net is withheld until both percentage and fixed fee inputs are explicitly supplied; zero is accepted only as a user-entered assumption.
+- Percentage/fixed fees are not represented as official PoE2 fees. Listing prices, completed-trade references and manual estimates retain separate warnings.
+- New tests cover calculation arithmetic, quantity, fee completeness/validation, FX conversion and missing FX, break-even, price-basis warning, API freshness window and UI contract. CI verification pending.
+
 ## Work completed in this audit pass
 
 ### Verified — portfolio mark-to-market scope (workflow #540 quality gate)

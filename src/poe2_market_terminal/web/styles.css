@@ -286,3 +286,17 @@
 .opportunity-card-actions .button{padding:7px 10px;font-size:9px}
 @media(max-width:850px){.opportunity-toolbar{align-items:flex-start;flex-direction:column}.opportunity-controls{width:100%;flex-wrap:wrap}.opportunity-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.opportunity-kpis{grid-template-columns:1fr}.opportunity-grid{padding:0 10px}.opportunity-card{padding:12px}.opportunity-controls select{min-width:0;width:100%}}
+
+
+
+/* Manual fee-aware profit calculator */
+.profit-calculator-panel{margin-top:16px;padding:18px}
+.profit-calculator-panel>.panel-head{margin-bottom:16px}
+.profit-calculator-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.profit-calculator-result{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:7px;background:#141912}
+.profit-result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.profit-result-grid>div{display:grid;gap:6px;padding:12px;border:1px solid #30372d;border-radius:6px}
+.profit-result-grid span{font-size:9px;color:var(--muted)}
+.profit-result-grid strong{font:600 19px var(--display);color:#e2d0a1}
+@media(max-width:850px){.profit-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.profit-calculator-panel{padding:12px}.profit-result-grid{grid-template-columns:1fr}}

@@ -201,6 +201,28 @@
           <div class="panel-head"><div><h3>Ranked research queue</h3><p id="opportunity-status">Signals are assembled from the latest stored API results.</p></div><span class="muted-caption">NO AUTOMATIC TRADING</span></div>
           <div id="opportunity-cards" class="opportunity-grid"><div class="empty-state"><strong>Loading opportunity evidence</strong><p>Refresh the local market data to build the research queue.</p></div></div>
         </div>
+        <section class="panel profit-calculator-panel">
+          <div class="panel-head"><div><div class="eyebrow">MANUAL TRADE REVIEW</div><h3>Fee-aware profit calculator</h3><p>Compare a manual buy price with a sale scenario. Currency conversion uses only fresh local market rates.</p></div><span class="source-status">NO AUTO-TRADING</span></div>
+          <form id="profit-calculator-form" class="mod-form">
+            <div class="form-row three">
+              <label>Buy price<input name="buy_price" type="number" min="0.000001" step="any" value="1" required></label>
+              <label>Buy currency<select name="buy_currency"><option value="divine">Divine</option><option value="exalted">Exalted</option><option value="chaos">Chaos</option></select></label>
+              <label>Quantity<input name="quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
+            </div>
+            <div class="form-row three">
+              <label>Expected sale price<input name="sale_price" type="number" min="0.000001" step="any" value="1.2" required></label>
+              <label>Sale currency<select name="sale_currency"><option value="divine">Divine</option><option value="exalted">Exalted</option><option value="chaos">Chaos</option></select></label>
+              <label>Sale evidence<select name="sale_price_basis"><option value="completed_trade">Completed trade reference</option><option value="listing">Active listing only</option><option value="manual_estimate">Manual estimate</option></select></label>
+            </div>
+            <div class="form-row three">
+              <label>Extra cost / item (DIV)<input name="additional_cost_divine" type="number" min="0" step="any" value="0" required></label>
+              <label>Fee percentage % <span class="optional-label">blank = unknown</span><input name="fee_pct" type="number" min="0" max="100" step="any" placeholder="Enter 0 if none"></label>
+              <label>Fixed fee / item <span class="optional-label">in sale currency · blank = unknown</span><input name="fixed_fee_sale_currency" type="number" min="0" step="any" placeholder="Enter 0 if none"></label>
+            </div>
+            <div class="profit-calculator-actions"><button class="button button-primary" type="submit">Calculate profit</button><span id="profit-calculator-feedback" class="settings-help" aria-live="polite">Fees are unknown until both fee fields are entered. Gross and net results stay separate.</span></div>
+          </form>
+          <div id="profit-calculator-result" class="profit-calculator-result" hidden aria-live="polite"></div>
+        </section>
         <div class="notice-panel"><b>Research signals, not guaranteed profit</b><p>Item deviations compare historical observations; currency pulse uses stored exchange snapshots; exchange matrix rates are aggregate indicative quotes. None proves executable liquidity, net margin, an available order or a completed sale. Confirm every candidate manually on the official trade site.</p><div class="opportunity-actions"><button class="button button-secondary" type="button" data-open-view="scanner">Open full scanner</button><button class="button button-secondary" type="button" data-open-view="market">Explore stored market</button><button class="button button-secondary" type="button" data-opportunity-price-check>Manual item price check</button></div></div>
       </section>
 

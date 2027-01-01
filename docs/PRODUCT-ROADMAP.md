@@ -616,6 +616,15 @@ The following milestones are implemented on `main` and included in release `v0.1
 7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
 8. [ ] **Portfolio mark-to-market integrity** — scope position valuation to the active league and fresh comparable quotes; expose quote currency, price kind, source and age; keep unknown values unknown.
 
+### Implemented increment — Fee-aware profit calculator v1 (CI verification pending)
+
+- Added `POST /api/profit/calculate` and a dedicated calculator inside the Opportunity Cockpit.
+- Buy and sale prices can use Divine, Exalted or Chaos. Non-Divine conversions use the local store's fresh-rate policy (maximum 24 hours); missing rates return an explicit unavailable result rather than a guessed conversion.
+- Gross profit is available independently. Net profit remains null until both fee fields are explicitly supplied; entering zero is the user's explicit no-fee assumption.
+- Percentage and fixed per-item fees are user inputs only. No undocumented or unverified in-game fee schedule is embedded.
+- Sale evidence is labelled as completed-trade reference, active listing or manual estimate. Listing prices are explicitly not guaranteed sale proceeds.
+- Added calculation, validation, FX-missing, fee-missing, break-even, API and UI-contract regression tests. CI verification pending.
+
 ### Verified increment — Opportunity cockpit implementation (CI verification pending)
 
 - Added a dedicated Opportunity Cockpit view with a ranked research queue across item scanner signals, non-neutral Currency Pulse candidates and indicative Exchange Matrix pairs.

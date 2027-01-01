@@ -1259,3 +1259,69 @@ loadResearchQueue();
 loadWorkerStatus();
 window.setInterval(refreshData, 60000);
 window.setInterval(loadWorkerStatus, 60000);
+
+
+// Manual fee-aware profit scenario. No fee schedule is assumed by the application.
+$("#profit-calculator-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const optionalNumber = (name) => {
+    const value = String(data.get(name) ?? "").trim();
+    return value === "" ? null : Number(value);
+  };
+  const payload = {
+    buy_price: Number(data.get("buy_price")),
+    buy_currency: String(data.get("buy_currency")),
+    sale_price: Number(data.get("sale_price")),
+    sale_currency: String(data.get("sale_currency")),
+    quantity: Number(data.get("quantity")),
+    additional_cost_divine: Number(data.get("additional_cost_divine")),
+    fee_pct: optionalNumber("fee_pct"),
+    fixed_fee_sale_currency: optionalNumber("fixed_fee_sale_currency"),
+    sale_price_basis: String(data.get("sale_price_basis")),
+  };
+  const feedback = $("#profit-calculator-feedback");
+  const resultNode = $("#profit-calculator-result");
+  feedback.textContent = "Calculating with fresh stored currency rates…";
+  resultNode.hidden = true;
+  try {
+    const response = await fetch("/api/profit/calculate", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail)
+        ? result.detail.map((entry) => entry.msg).join("; ")
+        : result.detail;
+      throw new Error(detail || "Could not calculate profit.");
+    }
+    if (result.status === "missing_fx") {
+      resultNode.innerHTML = "<p class='settings-help'>" + escapeHtml(result.message) + "</p>";
+    } else {
+      const money = (value) => value == null ? "—" : Number(value).toFixed(3) + " DIV";
+      const netClass = result.net_profit_total_divine == null
+        ? ""
+        : result.net_profit_total_divine >= 0 ? "ev-positive" : "ev-negative";
+      resultNode.innerHTML = `
+        <div class="profit-result-grid">
+          <div><span>Gross profit / item</span><strong>${money(result.gross_profit_per_item_divine)}</strong></div>
+          <div><span>Gross total</span><strong>${money(result.gross_profit_total_divine)}</strong></div>
+          <div><span>Fees / item</span><strong>${money(result.fee_per_item_divine)}</strong></div>
+          <div><span>Net profit / item</span><strong class="${netClass}">${money(result.net_profit_per_item_divine)}</strong></div>
+          <div><span>Net total</span><strong class="${netClass}">${money(result.net_profit_total_divine)}</strong></div>
+          <div><span>Break-even sale price</span><strong>${money(result.break_even_sale_price_divine)}</strong></div>
+        </div>
+        <p class="settings-help">${escapeHtml(result.message)} FX window: maximum 24 hours. ${escapeHtml(result.sale_price_warning)}</p>
+      `;
+    }
+    resultNode.hidden = false;
+    feedback.textContent = result.status === "missing_fx"
+      ? "No result shown because a fresh currency rate is missing."
+      : "Scenario calculated. Only the values you entered are included.";
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not calculate profit.");
+  }
+});

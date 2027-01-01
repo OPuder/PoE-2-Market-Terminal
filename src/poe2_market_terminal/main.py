@@ -30,6 +30,7 @@ from .mod_valuation import (
     summarize_mod_observations,
 )
 from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
+from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .price_check import (
     PriceCheckRequest,
     PriceListingRequest,
@@ -817,6 +818,13 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     result = calculate_crafting_ev(request)
     result["market_context"] = _crafting_market_context(request)
     return result
+
+
+@app.post("/api/profit/calculate")
+def calculate_single_item_profit(request: ProfitCalculationRequest) -> dict[str, object]:
+    """Calculate gross/net scenario using only fresh locally observed currency rates."""
+    rates = store.get_currency_rates(max_age_hours=24)
+    return calculate_profit(request, rates)
 
 
 @app.get("/api/alerts")

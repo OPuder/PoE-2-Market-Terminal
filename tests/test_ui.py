@@ -69,3 +69,17 @@ def test_opportunity_cockpit_exposes_ranked_filters_and_manual_handoffs():
     assert "buildOpportunityFeed" in script.text
     assert "loadOpportunityCockpit" in script.text
     assert "data-opportunity-market" in script.text
+
+
+
+def test_opportunity_workspace_exposes_manual_fee_aware_profit_calculator():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="profit-calculator-form"' in dashboard.text
+    assert 'name="fee_pct"' in dashboard.text
+    assert 'name="fixed_fee_sale_currency"' in dashboard.text
+    assert 'name="sale_price_basis"' in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert '/api/profit/calculate' in script.text
+    assert 'fee_assumptions_missing' in script.text or 'net_profit_total_divine' in script.text
