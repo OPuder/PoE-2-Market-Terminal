@@ -194,3 +194,27 @@ def test_alert_history_unread_badge_uses_unbounded_count_endpoint():
     assert 'fetch("/api/alerts/events/unread-count")' in script.text
     assert "state.alertUnreadCount = Number(unreadCount.unread_count || 0)" in script.text
     assert "String(state.alertUnreadCount)" in script.text
+
+
+def test_paper_risk_settings_form_is_connected_to_persisted_api():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    for field in (
+        "preset",
+        "reserve_mode",
+        "reserve_value",
+        "max_position_divine",
+        "max_invested_divine",
+        "max_loss_per_position_divine",
+        "max_open_positions",
+    ):
+        assert f'name="{field}"' in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'riskForm?.addEventListener("submit"' in script.text
+    assert 'fetch("/api/paper/risk-settings"' in script.text
+    assert 'method: "PUT"' in script.text
+    assert "await loadPaper()" in script.text
+    assert "renderSettings()" in script.text
+    assert "Risk limits saved." in script.text
