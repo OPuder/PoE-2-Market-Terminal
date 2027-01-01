@@ -256,3 +256,30 @@ test("workerStatusLabel makes partial provider failures visible without a hover 
   }), "PARTIAL · 1 CATEGORY FAILED");
   assert.equal(workerStatusLabel({ state: "idle", last_result: { category_errors: {} } }), "IDLE");
 });
+
+
+
+test("buildOpportunityFeed preserves source, league and distinct source identities", () => {
+  const { buildOpportunityFeed } = require("../src/poe2_market_terminal/web/ui-utils.js");
+  const feed = buildOpportunityFeed({
+    currencyPulse: [
+      { item_name: "Chaos Orb", signal: "buy_watch", price: 8, quote_currency: "Divine",
+        source: "poe.ninja", league: "Standard", observed_at: "2027-01-01T00:00:00Z", age_hours: 1 },
+      { item_name: "Chaos Orb", signal: "buy_watch", price: 9, quote_currency: "Divine",
+        source: "manual", league: "Standard", observed_at: "2027-01-01T00:00:00Z", age_hours: 1 },
+    ],
+    exchangeMatrix: { pairs: [
+      { from_currency: "Divine", to_currency: "Chaos", rate: 100, quote_currency: "Chaos",
+        source: "poe.ninja", league: "Standard", price_kind: "listing", age_hours: 2 },
+    ] },
+  });
+  assert.equal(feed.length, 3);
+  assert.equal(feed[0].source, "poe.ninja");
+  assert.equal(feed[1].source, "manual");
+  assert.notEqual(feed[0].id, feed[1].id);
+  assert.equal(feed[0].league, "Standard");
+  assert.equal(feed[0].ageHours, 1);
+  assert.equal(feed[2].source, "poe.ninja");
+  assert.equal(feed[2].league, "Standard");
+  assert.equal(feed[2].ageHours, 2);
+});
