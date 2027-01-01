@@ -600,7 +600,7 @@ The following milestones are implemented on `main` and included in release `v0.1
 
 ## 12. Next delivery sequence — Market Regime to Hideout Warrior cockpit
 
-1. [ ] **Market Regime Dashboard** — category/currency breadth, trend direction, momentum, volatility, sample depth and freshness; distinguish market-wide movement from isolated item spikes.
+1. [x] **Market Regime Dashboard v1** — compact dedicated workspace with tracked-market breadth, up/down/flat counts, category median movement, volatility, sample depth and age; uses stored observations only and isolates source, league and quote currency. Remaining: validate against real stored observations and refine thresholds.
 2. [ ] **Currency and item watchlists** — persistent user-selected targets, configurable thresholds and clear last-observed status; reuse existing alert infrastructure rather than duplicate it.
 3. [ ] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; filters, explanations and one-click manual Price Checker handoff.
 4. [ ] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status.
@@ -610,6 +610,10 @@ The following milestones are implemented on `main` and included in release `v0.1
 
 ### Market Regime Dashboard — acceptance criteria
 
+- [x] Use stored observations only; no new polling loop or increase in public API request volume.
+- [x] Provide a compact dedicated view with summary KPIs, breadth bar, category cards and a concise largest-movements table.
+- [x] Keep league, source, price kind and quote currency isolated within each comparable price series.
+- [x] Add deterministic unit tests for rising/falling/mixed markets, insufficient history, stale observations and source/league/quote-currency separation.
 - Use stored observations only; do not add a new polling loop or increase public API request volume.
 - Keep league, source, price kind and quote currency isolated where comparisons require it.
 - Show trend/momentum and volatility only when the minimum history requirement is met.
