@@ -33,8 +33,7 @@ def test_regime_detects_broad_uptrend_and_category_breadth():
     rows = []
     for name in ("A", "B", "C"):
         rows.extend(
-            observation(name, price, hour)
-            for hour, price in enumerate([10, 10, 10, 10, 10, 12])
+            observation(name, price, hour) for hour, price in enumerate([10, 10, 10, 10, 10, 12])
         )
     result = summarize_market_regime(rows, league="Standard")
     assert result["status"] == "broad_uptrend"
