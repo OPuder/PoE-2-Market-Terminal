@@ -15,9 +15,9 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds. Frontend contract coverage also verifies the paper trade submit path, loss-warning threshold, 60-second refresh-driven alert polling and notification click-through to the matching event.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
-- Latest published release is **v0.1.79** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.79)).
-  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.79/PoE2MarketTerminal-Portable-win-x64.zip)
-  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.79/PoE2MarketTerminal-Setup-win-x64.exe)
+- Latest published release is **v0.1.83** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.83)).
+  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.83/PoE2MarketTerminal-Portable-win-x64.zip)
+  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.83/PoE2MarketTerminal-Setup-win-x64.exe)
 - These CI checks include package smoke tests and an upgrade/data-preservation path, but do not prove interactive GUI behavior, real PoE clipboard/hotkey behavior, live provider availability or notification/audio delivery while minimized on the user's own Windows installation.
 
 ## Backend modules and test mapping
@@ -159,7 +159,7 @@ The user has inspected the Windows application and considers its appearance broa
 - Alert API lifecycle test covers creation, event generation, pausing, resuming/rearming, deletion with event cascade, and automatic disabling after expiry.
 - Paper risk-setting persistence now rejects NaN and infinite numeric limits before writing to SQLite; regression tests confirm invalid values cannot overwrite a previously valid configuration.
 - Workflow `53194111735` passed 281 Python tests at 87% total coverage. Ruff, frontend utility/syntax checks, dependency audit and distribution validation passed.
-- Follow-up workflow `53194411587` passed 283 Python tests at 87% total coverage. New frontend source-contract tests verify paper trade form → `POST /api/paper/trades` → portfolio render, loss-warning threshold handling, periodic refresh-driven alert polling, new-event notification dispatch and click-through to the matching history event.
+- Follow-up workflow `53194411587` passed 283 Python tests at 87% total coverage. New frontend source-contract tests verify paper trade form → `POST /api/paper/trades` → portfolio render, loss-warning threshold handling, periodic refresh-driven alert polling, new-event notification dispatch and click-through to the matching history event. The application change was packaged and published as v0.1.83; native build, portable/installer smoke tests and publication all passed in workflow `53194298006`.
 
 
 ## Settings-to-workspace and worker league propagation regression — 2027-01-01
