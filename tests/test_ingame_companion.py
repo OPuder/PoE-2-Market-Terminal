@@ -90,9 +90,7 @@ def test_hotkey_listener_marks_non_windows_platform_unsupported(monkeypatch, tmp
 
     fake_store = FakeStore(tmp_path / "market.db")
     monkeypatch.setattr(
-        config.Settings,
-        "from_env",
-        lambda: SimpleNamespace(database_path=tmp_path / "market.db"),
+        config.Settings, "from_env", lambda: SimpleNamespace(database_path=tmp_path / "market.db")
     )
     monkeypatch.setattr(storage, "MarketStore", lambda _path: fake_store)
     monkeypatch.setattr(ingame_companion.sys, "platform", "linux")
@@ -147,14 +145,14 @@ def test_hotkey_listener_registers_opens_price_check_and_unregisters(monkeypatch
     fake_store = FakeStore(tmp_path / "market.db")
     user32 = FakeUser32()
     monkeypatch.setattr(
-        config.Settings,
-        "from_env",
-        lambda: SimpleNamespace(database_path=tmp_path / "market.db"),
+        config.Settings, "from_env", lambda: SimpleNamespace(database_path=tmp_path / "market.db")
     )
     monkeypatch.setattr(storage, "MarketStore", lambda _path: fake_store)
     monkeypatch.setattr(ingame_companion.sys, "platform", "win32")
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
-    monkeypatch.setattr(ingame_companion, "_read_windows_clipboard", lambda: "Rarity: Rare\\nDoom Grip")
+    monkeypatch.setattr(
+        ingame_companion, "_read_windows_clipboard", lambda: "Rarity: Rare\\nDoom Grip"
+    )
     opened = []
     monkeypatch.setattr(ingame_companion.webbrowser, "open", opened.append)
 
@@ -189,9 +187,7 @@ def test_hotkey_listener_marks_registration_conflict(monkeypatch, tmp_path):
 
     fake_store = FakeStore(tmp_path / "market.db")
     monkeypatch.setattr(
-        config.Settings,
-        "from_env",
-        lambda: SimpleNamespace(database_path=tmp_path / "market.db"),
+        config.Settings, "from_env", lambda: SimpleNamespace(database_path=tmp_path / "market.db")
     )
     monkeypatch.setattr(storage, "MarketStore", lambda _path: fake_store)
     monkeypatch.setattr(ingame_companion.sys, "platform", "win32")
