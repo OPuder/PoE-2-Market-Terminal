@@ -78,6 +78,7 @@
         itemFamily: String(row.item_family || "equipment"),
         tier: row.tier == null ? null : Number(row.tier),
         league: String(row.league || ""),
+        canReview: row.price_kind === "listing" && Number(row.current_price_amount) > 0 && Boolean(row.item_base && row.league),
       });
     }
     const pulseLabels = {

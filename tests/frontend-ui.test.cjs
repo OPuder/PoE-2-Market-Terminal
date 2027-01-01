@@ -162,6 +162,7 @@ test("buildOpportunityFeed merges item, currency and exchange evidence without u
   assert.equal(feed[0].itemBase, "Expert Ring");
   assert.equal(feed[0].itemFamily, "equipment");
   assert.equal(feed[0].scannerIndex, 0);
+  assert.equal(feed[0].canReview, true);
   assert.equal(feed[1].action, "MOMENTUM UP");
   assert.equal(feed[1].priceKind, "listing");
   assert.equal(feed[2].signal, "indicative");
