@@ -931,4 +931,4 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [ ] Build confidence intervals / yield forecasts only from sufficient user-recorded samples with explicit sample sizes and uncertainty; do not imply sample average is a guaranteed future result.
 
 
-- Farm Research history is stored in the main SQLite database (schema v4), so existing backup/restore and safety-copy flows carry it automatically. Automated coverage verifies create/list/edit/delete, database reopen, and backup/restore preservation.
+- Farm Research history is stored in the main SQLite database (schema v4), so existing backup/restore and safety-copy flows carry it automatically. Automated coverage verifies create/list/edit/delete, database reopen, and backup/restore preservation. A dedicated schema-v3-to-v4 upgrade fixture also verifies that existing profile and market observations survive creation of the new table.

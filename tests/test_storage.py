@@ -621,3 +621,42 @@ def test_farm_research_runs_persist_update_and_delete(tmp_path):
     assert reopened.delete_farm_research_run(created["id"]) is True
     assert reopened.delete_farm_research_run(created["id"]) is False
     assert reopened.list_farm_research_runs() == []
+
+
+
+def test_store_upgrades_v3_database_without_losing_existing_market_data(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "v3-market.db"
+    store = MarketStore(database)
+    store.save_player_profile(3, 4, 5)
+    store.add_observation(
+        MarketObservation(
+            source="legacy v3",
+            league="Standard",
+            item_name="Divine Orb",
+            price_amount=1.5,
+            price_currency="Divine",
+        )
+    )
+
+    # Version 3 predates persisted Farm Research runs.
+    with sqlite3.connect(database) as connection:
+        connection.execute("DROP TABLE farm_research_runs")
+        connection.execute("PRAGMA user_version = 3")
+
+    upgraded = MarketStore(database)
+    assert upgraded.get_player_profile()["divine_orbs"] == 3
+    assert upgraded.get_player_profile()["exalted_orbs"] == 4
+    assert upgraded.get_player_profile()["chaos_orbs"] == 5
+    assert upgraded.count() == 1
+    assert upgraded.recent_observations()[0].source == "legacy v3"
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+    assert "farm_research_runs" in tables
