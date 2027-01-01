@@ -12,6 +12,7 @@ const {
   portfolioGuardrailSummary,
   experiencePresentation,
   alertPriceLabel,
+  workerStatusLabel,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
@@ -241,4 +242,17 @@ test("alertPriceLabel never presents an unconverted native quote as Divine", () 
   assert.equal(alertPriceLabel({ price_divine: null, price_amount: 150, price_currency: "Chaos" }), "150 Chaos (not normalized)");
   assert.equal(alertPriceLabel({ price_divine: null, price_amount: 2, price_currency: "Exalted" }), "2 Exalted (not normalized)");
   assert.equal(alertPriceLabel({ price_divine: null }), "Price unavailable");
+});
+
+
+test("workerStatusLabel makes partial provider failures visible without a hover tooltip", () => {
+  assert.equal(workerStatusLabel({
+    state: "partial",
+    last_result: { category_errors: { Breach: "HTTP 500", Delirium: "invalid JSON" } },
+  }), "PARTIAL · 2 CATEGORIES FAILED");
+  assert.equal(workerStatusLabel({
+    state: "partial",
+    last_result: { category_errors: { Currency: "HTTP 500" } },
+  }), "PARTIAL · 1 CATEGORY FAILED");
+  assert.equal(workerStatusLabel({ state: "idle", last_result: { category_errors: {} } }), "IDLE");
 });

@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, experiencePresentation } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -618,9 +618,9 @@ async function loadWorkerStatus() {
     const worker = await readJsonResponse(response, "Worker status");
     const next = worker.next_run_at ? niceDate(worker.next_run_at) : "not scheduled";
     const last = worker.last_success_at ? niceDate(worker.last_success_at) : "not yet";
-    const state = String(worker.state || "unknown").replaceAll("_", " ").toUpperCase();
-    status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
     const categoryErrors = worker.last_result?.category_errors || {};
+    const state = workerStatusLabel(worker);
+    status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
     const categoryDetails = Object.entries(categoryErrors).map(([category, error]) => `${category}: ${error}`);
     status.title = [worker.last_error, ...categoryDetails, worker.scope].filter(Boolean).join("\n");
   } catch (error) {

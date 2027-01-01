@@ -160,12 +160,21 @@
     return "Price unavailable";
   };
 
+  const workerStatusLabel = (worker) => {
+    const state = String(worker?.state || "unknown").replaceAll("_", " ").toUpperCase();
+    const errors = worker?.last_result?.category_errors;
+    const failedCount = errors && typeof errors === "object" ? Object.keys(errors).length : 0;
+    return worker?.state === "partial"
+      ? `${state} · ${failedCount} ${failedCount === 1 ? "CATEGORY" : "CATEGORIES"} FAILED`
+      : state;
+  };
+
   const experiencePresentation = (settings) => ({
     mode: settings?.experience_mode === "pro" ? "pro" : "guided",
     leagueStartGuideEnabled: settings?.league_start_guide_enabled !== false,
   });
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, experiencePresentation });
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);
