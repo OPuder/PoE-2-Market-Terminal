@@ -6,7 +6,7 @@ import os
 import socket
 import threading
 import time
-import tkinter.messagebox as messagebox
+from tkinter import messagebox
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -22,10 +22,7 @@ URL = f"http://{HOST}:{PORT}"
 
 
 def _error(title: str, message: str) -> None:
-    try:
-        messagebox.showerror(title, message)
-    except Exception:
-        pass
+    messagebox.showerror(title, message)
 
 
 def main() -> int:
@@ -106,7 +103,7 @@ def main() -> int:
             background_color="#101014",
         )
         webview.start()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - surface native WebView backend failures to the user.
         _error(
             "Desktop window could not start",
             "The Microsoft Edge WebView2 Runtime may be missing. "
