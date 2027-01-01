@@ -632,7 +632,7 @@ The following milestones are implemented on `main` and included in release `v0.1
 - Scanner estimates are rejected at the composition boundary; neutral currency signals and invalid/non-positive exchange rates are omitted.
 - Manual handoffs navigate to Market Explorer or the in-game Price Checker; the Price Checker still requires actual copied item text and no trade-site request is automated.
 - No new API polling, backend endpoint, or data source was added. Existing refresh and scanner endpoints are reused.
-- Regression tests: two deterministic `buildOpportunityFeed` Node tests for family composition, estimate/neutral/invalid-rate exclusion, filtering and evidence-based sorting; CI verification pending.
+- Regression tests: deterministic `buildOpportunityFeed` Node tests cover family composition, estimate/neutral/invalid-rate exclusion, source provenance, unique source identities, filtering and evidence-based sorting. Workflow `53205497447` passed 312 Python tests at 87% coverage.
 
 ### Verified increment — Portfolio mark-to-market scope (workflow #540 quality gate)
 
