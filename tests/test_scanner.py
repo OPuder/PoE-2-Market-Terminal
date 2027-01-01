@@ -145,7 +145,6 @@ def test_scanner_uses_exact_item_identity_when_category_metadata_differs():
     assert result[0]["historical_median_divine"] == 10
 
 
-
 def test_scanner_rejects_stale_latest_quotes_and_limits_history_to_seven_days():
     now = datetime.now(UTC)
     stale_rows = [
@@ -180,15 +179,11 @@ def test_scanner_separates_quote_currency_and_exchange_type_histories():
     assert scan_price_deviations(rows) == []
 
     exchange_rows = [
-        observation("Same Exchange", 10, hour).model_copy(
-            update={"exchange_type": "Currency"}
-        )
+        observation("Same Exchange", 10, hour).model_copy(update={"exchange_type": "Currency"})
         for hour in range(3)
     ]
     exchange_rows.append(
-        observation("Same Exchange", 6, 3).model_copy(
-            update={"exchange_type": "Fragments"}
-        )
+        observation("Same Exchange", 6, 3).model_copy(update={"exchange_type": "Fragments"})
     )
     assert scan_price_deviations(exchange_rows) == []
 
