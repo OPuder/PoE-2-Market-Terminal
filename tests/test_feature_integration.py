@@ -289,3 +289,89 @@ def test_selected_league_filters_scanner_and_mod_intelligence_apis(tmp_path, mon
     assert standard_valuations.status_code == 200
     assert [row["league"] for row in standard_valuations.json()] == ["Standard"]
     assert standard_valuations.json()[0]["median_divine"] == 4
+
+def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end(
+    tmp_path, monkeypatch
+):
+    store = MarketStore(tmp_path / "scanner-alert-flow.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    created_alert = client.post(
+        "/api/alerts",
+        json={
+            "item_query": "Expert Crossbow",
+            "league": "Standard",
+            "target_divine": 8,
+            "max_age_hours": 24,
+            "price_kind": "listing",
+        },
+    )
+    assert created_alert.status_code == 201
+    alert_id = created_alert.json()["id"]
+
+    now = datetime.now(UTC)
+    item_name = "Expert Crossbow of Ruin"
+
+    class SnapshotClient:
+        def collect(self, league):
+            observations = [
+                MarketObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_name=item_name,
+                    category=MarketCategory.RARE,
+                    price_amount=price,
+                    price_currency="Divine",
+                    price_kind=kind,
+                    observed_at=now - timedelta(hours=age),
+                )
+                for age, price, kind in (
+                    (3, 10, PriceKind.LISTING),
+                    (2, 11, PriceKind.LISTING),
+                    (1, 9, PriceKind.LISTING),
+                    (0, 6, PriceKind.LISTING),
+                    (0, 1, PriceKind.ESTIMATE),
+                )
+            ]
+            return observations, [], {"RareEquipment": 5}
+
+    settings = Settings(
+        data_dir=tmp_path,
+        database_path=tmp_path / "scanner-alert-flow.db",
+        league="Standard",
+        refresh_seconds=3600,
+        risk=RiskProfile(),
+    )
+    worker = MarketBackgroundWorker(store, settings, SnapshotClient)
+
+    result = worker.run_once()
+
+    assert result["market_observations_added"] == 5
+    assert result["partial"] is False
+    events_response = client.get("/api/alerts/events?unread_only=true")
+    assert events_response.status_code == 200
+    events = events_response.json()
+    assert len(events) == 1
+    assert events[0]["alert_id"] == alert_id
+    assert events[0]["item_name"] == item_name
+    assert events[0]["price_divine"] == 6
+    assert events[0]["price_kind"] == "listing"
+
+    scanner_response = client.get("/api/scanner/opportunities?min_deviation_pct=15")
+    assert scanner_response.status_code == 200
+    opportunity = next(
+        row
+        for row in scanner_response.json()["opportunities"]
+        if row["item_name"] == item_name
+    )
+    assert opportunity["current_price_divine"] == 6
+    assert opportunity["historical_median_divine"] == 10
+    assert opportunity["deviation_pct"] == -40
+
