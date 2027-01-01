@@ -52,7 +52,11 @@ def scan_currency_pulse(
             continue
         if observation.league.casefold() != league.casefold():
             continue
-        if not math.isfinite(observation.price_amount) or observation.price_amount <= 0 or not observation.price_currency.strip():
+        if (
+            not math.isfinite(observation.price_amount)
+            or observation.price_amount <= 0
+            or not observation.price_currency.strip()
+        ):
             continue
         observed_at = _as_utc(observation.observed_at)
         if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
