@@ -1069,6 +1069,65 @@ class MarketStore:
                 ).fetchall()
         return [self._research_task_dict(row) for row in rows]
 
+    def refresh_research_tasks_from_observations(
+        self,
+        observations: list[ModComboObservation],
+        *,
+        now: datetime | None = None,
+        max_age_hours: int = 36,
+    ) -> dict[str, int]:
+        """Advance exact research tasks only when matching fresh market evidence exists."""
+        if not 1 <= max_age_hours <= 720:
+            raise ValueError("max_age_hours must be between 1 and 720")
+        current_time = now or datetime.now(UTC)
+        if current_time.tzinfo is None:
+            current_time = current_time.replace(tzinfo=UTC)
+        else:
+            current_time = current_time.astimezone(UTC)
+        cutoff = current_time - timedelta(hours=max_age_hours)
+        available: set[tuple[str, str, int, str, tuple[str, ...]]] = set()
+        for observation in observations:
+            if observation.price_kind not in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}:
+                continue
+            observed_at = observation.observed_at
+            if observed_at.tzinfo is None:
+                observed_at = observed_at.replace(tzinfo=UTC)
+            else:
+                observed_at = observed_at.astimezone(UTC)
+            if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
+                continue
+            available.add(
+                (
+                    observation.item_family.casefold(),
+                    observation.item_base.casefold(),
+                    observation.tier or 0,
+                    observation.league.casefold(),
+                    tuple(sorted(mod.casefold() for mod in observation.mods)),
+                )
+            )
+
+        promoted = 0
+        marked_stale = 0
+        for task in self.list_research_tasks():
+            status = str(task["status"])
+            if status in {"observed", "failed"}:
+                continue
+            key = (
+                str(task["item_family"]).casefold(),
+                str(task["item_base"]).casefold(),
+                int(task["tier"]),
+                str(task["league"]).casefold(),
+                tuple(sorted(str(mod).casefold() for mod in task["mods"])),
+            )
+            has_fresh_match = key in available
+            if has_fresh_match and status in {"queued", "stale"}:
+                self.update_research_task(int(task["id"]), status="ready_for_review")
+                promoted += 1
+            elif not has_fresh_match and status == "ready_for_review":
+                self.update_research_task(int(task["id"]), status="stale")
+                marked_stale += 1
+        return {"ready_for_review": promoted, "stale": marked_stale}
+
     def update_research_task(
         self, task_id: int, *, status: str, notes: str | None = None
     ) -> dict[str, object] | None:
@@ -1081,7 +1140,7 @@ class MarketStore:
                     """
                     UPDATE mod_research_queue
                     SET status = ?, updated_at = CURRENT_TIMESTAMP,
-                        reviewed_at = CASE WHEN ? IN ('ready_for_review', 'observed')
+                        reviewed_at = CASE WHEN ? = 'observed'
                                            THEN CURRENT_TIMESTAMP ELSE reviewed_at END
                     WHERE id = ?
                     """,
