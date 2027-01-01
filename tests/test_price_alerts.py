@@ -188,8 +188,6 @@ def test_alert_exact_mod_mode_rejects_extra_modifiers_and_wrong_tier(tmp_path):
 
 
 def test_price_alert_matcher_accepts_fresh_matching_listing_and_completed_trade():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     alert = {
         "item_query": "temporalis",
         "league": "Standard",
@@ -209,8 +207,6 @@ def test_price_alert_matcher_accepts_fresh_matching_listing_and_completed_trade(
 
 
 def test_price_alert_matcher_rejects_estimates_wrong_league_and_wrong_item():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     alert = {
         "item_query": "temporalis",
         "league": "Standard",
@@ -224,8 +220,6 @@ def test_price_alert_matcher_rejects_estimates_wrong_league_and_wrong_item():
 
 
 def test_price_alert_matcher_rejects_empty_query_and_wrong_price_kind():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     observation = make_observation(price=8)
     base_alert = {
         "item_query": "temporalis",
@@ -238,8 +232,6 @@ def test_price_alert_matcher_rejects_empty_query_and_wrong_price_kind():
 
 
 def test_price_alert_matcher_rejects_unpriced_and_over_target_observations():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     alert = {
         "item_query": "temporalis",
         "league": "Standard",
@@ -258,8 +250,6 @@ def test_price_alert_matcher_rejects_unpriced_and_over_target_observations():
 
 
 def test_price_alert_matcher_rejects_stale_and_far_future_observations():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     alert = {
         "item_query": "temporalis",
         "league": "Standard",
@@ -275,8 +265,6 @@ def test_price_alert_matcher_rejects_stale_and_far_future_observations():
 
 
 def test_price_alert_matcher_accepts_naive_utc_timestamp():
-    from poe2_market_terminal.alerts import matches_price_alert
-
     alert = {
         "item_query": "temporalis",
         "league": "Standard",
