@@ -62,7 +62,7 @@ def test_opportunity_cockpit_exposes_ranked_filters_and_manual_handoffs():
     assert 'data-view="opportunities"' in dashboard.text
     assert 'id="view-opportunities"' in dashboard.text
     assert 'id="opportunity-filter"' in dashboard.text
-    assert 'data-opportunity-price-check' in dashboard.text
+    assert "data-opportunity-price-check" in dashboard.text
     assert "Research signals, not guaranteed profit" in dashboard.text
     script = client.get("/assets/app.js")
     assert script.status_code == 200
