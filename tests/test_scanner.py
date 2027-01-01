@@ -123,3 +123,25 @@ def test_scanner_does_not_mix_different_sources_for_the_same_item():
     rows.append(observation("Same Unique", 6, 3, source="manual listing"))
 
     assert scan_price_deviations(rows) == []
+
+
+
+def test_scanner_ignores_non_finite_and_future_observations():
+    rows = [
+        observation("Invalid Quote", 10, hour)
+        for hour in range(3)
+    ]
+    rows.append(
+        observation("Invalid Quote", float("inf"), 3)
+    )
+    rows.append(
+        observation("Future Quote", 6, 3).model_copy(
+            update={"observed_at": datetime.now(UTC) + timedelta(days=1)}
+        )
+    )
+    rows.extend(
+        observation("Future Quote", 10, hour)
+        for hour in range(3)
+    )
+
+    assert scan_price_deviations(rows) == []
