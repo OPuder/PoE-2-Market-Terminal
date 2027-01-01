@@ -681,6 +681,10 @@ def test_paper_risk_settings_survive_store_restart_and_reject_invalid_values(tmp
         {"max_invested_divine": 0.0},
         {"max_loss_per_position_divine": -0.1},
         {"max_open_positions": 0},
+        {"reserve_value": float("nan")},
+        {"reserve_value": float("inf")},
+        {"max_position_divine": float("inf"), "max_invested_divine": float("inf")},
+        {"max_loss_per_position_divine": float("nan")},
     )
     baseline = reopened.get_paper_risk_settings()
     for override in invalid_settings:
