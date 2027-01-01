@@ -2,17 +2,17 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `6635f474f9b5b9cfff75532ebaee3f8b666558c2`
+Audit baseline commit: `2a625e7dcbe0735c236704efd986c9b6482c46f1`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53192112382**), commit `0f51eed9623317db8997c0944466d771777248ff`: **279 Python tests passed**, 5 warnings, in 5.28s.
+- Latest verified quality gate (workflow run **53193363134**), commit `2a625e7dcbe0735c236704efd986c9b6482c46f1`: **280 Python tests passed**, 5 warnings, in 8.27s.
 - Total measured Python coverage: **86%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
-- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint.
+- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
 - Latest published release is **v0.1.79** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.79)).
@@ -154,8 +154,10 @@ The user has inspected the Windows application and considers its appearance broa
 - Regression coverage creates 101 alert events, confirms the visible history remains paginated to 100, and verifies the badge endpoint still reports all 101 unread events.
 
 
-## Settings-to-workspace refresh regression — 2027-01-01
+## Settings-to-workspace and worker league propagation regression — 2027-01-01
 
 - The Settings form previously updated the saved settings and league chip but did not refresh shared workspace data. Scanner, portfolio marks, market regime and currency views could therefore remain on the previous league until the user pressed Refresh or restarted the app.
 - The save flow now awaits the normal dashboard refresh after a successful settings PUT. This reloads the active league and all dependent data without forcing an additional poe.ninja sync.
 - `tests/test_ui.py::test_saving_settings_refreshes_league_dependent_workspace_data` verifies that the settings submit handler invokes this refresh.
+- `tests/test_worker.py::test_settings_api_league_change_flows_through_worker_into_market_api` covers saved league selection → settings API → next worker run → provider league argument → persisted market observation → market API response.
+- Workflow `53193363134` passed 280 Python tests at 86% coverage. The run was test-only; the Windows package/release job was skipped.
