@@ -170,6 +170,7 @@ jobs:
           $installRoot = Join-Path $env:RUNNER_TEMP "poe2-installer-smoke"
           $userData = Join-Path $env:LOCALAPPDATA "PoE2MarketTerminal"
           $sentinel = Join-Path $userData "ci-preserve-user-data-$env:GITHUB_RUN_ID.txt"
+          $previousInstaller = Join-Path $env:RUNNER_TEMP "poe2-previous-setup.exe"
           New-Item -ItemType Directory -Force -Path $userData | Out-Null
           "preserve-user-data" | Set-Content $sentinel -Encoding utf8
 
@@ -193,7 +194,6 @@ jobs:
             $previousRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/OPuder/PoE-2-Market-Terminal/releases/latest" -Headers $headers
             $previousAsset = $previousRelease.assets | Where-Object { $_.name -eq "PoE2MarketTerminal-Setup-win-x64.exe" } | Select-Object -First 1
             if (-not $previousAsset) { throw "Latest published release has no Windows installer for upgrade testing." }
-            $previousInstaller = Join-Path $env:RUNNER_TEMP "poe2-previous-setup.exe"
             Invoke-WebRequest -Uri $previousAsset.browser_download_url -OutFile $previousInstaller
             $previousInstall = Start-Process -FilePath $previousInstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
             if ($previousInstall.ExitCode -ne 0) { throw "Previous-version installer exited with code $($previousInstall.ExitCode)." }
@@ -225,7 +225,7 @@ jobs:
           finally {
             Remove-Item -LiteralPath $portableRoot -Recurse -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $installRoot -Recurse -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $previousInstaller -Force -ErrorAction SilentlyContinue
+            if (Test-Path $previousInstaller) { Remove-Item -LiteralPath $previousInstaller -Force -ErrorAction SilentlyContinue }
             Remove-Item -LiteralPath $sentinel -Force -ErrorAction SilentlyContinue
           }
 
