@@ -99,3 +99,23 @@ def test_settings_expose_guided_pro_and_optional_league_start_guide():
         "league_start_guide_enabled: form.elements.league_start_guide_enabled.checked"
         in script.text
     )
+
+
+def test_interface_preferences_and_data_source_labels_match_actual_capabilities():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="league-start-guide"' in dashboard.text
+    assert 'id="league-guide-title"' in dashboard.text
+    assert "Item-level completed sales" in dashboard.text
+    assert "Aggregate currency-exchange trades are stored separately" in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert "experiencePresentation(settings)" in script.text
+    assert 'document.body.classList.toggle("experience-pro"' in script.text
+    assert "leagueGuide.hidden = !presentation.leagueStartGuideEnabled" in script.text
+
+    styles = client.get("/assets/styles.css")
+    assert styles.status_code == 200
+    assert ".league-start-guide[hidden]" in styles.text
+    assert ".experience-pro .settings-help" in styles.text

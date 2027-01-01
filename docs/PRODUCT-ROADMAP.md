@@ -911,11 +911,11 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 
 **User acceptance direction:** Finish and verify all non-visual product functionality first. The broad UX/UI overhaul is the final milestone. Only fix usability blockers before then; defer decorative redesign.
 
-- [ ] Create a feature acceptance matrix: implemented + connected, implemented but unverified on desktop, partially connected, placeholder/not connected, or broken.
+- [x] Create a feature acceptance matrix: implemented + connected, implemented but unverified on desktop, partially connected, placeholder/not connected, or broken.
 - [ ] Trace every workspace action through frontend handler, API, backend, persistence/data source and rendered result; identify dead buttons and static/mock values.
 - [ ] Complete portfolio/risk/FX cross-workspace behavior and dashboard values.
 - [ ] Complete Crafting EV and Farm Research evidence, probability, cost and yield limitations; never invent missing data.
-- [ ] Finish Guided/Pro behavior and optional league-start guide content without broad redesign.
+- [x] Finish Guided/Pro behavior and optional league-start guide content without broad redesign.
 - [ ] Complete alert/audio/minimized-window behavior and Windows desktop acceptance.
 - [ ] Complete historical DB migration fixtures, backup/restore and real update/data-preservation acceptance.
 - [ ] Reproduce and resolve or document the poe.ninja HTTP 500 provider failure.
