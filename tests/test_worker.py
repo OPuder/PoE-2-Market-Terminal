@@ -694,9 +694,7 @@ def test_partial_sync_does_not_mark_research_tasks_stale(tmp_path):
         def collect(self, league):
             return [], [], {"Currency": 12}
 
-    worker = MarketBackgroundWorker(
-        store, make_settings(tmp_path), PartialResearchClient
-    )
+    worker = MarketBackgroundWorker(store, make_settings(tmp_path), PartialResearchClient)
     result = worker.run_once()
 
     assert result["partial"] is True
