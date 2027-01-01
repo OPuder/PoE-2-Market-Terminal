@@ -473,7 +473,6 @@ def test_paper_wallet_fx_rates_are_scoped_to_active_league(tmp_path, monkeypatch
     assert portfolio["summary"]["cash_divine"] == 110
 
 
-
 def test_paper_wallet_never_mixes_fx_sources_or_price_kinds(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-fx-source-consistency.db")
     monkeypatch.setattr(main, "store", store)
