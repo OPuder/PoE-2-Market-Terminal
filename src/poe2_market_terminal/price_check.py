@@ -44,7 +44,9 @@ def listing_observation(request: PriceListingRequest) -> MarketObservation:
     """Create a timestamped listing observation from a user-verified trade result."""
     lowered = request.item_name.casefold()
     base = request.item_base.casefold()
-    family = request.item_family or ("waystone" if "waystone" in base else "tablet" if "tablet" in base else "equipment")
+    family = request.item_family or (
+        "waystone" if "waystone" in base else "tablet" if "tablet" in base else "equipment"
+    )
     category = (
         MarketCategory.WAYSTONE
         if family == "waystone"
