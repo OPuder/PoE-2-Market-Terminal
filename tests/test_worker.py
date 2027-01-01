@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -134,7 +135,7 @@ def test_worker_uses_saved_league_selection_when_current_is_not_selected(monkeyp
 
     worker = MarketBackgroundWorker(
         store,
-        make_settings(tmp_path).model_copy(update={"league": None}),
+        replace(make_settings(tmp_path), league=None),
         LeagueClient,
     )
 
@@ -159,7 +160,7 @@ def test_worker_settings_league_override_takes_precedence_over_saved_selection(
 
     worker = MarketBackgroundWorker(
         store,
-        make_settings(tmp_path).model_copy(update={"league": "Dawn of the Hunt"}),
+        replace(make_settings(tmp_path), league="Dawn of the Hunt"),
         LeagueClient,
     )
 
