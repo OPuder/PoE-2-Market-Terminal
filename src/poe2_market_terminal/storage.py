@@ -729,6 +729,14 @@ class MarketStore:
             cursor = connection.execute("DELETE FROM price_alerts WHERE id = ?", (alert_id,))
             return cursor.rowcount > 0
 
+    def count_unread_price_alert_events(self) -> int:
+        """Return the full unread-event count, independent of history pagination."""
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) AS count FROM price_alert_events WHERE read_at IS NULL"
+            ).fetchone()
+        return int(row["count"])
+
     def list_price_alert_events(
         self, *, limit: int = 100, unread_only: bool = False
     ) -> list[dict[str, object]]:

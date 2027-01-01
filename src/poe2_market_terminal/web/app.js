@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
@@ -400,7 +400,7 @@ function renderAlerts() {
   if (league && state.settings && document.activeElement?.form !== $("#price-alert-form")) league.value = state.settings.active_league || state.settings.league_selection;
   const watchLeague = $("#watchlist-league");
   if (watchLeague && state.settings && document.activeElement?.form !== $("#watchlist-form")) watchLeague.value = state.settings.active_league || state.settings.league_selection;
-  $("#alerts-unread-count").textContent = String(state.alertEvents.filter((entry) => !entry.read).length);
+  $("#alerts-unread-count").textContent = String(state.alertUnreadCount);
 }
 function renderWatchlist() {
   const container = $("#watchlist-entries");
@@ -471,14 +471,22 @@ function notifyAlertHit(entry) {
   if (state.settings?.sound_enabled) playAlertSound();
 }
 async function reloadAlerts() {
-  const [rulesResponse, eventsResponse] = await Promise.all([fetch("/api/alerts"), fetch("/api/alerts/events?limit=100")]);
-  if (!rulesResponse.ok || !eventsResponse.ok) throw new Error("Could not load price alerts.");
+  const [rulesResponse, eventsResponse, unreadCountResponse] = await Promise.all([
+    fetch("/api/alerts"),
+    fetch("/api/alerts/events?limit=100"),
+    fetch("/api/alerts/events/unread-count"),
+  ]);
+  if (!rulesResponse.ok || !eventsResponse.ok || !unreadCountResponse.ok) {
+    throw new Error("Could not load price alerts.");
+  }
   const rules = await rulesResponse.json();
   const events = await eventsResponse.json();
+  const unreadCount = await unreadCountResponse.json();
   const previousIds = new Set(state.alertEvents.map((entry) => entry.id));
   const firstLoad = !state.alertEventsLoaded;
   state.alerts = rules;
   state.alertEvents = events;
+  state.alertUnreadCount = Number(unreadCount.unread_count || 0);
   state.alertEventsLoaded = true;
   if (!firstLoad) {
     for (const entry of events) if (!previousIds.has(entry.id)) notifyAlertHit(entry);

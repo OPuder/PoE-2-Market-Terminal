@@ -144,3 +144,10 @@ The user has inspected the Windows application and considers its appearance broa
 - Added an API integration test that creates two distinct alert events through real stored observations, marks one event as read, verifies that `unread_only=true` returns only the remaining event, and checks that a missing event returns HTTP 404.
 - Added a frontend contract test for the history read control, its POST endpoint and subsequent history refresh.
 - This verifies the backend/UI request contract; it does not prove that native Windows notifications, audible output or minimized-window behavior work in a packaged WebView2 session.
+
+
+## Unread alert counter — 2027-01-01
+
+- Added `GET /api/alerts/events/unread-count`, backed by a SQLite `COUNT(*)` query, so the unread badge is independent of the 100-entry history page.
+- The frontend now loads the unread count separately and refreshes it after read-state changes.
+- Regression coverage creates 101 alert events, confirms the visible history remains paginated to 100, and verifies the badge endpoint still reports all 101 unread events.

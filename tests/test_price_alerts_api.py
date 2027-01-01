@@ -198,3 +198,38 @@ def test_alert_event_read_api_updates_unread_filter_and_reports_missing_events(
     missing = client.post("/api/alerts/events/999999/read")
     assert missing.status_code == 404
     assert missing.json()["detail"] == "Alert event not found."
+
+
+def test_unread_alert_event_count_is_not_limited_by_history_page_size(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "alert-unread-count.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    alert = store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=10,
+        max_age_hours=24,
+    )
+
+    def add_quote(price: float) -> None:
+        store.add_observation(
+            MarketObservation(
+                source="test-feed",
+                league="Standard",
+                item_name="Temporalis",
+                category=MarketCategory.UNIQUE,
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=PriceKind.LISTING,
+                observed_at=datetime.now(UTC),
+            )
+        )
+
+    for index in range(101):
+        add_quote(8)
+        add_quote(11)
+    assert len(client.get("/api/alerts/events?limit=100").json()) == 100
+    count = client.get("/api/alerts/events/unread-count")
+    assert count.status_code == 200
+    assert count.json() == {"unread_count": 101}
+    assert store.list_price_alerts()[0]["id"] == alert["id"]

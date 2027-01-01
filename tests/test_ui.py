@@ -176,3 +176,11 @@ def test_alert_history_exposes_read_action_and_api_refresh():
     assert '"/api/alerts/events/" + alertRead.dataset.alertRead + "/read"' in script.text
     assert "await reloadAlerts()" in script.text
     assert '"/api/alerts/events?limit=100"' in script.text
+
+
+def test_alert_history_unread_badge_uses_unbounded_count_endpoint():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'fetch("/api/alerts/events/unread-count")' in script.text
+    assert "state.alertUnreadCount = Number(unreadCount.unread_count || 0)" in script.text
+    assert 'String(state.alertUnreadCount)' in script.text

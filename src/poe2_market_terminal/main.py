@@ -979,6 +979,11 @@ def list_price_alert_events(limit: int = 100, unread_only: bool = False) -> list
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.get("/api/alerts/events/unread-count")
+def unread_price_alert_event_count() -> dict[str, int]:
+    return {"unread_count": store.count_unread_price_alert_events()}
+
+
 @app.post("/api/alerts/events/{event_id}/read")
 def mark_price_alert_event_read(event_id: int) -> dict[str, bool]:
     if not store.mark_price_alert_event_read(event_id):
