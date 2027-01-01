@@ -94,8 +94,12 @@ def download_database_backup() -> FileResponse:
     try:
         store.backup_to(backup_path)
     except (OSError, RuntimeError, ValueError) as exc:
-        raise HTTPException(status_code=500, detail=f"Could not create database backup: {exc}") from exc
-    return FileResponse(backup_path, media_type="application/vnd.sqlite3", filename=backup_path.name)
+        raise HTTPException(
+            status_code=500, detail=f"Could not create database backup: {exc}"
+        ) from exc
+    return FileResponse(
+        backup_path, media_type="application/vnd.sqlite3", filename=backup_path.name
+    )
 
 
 @app.post("/api/data/restore")
@@ -124,7 +128,9 @@ async def restore_database_backup(request: Request) -> dict[str, object]:
         try:
             safety_backup = store.restore_from(temp_path)
         except (OSError, RuntimeError, ValueError) as exc:
-            raise HTTPException(status_code=422, detail=f"Could not restore database: {exc}") from exc
+            raise HTTPException(
+                status_code=422, detail=f"Could not restore database: {exc}"
+            ) from exc
         finally:
             if worker_was_running:
                 market_worker.start()

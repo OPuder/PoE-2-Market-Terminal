@@ -323,41 +323,74 @@ def test_database_backup_and_restore_preserve_data_and_create_safety_copy(tmp_pa
     original = MarketStore(database)
     original.save_player_profile(123, 45, 678)
     original.save_app_settings(
-        league_selection="Standard", game_mode="hardcore", hotkey="ALT+Q",
-        notifications_enabled=False, sound_enabled=True,
+        league_selection="Standard",
+        game_mode="hardcore",
+        hotkey="ALT+Q",
+        notifications_enabled=False,
+        sound_enabled=True,
     )
     original.initialize_paper_wallet()
     original.execute_paper_trade(
-        action="buy", item_name="Temporalis", quantity=1, unit_price=9,
-        price_currency="Divine", rates={"divine": 1},
+        action="buy",
+        item_name="Temporalis",
+        quantity=1,
+        unit_price=9,
+        price_currency="Divine",
+        rates={"divine": 1},
     )
     original.create_price_alert(
-        item_query="Temporalis", league="Standard", target_divine=12, price_kind="listing",
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=12,
+        price_kind="listing",
     )
-    original.add_observation(MarketObservation(
-        source="backup-test", league="Standard", item_name="Temporalis",
-        category=MarketCategory.RARE, price_amount=9, price_currency="Divine",
-        price_kind=PriceKind.LISTING,
-    ))
-    original.add_mod_observation(ModComboObservation(
-        source="backup-test", league="Standard", item_base="Expert Regalia",
-        item_name="Temporalis", item_family="equipment", mods=["maximum life"],
-        price_amount=9, price_currency="Divine", divine_value=9,
-        price_kind=PriceKind.LISTING,
-    ))
+    original.add_observation(
+        MarketObservation(
+            source="backup-test",
+            league="Standard",
+            item_name="Temporalis",
+            category=MarketCategory.RARE,
+            price_amount=9,
+            price_currency="Divine",
+            price_kind=PriceKind.LISTING,
+        )
+    )
+    original.add_mod_observation(
+        ModComboObservation(
+            source="backup-test",
+            league="Standard",
+            item_base="Expert Regalia",
+            item_name="Temporalis",
+            item_family="equipment",
+            mods=["maximum life"],
+            price_amount=9,
+            price_currency="Divine",
+            divine_value=9,
+            price_kind=PriceKind.LISTING,
+        )
+    )
     original.add_research_task(
-        item_family="equipment", item_base="Expert Regalia", tier=1,
-        mods=["maximum life"], league="Standard",
+        item_family="equipment",
+        item_base="Expert Regalia",
+        tier=1,
+        mods=["maximum life"],
+        league="Standard",
     )
     original.save_crafting_recipe("Backup recipe", {"steps": ["test"]})
     original.backup_to(backup)
 
     live = MarketStore(database)
     live.save_player_profile(1, 2, 3)
-    live.add_observation(MarketObservation(
-        source="after-backup", league="Standard", item_name="Temporary item",
-        category=MarketCategory.RARE, price_amount=1, price_currency="Divine",
-    ))
+    live.add_observation(
+        MarketObservation(
+            source="after-backup",
+            league="Standard",
+            item_name="Temporary item",
+            category=MarketCategory.RARE,
+            price_amount=1,
+            price_currency="Divine",
+        )
+    )
 
     safety = live.restore_from(backup)
     assert safety is not None and safety.is_file()
