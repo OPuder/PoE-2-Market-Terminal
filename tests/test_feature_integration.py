@@ -191,3 +191,16 @@ def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, m
     valuation = next(row for row in valuations_response.json() if row["item_base"] == item_base)
     assert valuation["sample_count"] == 1
     assert valuation["median_divine"] == 6
+
+    regime_response = client.get("/api/market/regime?league=Standard")
+    assert regime_response.status_code == 200
+    regime = regime_response.json()
+    assert regime["tracked_assets"] == 1
+    assert regime["status"] == "broad_downtrend"
+    regime_asset = next(
+        row for row in regime["assets"] if row["item_name"] == item_name
+    )
+    assert regime_asset["latest_price"] == 6
+    assert regime_asset["baseline_price"] == 10
+    assert regime_asset["change_pct"] == -40
+    assert regime_asset["direction"] == "down"
