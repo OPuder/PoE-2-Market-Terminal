@@ -282,14 +282,14 @@ def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_pat
     )
     store.execute_paper_trade(
         action="sell", item_name="Persistent item", quantity=1,
-        unit_price=7, price_currency="Exalted", rates=rates,
+        unit_price=700, price_currency="Exalted", rates=rates,
     )
 
     reopened = MarketStore(database)
     wallet = reopened.get_paper_wallet()
     position = reopened.paper_positions()[0]
     assert wallet["divine_balance"] == 90
-    assert wallet["exalted_balance"] == 570
+    assert wallet["exalted_balance"] == 1200
     assert len(reopened.paper_transactions()) == 2
     assert position["quantity"] == 1
     assert position["cost_divine"] == 5
