@@ -957,7 +957,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Fresh listing/completed-trade evidence advances queued or stale tasks to `ready_for_review`. Estimates, stale/future observations and mismatched combinations cannot advance a task.
 - A ready task moves to `stale` when a subsequent complete sync no longer contains fresh matching evidence. Partial category failures do not falsely stale tasks. Explicit `observed` and `failed` states remain user-controlled.
 - Queue status/notes persist across database reopen. This does not automate official trade-site searches or any trade execution; Waystone tasks remain manual where no supported feed exists.
-- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53203082961` passed 303 Python tests at 87% coverage. The latest Windows package build is pending.
+- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53203082961` passed 303 Python tests at 87% coverage. The latest Windows v0.1.96 native build, installer/portable assembly and smoke tests passed in workflow `53206812668`.
 
 
 ### Verified increment — Source-consistent market signal pipeline (2027-01-01)
@@ -967,7 +967,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - **Scanner:** baselines are isolated by exact item identity, source, league and price kind. Estimates, non-finite normalized values and observations more than five minutes in the future are excluded. Category metadata differences do not split the same exact item identity.
 - **Opportunity Cockpit:** item, currency and exchange cards preserve their real source, league, price kind, quote basis, sample count, timestamp and age. Card identity includes the source and relevant league/quote dimensions.
 - **Shared refresh:** Scanner is refreshed on every dashboard data cycle before rendering the cockpit, even when Overview is active. Scanner failures clear old results and surface an unavailable state instead of leaving stale candidates.
-- **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.93 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
+- **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.96 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
 - **Limits remain explicit:** aggregate listing snapshots are not executable bids/asks, do not guarantee sale proceeds, and do not establish arbitrage or profit.
 
 
