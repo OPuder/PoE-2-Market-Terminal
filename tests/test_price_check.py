@@ -6,10 +6,10 @@ from poe2_market_terminal.main import app
 from poe2_market_terminal.price_check import (
     PriceCheckRequest,
     PriceListingRequest,
+    PriceSniperRequest,
     evaluate_listing,
     listing_observation,
     prepare_price_check,
-    PriceSniperRequest,
 )
 
 ITEM_TEXT = """Rarity: Rare
