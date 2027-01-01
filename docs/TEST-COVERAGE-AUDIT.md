@@ -2,17 +2,17 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `7d7c2e69598a0c236e9c24c6390952cab3f798e7`
+Audit baseline commit: `681cfc2d3f6551f0c6fa1c319306cd4e6cbda96c`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53194111735**), commit `7d7c2e69598a0c236e9c24c6390952cab3f798e7`: **281 Python tests passed**, 5 warnings, in 6.97s.
+- Latest verified quality gate (workflow run **53194411587**), commit `681cfc2d3f6551f0c6fa1c319306cd4e6cbda96c`: **283 Python tests passed**, 5 warnings, in 5.37s.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
-- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds.
+- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds. Frontend contract coverage also verifies the paper trade submit path, loss-warning threshold, 60-second refresh-driven alert polling and notification click-through to the matching event.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
 - Latest published release is **v0.1.79** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.79)).
@@ -154,11 +154,12 @@ The user has inspected the Windows application and considers its appearance broa
 - Regression coverage creates 101 alert events, confirms the visible history remains paginated to 100, and verifies the badge endpoint still reports all 101 unread events.
 
 
-## Alerts and paper-risk regression — 2027-01-01
+## Alerts, paper-risk and frontend wiring regression — 2027-01-01
 
 - Alert API lifecycle test covers creation, event generation, pausing, resuming/rearming, deletion with event cascade, and automatic disabling after expiry.
 - Paper risk-setting persistence now rejects NaN and infinite numeric limits before writing to SQLite; regression tests confirm invalid values cannot overwrite a previously valid configuration.
 - Workflow `53194111735` passed 281 Python tests at 87% total coverage. Ruff, frontend utility/syntax checks, dependency audit and distribution validation passed.
+- Follow-up workflow `53194411587` passed 283 Python tests at 87% total coverage. New frontend source-contract tests verify paper trade form → `POST /api/paper/trades` → portfolio render, loss-warning threshold handling, periodic refresh-driven alert polling, new-event notification dispatch and click-through to the matching history event.
 
 
 ## Settings-to-workspace and worker league propagation regression — 2027-01-01
