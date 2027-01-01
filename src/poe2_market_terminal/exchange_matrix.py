@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
+import math
 
 from .market import MarketCategory, MarketObservation, PriceKind
 
@@ -47,7 +48,7 @@ def build_exchange_matrix(
             continue
         if observation.league.casefold() != league.casefold():
             continue
-        if observation.price_amount <= 0 or not observation.price_currency.strip():
+        if not math.isfinite(observation.price_amount) or observation.price_amount <= 0 or not observation.price_currency.strip():
             continue
         observed_at = _utc(observation.observed_at)
         if observed_at < cutoff or observed_at > current_time + timedelta(minutes=5):
