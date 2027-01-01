@@ -40,7 +40,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Market Regime | `test_market_regime.py`, `test_market_regime_api.py`; workflow #476 verifies worker snapshots persist and feed the Market Regime API alongside scanner and Mod Intelligence. Other source/league/quote-currency and long-history scenarios remain open. |
 | Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`; parser → exact combo → persisted observation → UI/API integration remains open. |
 | Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind isolation covered; frontend market-context presentation remains open. |
-| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry and database-reopen persistence covered. CI verification pending. |
+| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53203082961` passed; latest Windows package build pending. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
 | Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
@@ -172,14 +172,14 @@ The user has inspected the Windows application and considers its appearance broa
 
 
 
-## Farm Research repeated-sample statistics — implementation pending CI (2027-01-01)
+## Farm Research repeated-sample statistics — verified workflow 53198389159 (2027-01-01)
 
 - Added a history aggregation service and `GET /api/farm-research/summary` endpoint, with no database schema change.
 - Samples are isolated by activity + league + exact non-zero reward valuation-basis signature. Only fully priced, finite batch-level net-per-run results contribute to statistics.
 - Reports mean, median, min/max, standard deviation, priced/unpriced sample counts and represented run counts.
 - A 95% Student-t interval is withheld until at least five fully priced saved batches exist. It describes the mean of recorded batch means only; it is not a forecast or drop-rate estimate.
 - Regression tests cover the minimum sample threshold, incomplete and non-finite data, activity/league isolation, persisted API aggregation and frontend rendering.
-- CI verification and packaged Windows acceptance are pending.
+- Workflow `53198389159` passed 297 Python tests at 87% coverage; Windows release v0.1.87 native build, installer/portable smoke tests and publication succeeded. Interactive Windows acceptance remains open.
 
 
 ## Farm Research valuation-basis isolation — 2027-01-01
@@ -187,5 +187,12 @@ The user has inspected the Windows application and considers its appearance broa
 - The repeated-sample aggregator now partitions by activity, league and the exact non-zero reward-name → valuation-basis signature.
 - `completed_trade`, `listing` and `manual_estimate` evidence are never pooled into the same statistics group. Mixed combinations remain distinct.
 - The API/UI summary exposes the valuation basis for each group.
-- Added service-level and persisted API regressions covering basis separation. CI verification pending.
-\n\n## Research queue worker lifecycle — 2027-01-01\n\n- Worker sync now advances queued/stale tasks only when a fresh exact Mod Intelligence observation matches family, base, tier, league and complete modifier set.\n- Only listing/completed-trade observations qualify. Estimates, stale/future observations and non-matching combinations do not advance a task.\n- A ready task becomes stale when a later refresh no longer has fresh matching evidence. Manual `observed`/`failed` states are not overwritten.\n- Added worker, persistence and frontend refresh regressions for exact matching, evidence quality, expiry, partial-sync safety and restart recovery. Workflow `53203082961` passed 303 Python tests at 87% coverage; latest Windows package build pending.\n
+- Added service-level and persisted API regressions covering basis separation. Workflow `53198389159` passed; release v0.1.87 includes this change.
+
+
+## Research queue worker lifecycle — 2027-01-01
+
+- Worker sync now advances queued/stale tasks only when a fresh exact Mod Intelligence observation matches family, base, tier, league and complete modifier set.
+- Only listing/completed-trade observations qualify. Estimates, stale/future observations and non-matching combinations do not advance a task.
+- A ready task becomes stale when a later complete refresh no longer has fresh matching evidence. Partial category failures do not falsely stale tasks. Manual `observed`/`failed` states are not overwritten.
+- Added worker, persistence and frontend refresh regressions for exact matching, evidence quality, expiry, partial-sync safety and restart recovery. Workflow `53203082961` passed 303 Python tests at 87% coverage; latest Windows package build pending.
