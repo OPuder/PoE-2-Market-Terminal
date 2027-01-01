@@ -140,6 +140,51 @@ jobs:
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "installer\PoE2MarketTerminal.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path "dist\PoE2MarketTerminal-Setup-win-x64.exe")) { throw "Installer EXE was not created." }
+      - name: Smoke-test portable and installer packages
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
+        run: |
+          $portableRoot = Join-Path $env:RUNNER_TEMP "poe2-portable-smoke"
+          $installRoot = Join-Path $env:RUNNER_TEMP "poe2-installer-smoke"
+          $userData = Join-Path $env:LOCALAPPDATA "PoE2MarketTerminal"
+          $sentinel = Join-Path $userData "ci-preserve-user-data.txt"
+          New-Item -ItemType Directory -Force -Path $userData | Out-Null
+          "preserve-user-data" | Set-Content $sentinel -Encoding utf8
+
+          try {
+            Expand-Archive -LiteralPath "PoE2MarketTerminal-Portable-win-x64.zip" -DestinationPath $portableRoot -Force
+            $portableApp = Join-Path $portableRoot "app\\poe2-market-terminal.exe"
+            $portableLauncher = Join-Path $portableRoot "PoE2MarketTerminalLauncher.exe"
+            $portableVersion = Join-Path $portableRoot "app\\version.json"
+            if (-not (Test-Path $portableApp)) { throw "Portable package is missing the app executable." }
+            if (-not (Test-Path $portableLauncher)) { throw "Portable package is missing its launcher." }
+            if (-not (Test-Path $portableVersion)) { throw "Portable package is missing version metadata." }
+            $version = Get-Content $portableVersion -Raw | ConvertFrom-Json
+            if ($version.version -ne $env:RELEASE_TAG.TrimStart("v")) { throw "Portable package version metadata does not match the release tag." }
+
+            $installer = (Resolve-Path "dist\\PoE2MarketTerminal-Setup-win-x64.exe").Path
+            $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Silent installer exited with code $($install.ExitCode)." }
+
+            $installedApp = Join-Path $installRoot "app\\poe2-market-terminal.exe"
+            $installedLauncher = Join-Path $installRoot "PoE2MarketTerminalLauncher.exe"
+            if (-not (Test-Path $installedApp)) { throw "Installer did not install the application executable." }
+            if (-not (Test-Path $installedLauncher)) { throw "Installer did not install the launcher." }
+
+            $uninstaller = Get-ChildItem -LiteralPath $installRoot -Filter "unins*.exe" | Select-Object -First 1
+            if (-not $uninstaller) { throw "Installer did not create an uninstaller." }
+            $uninstall = Start-Process -FilePath $uninstaller.FullName -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+            if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller exited with code $($uninstall.ExitCode)." }
+            if (Test-Path $installedApp) { throw "Uninstaller left application files behind." }
+            if (-not (Test-Path $sentinel)) { throw "Uninstall removed user data; user data must be preserved." }
+          }
+          finally {
+            Remove-Item -LiteralPath $portableRoot -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $installRoot -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $sentinel -Force -ErrorAction SilentlyContinue
+          }
+
       - name: Create draft release, upload packages, and publish
         env:
           GH_TOKEN: ${{ github.token }}
