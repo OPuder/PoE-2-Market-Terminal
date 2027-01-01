@@ -59,7 +59,6 @@ def test_research_queue_keeps_tablet_and_waystone_tiers_separate(tmp_path):
     assert {task["tier"] for task in tasks} == {10, 15}
 
 
-
 def test_research_queue_survives_database_reopen_with_status_and_notes(tmp_path):
     database = tmp_path / "research-restart.db"
     store = MarketStore(database)
