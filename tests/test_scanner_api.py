@@ -10,6 +10,13 @@ from poe2_market_terminal.storage import MarketStore
 def test_scanner_api_returns_historical_price_deviation(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "scanner-api.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
     start = datetime(2026, 12, 31, tzinfo=UTC)
     for hour, price in enumerate([10, 11, 9, 6]):

@@ -15,6 +15,13 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
 ):
     store = MarketStore(tmp_path / "feature-integration.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
     now = datetime.now(UTC)
     item_name = "Expert Bow of Precision"
@@ -120,6 +127,13 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
 def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "worker-feature-flow.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
     now = datetime.now(UTC)
     item_name = "Expert Crossbow of Ruin"
@@ -202,3 +216,77 @@ def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, m
     assert regime_asset["baseline_price"] == 10
     assert regime_asset["change_pct"] == -40
     assert regime_asset["direction"] == "down"
+
+
+def test_selected_league_filters_scanner_and_mod_intelligence_apis(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "league-filter-integration.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Hardcore",
+        game_mode="hardcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    now = datetime.now(UTC)
+
+    for league, prices in (
+        ("Hardcore", [10, 10, 10, 6]),
+        ("Standard", [10, 10, 10, 4]),
+    ):
+        for index, price in enumerate(prices):
+            store.add_observation(
+                MarketObservation(
+                    source="test feed",
+                    league=league,
+                    item_name="Expert Crossbow",
+                    category=MarketCategory.RARE,
+                    price_amount=price,
+                    price_currency="Divine",
+                    item_base="Expert Crossbow",
+                    item_family="equipment",
+                    mods=["Attack Speed"],
+                    price_kind=PriceKind.LISTING,
+                    observed_at=now - timedelta(hours=3 - index),
+                )
+            )
+        store.add_mod_observation(
+            ModComboObservation(
+                source="test feed",
+                league=league,
+                item_base="Expert Crossbow",
+                item_name="Expert Crossbow",
+                item_family="equipment",
+                mods=["Attack Speed"],
+                price_amount=prices[-1],
+                price_currency="Divine",
+                divine_value=prices[-1],
+                price_kind=PriceKind.LISTING,
+                observed_at=now,
+            )
+        )
+
+    scanner = client.get("/api/scanner/opportunities?min_deviation_pct=15")
+    assert scanner.status_code == 200
+    assert scanner.json()["league"] == "Hardcore"
+    assert [row["league"] for row in scanner.json()["opportunities"]] == ["Hardcore"]
+    assert scanner.json()["opportunities"][0]["current_price_divine"] == 6
+
+    standard_scanner = client.get(
+        "/api/scanner/opportunities?min_deviation_pct=15&league=Standard"
+    )
+    assert standard_scanner.status_code == 200
+    assert standard_scanner.json()["league"] == "Standard"
+    assert [row["league"] for row in standard_scanner.json()["opportunities"]] == ["Standard"]
+    assert standard_scanner.json()["opportunities"][0]["current_price_divine"] == 4
+
+    valuations = client.get("/api/mods/valuations")
+    assert valuations.status_code == 200
+    assert [row["league"] for row in valuations.json()] == ["Hardcore"]
+    assert valuations.json()[0]["median_divine"] == 6
+
+    standard_valuations = client.get("/api/mods/valuations?league=Standard")
+    assert standard_valuations.status_code == 200
+    assert [row["league"] for row in standard_valuations.json()] == ["Standard"]
+    assert standard_valuations.json()[0]["median_divine"] == 4
