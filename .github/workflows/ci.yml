@@ -33,6 +33,8 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      - name: Test frontend utility behavior
+        run: node --test tests/frontend-ui.test.cjs
       - name: Check frontend JavaScript syntax
         run: |
           node --check src/poe2_market_terminal/web/app.js
