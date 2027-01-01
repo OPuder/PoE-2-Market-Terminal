@@ -62,7 +62,8 @@ def summarize_market_regime(
         prior_median = float(median(prior))
         volatility = (
             float(median([abs(value - prior_median) for value in prior])) / prior_median * 100
-            if prior_median > 0 else None
+            if prior_median > 0
+            else None
         )
         age = max(0.0, (current - _utc(latest.observed_at)).total_seconds() / 3600)
         direction = "up" if deviation >= 3 else "down" if deviation <= -3 else "flat"
@@ -109,11 +110,7 @@ def summarize_market_regime(
                 "median_volatility_pct": float(median(vols)) if vols else None,
                 "max_age_hours": max(ages),
                 "status": (
-                    "uptrend"
-                    if breadth >= 20
-                    else "downtrend"
-                    if breadth <= -20
-                    else "mixed"
+                    "uptrend" if breadth >= 20 else "downtrend" if breadth <= -20 else "mixed"
                 ),
             }
         )
