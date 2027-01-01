@@ -7,7 +7,6 @@ economics only when all reward values are supplied and labels their price basis.
 from __future__ import annotations
 
 import math
-from collections import defaultdict
 from statistics import mean, median, stdev
 from typing import Any
 
@@ -199,7 +198,17 @@ def summarize_farm_research_history(
         spread = stdev(values) if count >= 2 else None
         interval = None
         if count >= minimum_samples and spread is not None and average is not None:
-            critical = t_critical_95.get(count - 1, 1.96)
+            degrees_of_freedom = count - 1
+            fallback_critical = (
+                2.042
+                if degrees_of_freedom < 40
+                else 2.021
+                if degrees_of_freedom < 60
+                else 2.000
+                if degrees_of_freedom < 120
+                else 1.980
+            )
+            critical = t_critical_95.get(degrees_of_freedom, fallback_critical)
             margin = critical * spread / math.sqrt(count)
             interval = {
                 "lower": round(average - margin, 6),
