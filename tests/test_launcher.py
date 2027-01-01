@@ -198,7 +198,7 @@ def test_launcher_starts_existing_app_when_update_fails_and_formats_error(monkey
     assert len(launches) == 1
     assert launches[0][0] == [str(executable)]
     assert "Update failed" in errors[0][1]
-    assert "\\n\\n" in errors[0][1]
+    assert "\n\n" in errors[0][1]
 
 
 def test_launcher_reports_missing_installed_executable(monkeypatch, tmp_path):
@@ -235,4 +235,4 @@ def test_launcher_reports_process_start_failure_with_line_breaks(monkeypatch, tm
     assert launcher.main() == 1
 
     assert "could not be started" in errors[0][1]
-    assert "\\n\\n" in errors[0][1]
+    assert "\n\n" in errors[0][1]
