@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .market import MarketObservation
+from .market import MarketObservation, PriceKind
 from .mod_valuation import ModComboObservation
 
 
@@ -1150,7 +1151,10 @@ class MarketStore:
             if (
                 key
                 and key not in rates
+                and observation.price_kind in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}
                 and observation.price_currency.casefold() in {"divine", "divine orb", "divine-orb"}
+                and math.isfinite(observation.price_amount)
+                and observation.price_amount > 0
             ):
                 rates[key] = observation.price_amount
         return rates
@@ -1180,15 +1184,23 @@ class MarketStore:
             raise ValueError("Currency must be Divine, Exalted or Chaos.")
         if action not in {"buy", "sell"}:
             raise ValueError("Action must be buy or sell.")
-        if not item_name.strip() or quantity <= 0 or unit_price <= 0:
-            raise ValueError("Item, quantity and unit price must be positive.")
+        if (
+            not item_name.strip()
+            or not math.isfinite(quantity)
+            or not math.isfinite(unit_price)
+            or quantity <= 0
+            or unit_price <= 0
+        ):
+            raise ValueError("Item, quantity and unit price must be finite and positive.")
         divine_rate = rates.get(currency_key)
-        if divine_rate is None or divine_rate <= 0:
+        if divine_rate is None or not math.isfinite(divine_rate) or divine_rate <= 0:
             raise ValueError(
-                f"No current Divine exchange rate is available for {currency_key.title()}."
+                f"No valid current Divine exchange rate is available for {currency_key.title()}."
             )
         total_currency = quantity * unit_price
         total_divine = total_currency * divine_rate
+        if not math.isfinite(total_currency) or not math.isfinite(total_divine):
+            raise ValueError("Trade value must be finite.")
         balance_columns = {
             "divine": "divine_balance",
             "exalted": "exalted_balance",

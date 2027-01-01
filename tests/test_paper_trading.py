@@ -1,3 +1,4 @@
+from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
 
@@ -150,3 +151,74 @@ def test_buy_rejects_unpriced_stash_when_divine_reserve_cannot_be_verified(tmp_p
         assert "Cannot verify the 25 DIV reserve" in str(exc)
     else:
         raise AssertionError("Expected unpriced stash currencies to block reserve calculation.")
+
+
+def test_currency_rates_ignore_estimates_and_use_latest_verified_market_quote(tmp_path):
+    store = seeded_store(tmp_path)
+
+    store.add_observation(
+        MarketObservation(
+            source="verified feed",
+            league="Standard",
+            item_name="Exalted Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.02,
+            price_currency="Divine",
+            price_kind=PriceKind.LISTING,
+        )
+    )
+    store.add_observation(
+        MarketObservation(
+            source="estimate model",
+            league="Standard",
+            item_name="Exalted Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.9,
+            price_currency="Divine",
+            price_kind=PriceKind.ESTIMATE,
+        )
+    )
+    store.add_observation(
+        MarketObservation(
+            source="completed trades",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.0015,
+            price_currency="Divine",
+            price_kind=PriceKind.COMPLETED_TRADE,
+        )
+    )
+
+    assert store.get_currency_rates() == {
+        "divine": 1.0,
+        "exalted": 0.02,
+        "chaos": 0.0015,
+    }
+
+
+def test_paper_trade_rejects_non_finite_values_and_exchange_rates(tmp_path):
+    store = seeded_store(tmp_path)
+    valid_rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    for quantity, unit_price, rates in (
+        (float("inf"), 1.0, valid_rates),
+        (1.0, float("nan"), valid_rates),
+        (1.0, 1.0, {"divine": 1.0, "exalted": float("inf"), "chaos": 0.001}),
+    ):
+        try:
+            store.execute_paper_trade(
+                action="buy",
+                item_name="Invalid numeric trade",
+                quantity=quantity,
+                unit_price=unit_price,
+                price_currency="Divine",
+                rates=rates,
+            )
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Expected non-finite trade inputs/rates to be rejected.")
+
+    assert store.paper_transactions() == []
+    assert store.get_paper_wallet()["divine_balance"] == 100
