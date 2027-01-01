@@ -6,8 +6,8 @@ import os
 import socket
 import threading
 import time
-from tkinter import messagebox
 from pathlib import Path
+from tkinter import messagebox
 from urllib.request import urlopen
 
 import uvicorn
