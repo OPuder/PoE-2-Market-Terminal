@@ -233,9 +233,7 @@ class MarketStore:
             }
             for column in ("historical_median_divine", "discount_pct"):
                 if column not in event_columns:
-                    connection.execute(
-                        f"ALTER TABLE price_alert_events ADD COLUMN {column} REAL"
-                    )
+                    connection.execute(f"ALTER TABLE price_alert_events ADD COLUMN {column} REAL")
 
             connection.execute(
                 """

@@ -357,7 +357,7 @@ def test_currency_watch_rejects_item_specific_filters(tmp_path):
             item_base="Expert Ring",
         )
 
- 
+
 def test_watchlist_historical_discount_requires_three_same_kind_comparables(tmp_path):
     store = MarketStore(tmp_path / "watch-discount.db")
     alert = store.create_price_alert(

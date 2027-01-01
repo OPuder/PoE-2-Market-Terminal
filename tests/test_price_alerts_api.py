@@ -118,7 +118,7 @@ def test_currency_watch_api_isolates_currency_observations(tmp_path, monkeypatch
     events = client.get("/api/alerts/events").json()
     assert len(events) == 1 and events[0]["source"] == "currency-feed"
 
- 
+
 def test_currency_watch_exposes_native_quote_and_optional_divine_conversion(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "currency-watch-quote.db")
     monkeypatch.setattr(main, "store", store)
@@ -138,8 +138,7 @@ def test_currency_watch_exposes_native_quote_and_optional_divine_conversion(tmp_
         )
     )
     result = next(
-        item for item in TestClient(main.app).get("/api/alerts").json()
-        if item["id"] == alert["id"]
+        item for item in TestClient(main.app).get("/api/alerts").json() if item["id"] == alert["id"]
     )
     assert result["last_observed"]["price_amount"] == 150
     assert result["last_observed"]["price_currency"] == "Chaos"
