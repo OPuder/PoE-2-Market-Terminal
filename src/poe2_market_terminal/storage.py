@@ -307,15 +307,13 @@ class MarketStore:
                 continue
             if str(alert["item_query"]).casefold() not in observation.item_name.casefold():
                 continue
-            if alert["item_base"] and (
-                str(alert["item_base"]).casefold()
-                != str(observation.item_base or "").casefold()
-            ):
+            alert_base = str(alert["item_base"]).casefold()
+            observed_base = str(observation.item_base or "").casefold()
+            if alert_base and alert_base != observed_base:
                 continue
-            if alert["item_family"] and (
-                str(alert["item_family"]).casefold()
-                != str(observation.item_family or "").casefold()
-            ):
+            alert_family = str(alert["item_family"]).casefold()
+            observed_family = str(observation.item_family or "").casefold()
+            if alert_family and alert_family != observed_family:
                 continue
             if alert["tier"] is not None and int(alert["tier"]) != observation.tier:
                 continue
