@@ -137,11 +137,7 @@ def test_scanner_ignores_non_finite_and_future_observations():
 
 def test_scanner_uses_exact_item_identity_when_category_metadata_differs():
     rows = [observation("Same Item", 10, hour) for hour in range(3)]
-    rows.append(
-        observation("Same Item", 6, 3).model_copy(
-            update={"category": MarketCategory.RARE}
-        )
-    )
+    rows.append(observation("Same Item", 6, 3).model_copy(update={"category": MarketCategory.RARE}))
 
     result = scan_price_deviations(rows)
 
