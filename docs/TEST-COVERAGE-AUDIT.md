@@ -2,13 +2,13 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `db87fca99bb186d565ffc24641b25608b8241dcb`
+Audit baseline commit: `9d8a0fd7c99ddbc8d354ddafab492db7fe457383`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53205497447**), commit `db87fca99bb186d565ffc24641b25608b8241dcb`: **312 Python tests passed**, 5 warnings, in 6.44s.
+- Latest verified quality gate (workflow run **53206475519**), commit `9d8a0fd7c99ddbc8d354ddafab492db7fe457383`: **314 Python tests passed**, 5 warnings; Ruff, frontend checks, dependency audit and distribution validation passed.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
@@ -38,8 +38,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Currency Pulse | `test_currency_pulse.py`, `test_currency_pulse_api.py`; source isolation, league/quote/type separation, non-finite exclusion and source provenance are covered. Frontend feed preserves source/league identity and omits neutral signals. |
 | Exchange Matrix | `test_exchange_matrix.py`, `test_exchange_matrix_api.py`; source/league/quote-currency isolation, listing-only inputs, non-finite rate exclusion, source provenance and API league normalization are covered. Frontend feed preserves pair/source/quote identity and freshness. |
 | Market Regime | `test_market_regime.py`, `test_market_regime_api.py`; workflow #476 verifies worker snapshots persist and feed the Market Regime API alongside scanner and Mod Intelligence. Other source/league/quote-currency and long-history scenarios remain open. |
-| Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`; parser → exact combo → persisted observation → UI/API integration remains open. |
-| Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind isolation covered; frontend market-context presentation remains open. |
+| Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`, `test_scanner_api.py`; source-specific combo/base medians, same-source scanner context, source-specific Crafting EV references, exact combo persistence and API behavior are covered. |
+| Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind and same-source base/target comparison are covered; frontend market-context presentation remains open. |
 | Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53205497447` passed; Windows v0.1.93 package build and smoke tests passed. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
@@ -207,3 +207,12 @@ The user has inspected the Windows application and considers its appearance broa
 - Shared dashboard refresh always reloads Scanner before rendering, including on Overview. A failed scanner request clears previous results and shows an explicit unavailable state.
 - API tests cover source isolation and trimmed league overrides; frontend tests cover provenance and unique source identity; UI source-contract tests cover refresh/error behavior.
 - Workflow `53205497447` passed **312 Python tests**, **87% coverage**, Ruff, frontend tests/syntax, dependency audit and distribution checks. Windows v0.1.93 was published after native build, installer/portable assembly and package smoke tests.
+
+
+## Mod Intelligence source provenance — verified workflow 53206475519
+
+- Combo summaries now partition by exact base, league, source, price kind, quote currency, item family, tier and complete modifier set.
+- Base-only medians are scoped to the same source as the combo; a listing from one provider cannot inflate or suppress another provider's premium.
+- Scanner enrichment requires an exact source match in addition to base, league, family, tier, modifiers, price kind and quote currency. If no same-source context exists, the scanner does not attach an unrelated valuation.
+- Crafting EV returns distinct source-specific listing/completed-trade market observations; its base/target premium comparison only uses a base observation from the same source.
+- Unit, persisted API, scanner-context and Crafting EV regressions passed. Workflow `53206475519`: **314 Python tests**, 87% coverage, Ruff, frontend checks, dependency audit and distribution validation passed. Windows packaging for this follow-up is pending.
