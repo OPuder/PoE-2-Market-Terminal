@@ -1195,7 +1195,11 @@ class MarketStore:
         # Every supplied rate can participate in reserve valuation below, even
         # when the trade itself is denominated in another currency.
         for rate_key, rate_value in rates.items():
-            if not isinstance(rate_value, (int, float)) or not math.isfinite(rate_value) or rate_value <= 0:
+            if (
+                not isinstance(rate_value, (int, float))
+                or not math.isfinite(rate_value)
+                or rate_value <= 0
+            ):
                 raise ValueError(f"Exchange rate for {rate_key} must be finite and positive.")
         divine_rate = rates.get(currency_key)
         if divine_rate is None:
