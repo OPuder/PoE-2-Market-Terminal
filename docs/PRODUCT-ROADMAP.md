@@ -314,6 +314,31 @@ Known limitations / next slices:
 - Browser notification and sound behavior must be tested on the packaged Windows app, including minimized state. Closed-app delivery is not supported or promised.
 - Add end-to-end API/UI tests and validate expiry/re-arm edge cases against the packaged app.
 
+### Implementation status — Exact item alert matching (2027-01-01)
+
+Implemented on `main`:
+- Alert rules can optionally match exact base, item family, tier and required modifier text.
+- Modifier matching supports all-required-modifiers (`contains`) or exact modifier-set mode.
+- Missing metadata never satisfies a strict filter; existing alerts remain compatible through SQLite column migrations.
+- The clipboard price-check flow carries parsed family, tier and modifier metadata into verified observations where available.
+- Unit tests cover exact base/family/tier/modifier behavior.
+
+### Implementation status — Opportunity Engine v1 (2027-01-01)
+
+Implemented on `main`:
+- Scanner candidates are grouped by exact item identity, including base, family, tier and modifier set, as well as league and price kind.
+- Each candidate exposes historical median, Divine gap, deviation, sample count, median absolute deviation, observation age and source.
+- An explainable 0–100 evidence-quality score uses sample depth, freshness, historical price stability and reported volume where the source exposes it.
+- Candidate labels are BUY WATCH, SELL WATCH or WATCH. These are review priorities, not executable trading instructions or profit forecasts.
+- Reported exchange volume is displayed as an activity hint only; it is not treated as order-book depth.
+- Estimates and unknown Divine values remain excluded. No arbitrage or net-profit claim is made from aggregate snapshots.
+
+Still required:
+- Validate scoring against real stored observations and user feedback; tune thresholds only from evidence.
+- Add a dedicated Opportunity Engine workspace with watchlists, candidate filters and one-click manual Price Checker handoff.
+- Add net-margin calculations only when both acquisition and realizable sale values plus costs are supported.
+- Live underpriced listing discovery remains dependent on a permitted, documented listing source or manual user-verified observations.
+
 ### 3.5 Price Alerts / Sniping Watch
 
 Let the user define a target price and receive a notification when a matching item is observed at or below it.
