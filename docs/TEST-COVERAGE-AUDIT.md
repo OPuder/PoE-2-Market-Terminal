@@ -8,10 +8,10 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Workflow run **#462**, commit `159401b51b5c1ab0bf258f17a566023b5e028369`: **173 Python tests passed**, 5 warnings.
-- Total measured Python coverage: **84%** (1,793 statements; 216 missed; 542 branches).
-- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%**.
-- Frontend utility behavior: **8 Node tests passed** in run #462.
+- Workflow run **#465**, commit `1fda1f0b223bb22ccfc0fdba18ac1ec3face1393`: **176 Python tests passed**, 5 warnings.
+- Total measured Python coverage: **85%** (1,793 statements; 208 missed; 542 branches; 116 partial branches).
+- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures are from the latest detailed module report; run #465 confirms the overall total).
+- Frontend utility behavior tests, including complete vs partial sync-result summaries, passed in run #465; the workflow does not currently publish a separate Node test count.
 - Ruff check/format, frontend syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
 - Windows release job passed in run #465: native build, portable/installer assembly, package/version smoke, silent install/uninstall and user-data preservation.
 - Published release from that run: **v0.1.41** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.41)). This does not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
@@ -43,6 +43,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Windows installer / portable | `.github/workflows/ci.yml`; new Windows smoke step checks portable contents, silent install/uninstall and user-data preservation. Run #435 has not yet completed. |
 
 ## Work completed in this audit pass
+
+- Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs. Workflow #465 verified these additions.
 
 - Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs.
 - Workflow #465 verified the expanded suite and published release `v0.1.41`.
