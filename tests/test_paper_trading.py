@@ -408,7 +408,7 @@ def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_pat
     assert position["average_cost_divine"] == 5
     assert reopened.paper_realized_pnl() == 2
 
- 
+
 def test_currency_rates_can_be_scoped_to_a_specific_league(tmp_path):
     store = MarketStore(tmp_path / "currency-rates-league.db")
     for league, rate in (("Standard", 0.01), ("Hardcore", 0.02)):

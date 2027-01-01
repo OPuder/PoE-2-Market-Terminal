@@ -411,7 +411,7 @@ def test_paper_position_mark_uses_only_fresh_active_league_observations(tmp_path
     assert position["market_price_age_hours"] == 0.5
     assert position["unrealized_pnl_divine"] == 1
 
- 
+
 def test_paper_wallet_fx_rates_are_scoped_to_active_league(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-fx-league.db")
     monkeypatch.setattr(main, "store", store)
