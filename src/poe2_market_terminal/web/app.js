@@ -248,7 +248,12 @@ function renderPaper() {
   $("#overview-paper-balance").textContent = paper.summary.cash_divine == null ? "—" : Number(paper.summary.cash_divine).toFixed(2);
   $("#overview-paper-deployed").textContent = Number(paper.summary.deployed_divine ?? 0).toFixed(2);
   $("#overview-paper-positions").textContent = String((paper.positions || []).length);
-  $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}`;
+  const fxEvidence = paper.fx_rate_evidence || {};
+  const fxMeta = ["exalted", "chaos"].filter((key) => fxEvidence[key]).map((key) => {
+    const evidence = fxEvidence[key];
+    return `${titleCase(key)}: ${escapeHtml(evidence.source)} · ${titleCase(evidence.price_kind)} · ${Number(evidence.age_hours).toFixed(1)}h`;
+  }).join(" | ");
+  $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}${fxMeta ? " · " + fxMeta : ""}`;
   const risk = paper.risk_settings || {
     max_position_divine: 15,
     max_invested_divine: 75,
@@ -277,7 +282,12 @@ function renderPaper() {
     return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "—" : div(p.market_value_divine)}${quoteMeta}</td><td>${pnl == null ? "—" : `<span class="${lossWarning ? "type-pill estimate" : ""}" title="${lossWarning ? "Loss warning: below -" + lossLimit + " DIV. No automatic sale." : ""}">${div(pnl)}${lossWarning ? " · WARNING" : ""}</span>`}</td></tr>`;
   }).join("") : '<tr><td colspan="5" class="table-empty">No open paper positions.</td></tr>';
   const trades = paper.transactions || [];
-  $("#paper-transaction-rows").innerHTML = trades.length ? trades.map((t) => `<tr><td>${escapeHtml(niceDate(t.created_at))}</td><td><span class="type-pill ${t.action === "buy" ? "listing" : "completed_trade"}">${escapeHtml(titleCase(t.action))}</span></td><td>${escapeHtml(t.item_name)}</td><td>${Number(t.quantity).toLocaleString()}</td><td>${Number(t.total_divine).toFixed(2)} DIV</td><td>${t.realized_pnl_divine == null ? "—" : div(t.realized_pnl_divine)}</td></tr>`).join("") : '<tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr>';
+  $("#paper-transaction-rows").innerHTML = trades.length ? trades.map((t) => {
+    const fxMeta = t.fx_source && t.fx_source !== "legacy/unknown"
+      ? `<small class="table-subline">FX: ${escapeHtml(t.fx_source)} · ${escapeHtml(titleCase(t.fx_price_kind))} · ${t.fx_observed_at ? escapeHtml(niceDate(t.fx_observed_at)) : "Identity rate"} · ${escapeHtml(t.fx_league || "League unavailable")}</small>`
+      : '<small class="table-subline">Legacy transaction · FX provenance unavailable</small>';
+    return `<tr><td>${escapeHtml(niceDate(t.created_at))}</td><td><span class="type-pill ${t.action === "buy" ? "listing" : "completed_trade"}">${escapeHtml(titleCase(t.action))}</span></td><td>${escapeHtml(t.item_name)}${fxMeta}</td><td>${Number(t.quantity).toLocaleString()}</td><td>${Number(t.total_divine).toFixed(2)} DIV</td><td>${t.realized_pnl_divine == null ? "—" : div(t.realized_pnl_divine)}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="table-empty">No transactions recorded yet.</td></tr>';
 }
 async function loadPaper() {
   try {
