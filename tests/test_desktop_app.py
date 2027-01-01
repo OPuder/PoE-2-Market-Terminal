@@ -31,7 +31,9 @@ class FakeSocket:
             raise OSError("address already in use")
 
 
-def install_shell_mocks(monkeypatch, tmp_path, *, occupied=False, health_ok=True, webview_error=None):
+def install_shell_mocks(
+    monkeypatch, tmp_path, *, occupied=False, health_ok=True, webview_error=None
+):
     errors = []
     windows = []
     servers = []
@@ -47,7 +49,9 @@ def install_shell_mocks(monkeypatch, tmp_path, *, occupied=False, health_ok=True
         "socket",
         lambda: FakeSocket(occupied=occupied),
     )
-    monkeypatch.setattr(desktop_app, "_error", lambda title, message: errors.append((title, message)))
+    monkeypatch.setattr(
+        desktop_app, "_error", lambda title, message: errors.append((title, message))
+    )
     monkeypatch.setattr(desktop_app.uvicorn, "Config", lambda *_args, **_kwargs: object())
 
     class FakeServer:
@@ -77,15 +81,20 @@ def install_shell_mocks(monkeypatch, tmp_path, *, occupied=False, health_ok=True
 
     monkeypatch.setattr(desktop_app.uvicorn, "Server", FakeServer)
     monkeypatch.setattr(desktop_app.threading, "Thread", FakeThread)
-    monkeypatch.setattr(
-        desktop_app,
-        "urlopen",
-        lambda *_args, **_kwargs: FakeResponse() if health_ok else (_ for _ in ()).throw(OSError("not ready")),
-    )
+    def fake_urlopen(*_args, **_kwargs):
+        if not health_ok:
+            raise OSError("not ready")
+        return FakeResponse()
+
+    def fake_webview_start():
+        if webview_error:
+            raise webview_error
+
+    monkeypatch.setattr(desktop_app, "urlopen", fake_urlopen)
 
     fake_webview = SimpleNamespace(
         create_window=lambda *args, **kwargs: windows.append((args, kwargs)),
-        start=lambda: (_ for _ in ()).throw(webview_error) if webview_error else None,
+        start=fake_webview_start,
     )
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
     monkeypatch.setattr(desktop_app, "run_hotkey_listener", lambda: None)
@@ -155,7 +164,9 @@ def test_desktop_main_reports_webview_start_failure_and_shuts_down(monkeypatch, 
 def test_desktop_main_reports_missing_webview_runtime(monkeypatch, tmp_path):
     errors = []
     monkeypatch.setitem(sys.modules, "webview", None)
-    monkeypatch.setattr(desktop_app, "_error", lambda title, message: errors.append((title, message)))
+    monkeypatch.setattr(
+        desktop_app, "_error", lambda title, message: errors.append((title, message))
+    )
 
     result = desktop_app.main()
 
