@@ -137,7 +137,7 @@ def main() -> int:
     ) as exc:
         _error(
             "PoE 2 Market Terminal update",
-            f"Update failed; the installed version will be started.\\n\\n{exc}",
+            f"Update failed; the installed version will be started.\n\n{exc}",
         )
 
     executable = install_root / APP_DIRECTORY / APP_EXECUTABLE
@@ -156,7 +156,7 @@ def main() -> int:
     except OSError as exc:
         _error(
             "PoE 2 Market Terminal",
-            f"The application could not be started.\\n\\n{exc}",
+            f"The application could not be started.\n\n{exc}",
         )
         return 1
     return 0
