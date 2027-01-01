@@ -521,7 +521,7 @@ First functional version implemented:
 - Strategies can be saved, loaded, updated by name, deleted and compared side by side (2–4).
 - This first version intentionally uses user-supplied probability and sale-price assumptions. It does not invent PoE 2 modifier weights, affix eligibility or official crafting odds, and it performs no automatic crafting or trading.
 
-Implemented increment — Mod Intelligence market context (pending CI verification):
+Verified increment — Mod Intelligence market context (workflow #533; quality gate and Windows release v0.1.51 passed):
 - `CraftingEVRequest.target_mods` identifies an exact target modifier set without parsing ambiguous free text.
 - `POST /api/crafting/ev` returns fresh, league-scoped observations for the exact base + family + tier + modifier combination.
 - Asking listings and completed trades remain separate, quote currencies remain separate, and stale/future/estimate observations are excluded.
