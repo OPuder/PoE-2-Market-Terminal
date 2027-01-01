@@ -616,6 +616,14 @@ The following milestones are implemented on `main` and included in release `v0.1
 7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
 8. [ ] **Portfolio mark-to-market integrity** — scope position valuation to the active league and fresh comparable quotes; expose quote currency, price kind, source and age; keep unknown values unknown.
 
+### Verified increment — Portfolio mark-to-market scope (workflow #540 quality gate)
+
+- Position marks require fresh listing/completed-trade observations from the active league (36-hour maximum age; 5-minute future tolerance).
+- Estimates, other leagues, stale records and implausibly future-dated records cannot value an open position.
+- Position API and UI expose quote currency, price kind, source, league, timestamp and observation age.
+- Regression test: `test_paper_position_mark_uses_only_fresh_active_league_observations`.
+- Quality gate #540 passed 218 Python tests at 86% coverage; Windows packaging/release job pending.
+
 ### Market Regime Dashboard — acceptance criteria
 
 - [x] Use stored observations only; no new polling loop or increase in public API request volume.

@@ -13,7 +13,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
 - Worker → SQLite → scanner → price-alert end-to-end integration is covered, including exclusion of estimate-only values from scanner opportunities.
 - poe.ninja request diagnostics now include the exact request path and query parameters. Stash-item overview values are recorded as estimates; exchange overview values are classified as completed-trade observations.
-- Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow #516.
+- Windows native build, portable/installer assembly, package smoke tests and release publication passed in workflow #533 (v0.1.51).
 - Latest published release is **v0.1.51** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.51)).
   - Portable ZIP SHA-256: `e659b6744bc2b3aa4f7c3f866dd32ddd82c4a6941de16fb0e6af0c720677ee0f`
   - Installer EXE SHA-256: `e5e913856a0f4b79cf40bea48ecb6a23cc70a47f561cdea21f33d732e97054a8`
@@ -52,17 +52,15 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Position market marks now require a fresh listing/completed-trade observation from the active league (36-hour maximum age; 5-minute future tolerance).
 - Estimates, other leagues, stale records and implausibly future-dated records cannot value an open position.
 - Position responses expose quote currency and observation age alongside source, league, timestamp and price kind.
-- Portfolio position rows display quote currency and age with source, league, timestamp and price-kind metadata.
 - Workflow #540 passed **218 Python tests at 86% total coverage**; Ruff, frontend behavior/syntax, dependency audit and Python distribution validation passed. Windows package/release job remains pending.
-- Portfolio position rows display the quote currency and age with the existing source/league/time/price-kind metadata.
-- Regression test covers unavailable marks and fresh listing/completed-trade selection; CI verification pending.
+- Regression test covers unavailable marks and fresh listing/completed-trade selection.
 
-### Pending CI verification — Crafting EV ↔ Mod Intelligence
+### Verified — Crafting EV ↔ Mod Intelligence (workflow #533 / release v0.1.51)
 
 - Added exact `target_mods` matching and a reference-only market context to `POST /api/crafting/ev`.
 - Integration test seeds base and exact-combo observations, then verifies listing/completed-trade separation, premium calculation, league/tier isolation, stale/estimate exclusion, and unchanged manual probability/EV inputs.
-- Frontend now accepts exact target modifiers, restores them from saved strategies, and renders listing/completed-trade context separately; `test_ui.py` checks the UI contract. CI verification is pending.
-- Interactive Windows acceptance remains open; no release claim until CI completes.
+- Frontend accepts exact target modifiers, restores them from saved strategies, and renders listing/completed-trade context separately; `test_ui.py` checks the UI contract.
+- Workflow #533 passed **217 Python tests at 85% coverage** and published Windows release v0.1.51. Interactive Windows acceptance remains open.
 
 ## Latest verified increments — workflow #516
 
