@@ -130,7 +130,6 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
     assert "not a guaranteed sale price" in context["interpretation"]
 
 
-
 def test_scanner_api_does_not_merge_manual_and_feed_history(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "scanner-source-isolation.db")
     monkeypatch.setattr(main, "store", store)
