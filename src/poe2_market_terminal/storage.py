@@ -1075,6 +1075,7 @@ class MarketStore:
         *,
         now: datetime | None = None,
         max_age_hours: int = 36,
+        mark_missing_stale: bool = True,
     ) -> dict[str, int]:
         """Advance exact research tasks only when matching fresh market evidence exists."""
         if not 1 <= max_age_hours <= 720:
@@ -1123,7 +1124,7 @@ class MarketStore:
             if has_fresh_match and status in {"queued", "stale"}:
                 self.update_research_task(int(task["id"]), status="ready_for_review")
                 promoted += 1
-            elif not has_fresh_match and status == "ready_for_review":
+            elif mark_missing_stale and not has_fresh_match and status == "ready_for_review":
                 self.update_research_task(int(task["id"]), status="stale")
                 marked_stale += 1
         return {"ready_for_review": promoted, "stale": marked_stale}
