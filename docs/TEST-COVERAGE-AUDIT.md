@@ -169,3 +169,14 @@ The user has inspected the Windows application and considers its appearance broa
 - `tests/test_ui.py::test_saving_settings_refreshes_league_dependent_workspace_data` verifies that the settings submit handler invokes this refresh.
 - `tests/test_worker.py::test_settings_api_league_change_flows_through_worker_into_market_api` covers saved league selection → settings API → next worker run → provider league argument → persisted market observation → market API response.
 - Workflow `53193363134` passed 280 Python tests at 86% coverage. The run was test-only; the Windows package/release job was skipped.
+
+
+
+## Farm Research repeated-sample statistics — implementation pending CI (2027-01-01)
+
+- Added a history aggregation service and `GET /api/farm-research/summary` endpoint, with no database schema change.
+- Samples are isolated by activity + league. Only fully priced, finite batch-level net-per-run results contribute to statistics.
+- Reports mean, median, min/max, standard deviation, priced/unpriced sample counts and represented run counts.
+- A 95% Student-t interval is withheld until at least five fully priced saved batches exist. It describes the mean of recorded batch means only; it is not a forecast or drop-rate estimate.
+- Regression tests cover the minimum sample threshold, incomplete and non-finite data, activity/league isolation, persisted API aggregation and frontend rendering.
+- CI verification and packaged Windows acceptance are pending.
