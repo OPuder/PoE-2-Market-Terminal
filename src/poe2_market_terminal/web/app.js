@@ -769,6 +769,20 @@ $("#fill-batch-from-slots")?.addEventListener("click", () => {
   form.elements.batch_size.value = batchSize;
   $("#crafting-ev-feedback").textContent = "Batch size set to " + batchSize + " from your manual inventory dimensions. You can still override it."; 
 });
+
+function renderCraftingMarketContext(context) {
+  const rows = context?.price_observations || [];
+  const rowHtml = rows.map((row) => {
+    const premium = row.premium_vs_base_divine == null ? "—" : (Number(row.premium_vs_base_divine) >= 0 ? "+" : "") + Number(row.premium_vs_base_divine).toFixed(2) + " DIV";
+    const divine = row.median_divine == null ? "—" : Number(row.median_divine).toFixed(2) + " DIV";
+    return "<tr><td>" + escapeHtml(titleCase(row.price_kind)) + "</td><td>" + Number(row.median_price).toFixed(2) + " " + escapeHtml(row.price_currency) + "</td><td>" + divine + "</td><td>" + premium + "</td><td>" + Number(row.sample_count) + "</td><td>" + escapeHtml(row.source) + "<small class=\"table-subline\">" + escapeHtml(niceDate(row.observed_at)) + " · " + Number(row.age_hours).toFixed(1) + "h old</small></td></tr>";
+  }).join("");
+  const table = rows.length
+    ? "<div class=\"table-wrap\"><table><thead><tr><th>PRICE TYPE</th><th>MEDIAN QUOTE</th><th>DIVINE VALUE</th><th>PREMIUM VS BASE</th><th>SAMPLES</th><th>SOURCE / OBSERVED</th></tr></thead><tbody>" + rowHtml + "</tbody></table></div>"
+    : "<p class=\"settings-help\">No fresh exact-combination market observations are available. The calculator will not infer a price.</p>";
+  return "<section class=\"crafting-market-context\"><div class=\"panel-head\"><div><h4>Observed market context</h4><p>" + escapeHtml(context?.league || "League unavailable") + " · exact base / tier / modifier match</p></div><span class=\"source-status\">" + escapeHtml(titleCase(context?.status || "unavailable")) + "</span></div>" + table + "<p class=\"settings-help\">" + escapeHtml(context?.interpretation || "Market observations are reference context only.") + " Listing prices are asking prices; completed trades are historical evidence. Neither supplies crafting odds or automatically changes expected sale inputs.</p></section>";
+}
+
 $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -792,6 +806,7 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
     const roi = result.roi_pct == null ? "—" : Number(result.roi_pct).toFixed(2) + "%";
     const breakEven = result.break_even_hit_probability_pct == null ? "Not available" : Number(result.break_even_hit_probability_pct).toFixed(2) + "%";
     const money = (value) => Number(value).toFixed(2) + " DIV";
+    const marketContextHtml = renderCraftingMarketContext(result.market_context);
     resultNode.innerHTML = `
       <div class="crafting-ev-metrics">
         <div><span>Batch cost</span><strong>${money(result.batch_cost_divine)}</strong></div>
@@ -804,6 +819,7 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
       <div class="crafting-ev-summary"><span>Expected sale per item: <b>${money(result.expected_sale_per_item_divine)}</b></span><span>Net per item: <b>${money(result.expected_net_profit_per_item_divine)}</b></span><span>Chance of target profit: <b>${Number(result.probability_of_target_profit_pct).toFixed(1)}%</b></span></div>
       <div class="crafting-ev-scenarios"><div><span>Downside</span><b>${escapeHtml(result.downside_outcome.label)} · ${money(result.downside_outcome.net_per_item_divine)} net / item</b></div><div><span>Upside</span><b>${escapeHtml(result.upside_outcome.label)} · ${money(result.upside_outcome.net_per_item_divine)} net / item</b></div></div>
       <div class="table-wrap"><table><thead><tr><th>OUTCOME</th><th>PROBABILITY</th><th>EXPECTED SALE</th><th>NET / ITEM</th><th>VALUABLE HIT</th></tr></thead><tbody>${result.outcomes.map((outcome) => `<tr><td>${escapeHtml(outcome.label)}</td><td>${Number(outcome.probability_pct).toFixed(2)}%</td><td>${money(outcome.expected_sale_divine)}</td><td>${money(outcome.net_per_item_divine)}</td><td>${outcome.is_valuable_hit ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table></div>
+      ${marketContextHtml}
       <p class="settings-help">Probability source: ${escapeHtml(result.probability_source)}. ${escapeHtml(result.data_basis)}</p>
       <p class="settings-help">${escapeHtml(result.listing_price_warning)}</p>`;
     resultNode.hidden = false;
@@ -819,6 +835,7 @@ function craftingRequestFromForm(form) {
     item_base: String(data.get("item_base") || "").trim(),
     tier: Number(data.get("tier")),
     target_mod_combo: String(data.get("target_mod_combo") || "").trim() || null,
+    target_mods: String(data.get("target_mods") || "").split(String.fromCharCode(10)).map((mod) => mod.trim()).filter(Boolean),
     batch_size: Number(data.get("batch_size")),
     base_cost_divine: Number(data.get("base_cost_divine")),
     crafting_cost_divine: Number(data.get("crafting_cost_divine")),
@@ -856,6 +873,7 @@ function loadCraftingRecipeIntoForm(recipe) {
   form.elements.item_base.value = request.item_base;
   form.elements.tier.value = request.tier;
   form.elements.target_mod_combo.value = request.target_mod_combo || "";
+  form.elements.target_mods.value = (request.target_mods || []).join(String.fromCharCode(10));
   form.elements.batch_size.value = request.batch_size;
   form.elements.base_cost_divine.value = request.base_cost_divine;
   form.elements.crafting_cost_divine.value = request.crafting_cost_divine;

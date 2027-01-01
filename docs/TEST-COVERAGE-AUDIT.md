@@ -51,7 +51,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 - Added exact `target_mods` matching and a reference-only market context to `POST /api/crafting/ev`.
 - Integration test seeds base and exact-combo observations, then verifies listing/completed-trade separation, premium calculation, league/tier isolation, stale/estimate exclusion, and unchanged manual probability/EV inputs.
-- Frontend selection/rendering and user-machine acceptance remain open; no release claim until CI completes.
+- Frontend now accepts exact target modifiers, restores them from saved strategies, and renders listing/completed-trade context separately; `test_ui.py` checks the UI contract. CI verification is pending.
+- Interactive Windows acceptance remains open; no release claim until CI completes.
 
 ## Latest verified increments — workflow #516
 

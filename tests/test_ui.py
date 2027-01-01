@@ -33,3 +33,14 @@ def test_settings_exposes_database_backup_and_restore_controls():
     script = client.get("/assets/app.js")
     assert script.status_code == 200
     assert 'fetch("/api/data/restore"' in script.text
+
+ 
+def test_crafting_workspace_exposes_exact_mod_market_context():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'name="target_mods"' in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert "marketContext.price_observations" in script.text
+    assert "Observed market context" in script.text
+    assert "target_mods:" in script.text

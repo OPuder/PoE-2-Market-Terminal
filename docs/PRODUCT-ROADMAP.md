@@ -531,7 +531,7 @@ Implemented increment — Mod Intelligence market context (pending CI verificati
 
 Remaining:
 - Reliable mechanics/empirical probability source and exact affix eligibility/joint probability model.
-- Frontend presentation and selection of exact market-context rows alongside each saved crafting strategy.
+- [x] Frontend exact-mod input, saved-strategy persistence, and separate listing/completed-trade market-context display; regression assertion added to `test_ui.py` (CI verification pending).
 
 
 ### User workflow
