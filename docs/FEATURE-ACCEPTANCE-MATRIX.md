@@ -2,7 +2,7 @@
 
 Last source audit: 2027-01-01  
 Branch: `main`  
-Current source audit commit: `fba607d7ea02cb40ba07bfb3726f182ac5f48585`
+Current app source commit: `ab5cd5504d48839828078395929fcea51cc47206`
 
 This is a source-level acceptance inventory, not a claim that every feature has been manually verified in the packaged Windows application. Statuses distinguish code wiring, automated evidence and desktop acceptance.
 
@@ -104,6 +104,6 @@ The final user checklist will be a short guided walkthrough with exact workspace
 - Fresh exact Mod Intelligence observations now advance matching queued/stale tasks to `ready_for_review`. Match key includes family, base, tier, league and complete modifier set.
 - Only fresh listing/completed-trade evidence can advance a task. Estimates, stale/future records and mismatched combinations are ignored.
 - If a previously ready task no longer has a fresh match on a later complete sync, it becomes `stale`; partial category failures do not falsely stale tasks. The worker does not query the trade site or perform any trading action.
-- Queue status and notes survive database reopen. Workflow `53203082961` passed 303 Python tests at 87% coverage; latest Windows package build pending.
+- Queue status and notes survive database reopen. Workflow `53205497447` passed 312 Python tests at 87% coverage; Windows v0.1.93 package build and smoke tests passed.
 
 - Queue status is refreshed with the shared dashboard data cycle, including after a manual sync; no stale UI state is left until an app restart.
