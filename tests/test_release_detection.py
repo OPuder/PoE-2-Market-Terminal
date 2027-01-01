@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from scripts.detect_release_changes import requires_release, write_github_output
 
 
