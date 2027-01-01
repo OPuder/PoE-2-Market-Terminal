@@ -218,6 +218,7 @@ class PriceAlertCreateRequest(BaseModel):
     tier: int | None = Field(default=None, ge=1, le=20)
     mods: list[str] = Field(default_factory=list, max_length=12)
     mods_match: str = Field(default="contains", pattern="^(contains|exact)$")
+    watch_type: str = Field(default="item", pattern="^(item|currency)$")
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 

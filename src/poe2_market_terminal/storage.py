@@ -181,6 +181,7 @@ class MarketStore:
                     tier INTEGER,
                     mods_json TEXT NOT NULL DEFAULT '[]',
                     mods_match TEXT NOT NULL DEFAULT 'contains',
+                    watch_type TEXT NOT NULL DEFAULT 'item',
                     enabled INTEGER NOT NULL DEFAULT 1,
                     armed INTEGER NOT NULL DEFAULT 1,
                     expires_at TEXT,
@@ -198,6 +199,7 @@ class MarketStore:
                 ("tier", "INTEGER"),
                 ("mods_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("mods_match", "TEXT NOT NULL DEFAULT 'contains'"),
+                ("watch_type", "TEXT NOT NULL DEFAULT 'item'"),
             ):
                 if column not in alert_columns:
                     connection.execute(f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}")
@@ -398,6 +400,10 @@ class MarketStore:
                         continue
                 except ValueError:
                     continue
+            if str(alert["watch_type"]) == "currency" and observation.category.value != "currency":
+                continue
+            if str(alert["watch_type"]) == "item" and observation.category.value == "currency":
+                continue
             if str(alert["league"]).casefold() != observation.league.casefold():
                 continue
             if str(alert["item_query"]).casefold() not in observation.item_name.casefold():
@@ -473,6 +479,7 @@ class MarketStore:
             "tier": row["tier"],
             "mods": json.loads(row["mods_json"]),
             "mods_match": str(row["mods_match"]),
+            "watch_type": str(row["watch_type"]),
             "enabled": bool(row["enabled"]),
             "armed": bool(row["armed"]),
             "expires_at": row["expires_at"],
@@ -493,6 +500,7 @@ class MarketStore:
         tier: int | None = None,
         mods: list[str] | None = None,
         mods_match: str = "contains",
+        watch_type: str = "item",
         expires_in_days: int | None = None,
     ) -> dict[str, object]:
         clean_query = item_query.strip()
@@ -503,6 +511,10 @@ class MarketStore:
             raise ValueError("Target must be positive and maximum data age must be 1–720 hours.")
         if price_kind not in {"any", "listing", "completed_trade"}:
             raise ValueError("Unsupported alert price type.")
+        if watch_type not in {"item", "currency"}:
+            raise ValueError("Watch type must be item or currency.")
+        if watch_type == "currency" and (item_base.strip() or item_family or tier is not None or mods):
+            raise ValueError("Currency watches cannot include item-specific filters.")
         if item_family not in {"", "equipment", "tablet", "waystone"}:
             raise ValueError("Invalid item family.")
         if tier is not None and not 1 <= tier <= 20:
@@ -526,8 +538,8 @@ class MarketStore:
                 """
                 INSERT INTO price_alerts (
                     item_query, league, target_divine, max_age_hours,
-                    price_kind, item_base, item_family, tier, mods_json, mods_match, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    price_kind, item_base, item_family, tier, mods_json, mods_match, watch_type, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     clean_query,
@@ -540,6 +552,7 @@ class MarketStore:
                     tier,
                     json.dumps(clean_mods),
                     mods_match,
+                    watch_type,
                     expires_at,
                 ),
             )
