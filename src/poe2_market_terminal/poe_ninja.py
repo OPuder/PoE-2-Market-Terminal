@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -125,7 +126,7 @@ def observations_from_overview(
             price = float(line.get("primaryValue") or 0)
         except (TypeError, ValueError):
             continue
-        if not name or not base or price <= 0:
+        if not name or not base or not math.isfinite(price) or price <= 0:
             continue
 
         source_id = str(line.get("itemId") or line.get("detailsId") or line.get("id") or "")
@@ -169,7 +170,7 @@ def _optional_float(value: object) -> float | None:
         parsed = float(value)
     except (TypeError, ValueError):
         return None
-    return parsed if parsed > 0 else None
+    return parsed if math.isfinite(parsed) and parsed > 0 else None
 
 
 def _nonnegative_float(value: object) -> float | None:
@@ -177,7 +178,7 @@ def _nonnegative_float(value: object) -> float | None:
         parsed = float(value)
     except (TypeError, ValueError):
         return None
-    return parsed if parsed >= 0 else None
+    return parsed if math.isfinite(parsed) and parsed >= 0 else None
 
 
 def _display_currency_name(value: str) -> str:
