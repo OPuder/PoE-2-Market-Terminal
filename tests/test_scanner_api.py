@@ -128,3 +128,38 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
     assert context["price_kind"] == "listing"
     assert context["source"] == "Standard-listing"
     assert "not a guaranteed sale price" in context["interpretation"]
+
+
+
+def test_scanner_api_does_not_merge_manual_and_feed_history(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "scanner-source-isolation.db")
+    monkeypatch.setattr(main, "store", store)
+    now = datetime.now(UTC)
+    for hour in range(3):
+        store.add_observation(
+            MarketObservation(
+                source="poe.ninja economy API",
+                league="Standard",
+                item_name="Same Unique",
+                category=MarketCategory.UNIQUE,
+                price_amount=10,
+                price_currency="Divine",
+                observed_at=now - timedelta(hours=3 - hour),
+            )
+        )
+    store.add_observation(
+        MarketObservation(
+            source="manual listing",
+            league="Standard",
+            item_name="Same Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=6,
+            price_currency="Divine",
+            observed_at=now,
+        )
+    )
+
+    response = TestClient(main.app).get("/api/scanner/opportunities?league=%20Standard%20")
+
+    assert response.status_code == 200
+    assert response.json()["opportunities"] == []
