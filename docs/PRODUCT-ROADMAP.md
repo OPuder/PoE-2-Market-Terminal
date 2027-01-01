@@ -710,6 +710,14 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [ ] Establish and report coverage baseline; set enforceable thresholds after measuring the current suite, without gaming the metric.
 - [ ] Keep this policy in the developer workflow and CI documentation so it is visible at implementation and release time.
 
+### Verified increments (2027-01-01)
+
+- [x] Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API integration; workflow #476 passed.
+- [x] Release detector unit tests for application vs. documentation/test/CI-only changes; workflow #476 confirmed a test-only push skipped Windows packaging.
+- [x] SQLite close/reopen preservation across player stash, app settings/hotkey, risk settings, paper wallet/transactions, alerts/events, market/mod history, research queue and crafting recipes; workflow #478 passed (182 Python tests, 85% coverage).
+- [ ] Broader historical database migrations, backup/restore and cross-version upgrade preservation remain open.
+- [ ] Resolve the HTTP 403 release-publishing failure observed after the successful Windows package smoke in run #471 before the next application release.
+
 **Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.
 
 
