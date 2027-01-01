@@ -89,7 +89,11 @@ def test_hotkey_listener_marks_non_windows_platform_unsupported(monkeypatch, tmp
             self.status = status
 
     fake_store = FakeStore(tmp_path / "market.db")
-    monkeypatch.setattr(config.Settings, "from_env", lambda: SimpleNamespace(database_path=tmp_path / "market.db"))
+    monkeypatch.setattr(
+        config.Settings,
+        "from_env",
+        lambda: SimpleNamespace(database_path=tmp_path / "market.db"),
+    )
     monkeypatch.setattr(storage, "MarketStore", lambda _path: fake_store)
     monkeypatch.setattr(ingame_companion.sys, "platform", "linux")
 
