@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null, scannerError: null };
 const $ = (selector) => document.querySelector(selector);
 const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
@@ -127,9 +127,11 @@ function renderOpportunityCockpit() {
   const regime = state.marketRegime || {};
   const labels = { broad_uptrend: "Broad upward market", broad_downtrend: "Broad downward market", mixed: "Mixed / sideways market", insufficient: "Insufficient reliable history" };
   $("#opportunity-regime").textContent = "Market context: " + (labels[regime.status] || "Unavailable") + " · " + (regime.tracked_assets || 0) + " tracked series";
-  $("#opportunity-status").textContent = feed.length
-    ? "Showing " + feed.length + " ranked candidates · sorted by confidence, evidence quality and sample count."
-    : "No candidates match this filter. Collect more comparable observations or choose another signal type.";
+  $("#opportunity-status").textContent = state.scannerError
+    ? "Scanner unavailable · " + state.scannerError
+    : feed.length
+      ? "Showing " + feed.length + " ranked candidates · sorted by confidence, evidence quality and sample count."
+      : "No candidates match this filter. Collect more comparable observations or choose another signal type.";
   $("#opportunity-cards").innerHTML = feed.length ? feed.slice(0, 60).map((entry) => {
     const kindLabel = { item: "ITEM DEVIATION", currency: "CURRENCY MOMENTUM", exchange: "EXCHANGE CROSS-RATE" }[entry.kind];
     const price = Number.isFinite(entry.price) ? entry.price.toLocaleString(undefined, {maximumFractionDigits: 4}) + " " + escapeHtml(entry.quote) : "Unavailable";
@@ -182,6 +184,7 @@ function renderScanner() {
 }
 async function loadScanner() {
   const threshold = Number($("#scanner-threshold")?.value || 15);
+  state.scannerError = null;
   $("#scanner-status").textContent = "Scanning stored price history…";
   try {
     const response = await fetch(`/api/scanner/opportunities?min_deviation_pct=${threshold}&limit=100`);
@@ -190,7 +193,11 @@ async function loadScanner() {
     state.scanner = result.opportunities || [];
     renderScanner();
   } catch (error) {
-    $("#scanner-status").textContent = error.message || "Scanner unavailable.";
+    state.scanner = [];
+    state.scannerError = String(error.message || "Scanner unavailable.");
+    renderScanner();
+    renderOpportunityCockpit();
+    $("#scanner-status").textContent = state.scannerError;
   }
 }
 function renderMods() {
@@ -606,11 +613,12 @@ async function refreshData() {
   try {
     const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse, regimeResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix"), fetch("/api/market/regime")]);
     if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok || !regimeResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json(); renderData();
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json();
+    await loadScanner();
+    renderData();
     await reloadAlerts();
     await loadResearchQueue();
     await loadLeagueChoices();
-    if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
