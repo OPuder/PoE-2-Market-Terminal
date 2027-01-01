@@ -552,7 +552,6 @@ def test_settings_api_league_change_flows_through_worker_into_market_api(monkeyp
     assert observations[0]["item_name"] == "League-specific Dread Tablet"
 
 
-
 def test_worker_advances_only_exact_fresh_research_tasks(tmp_path):
     store = MarketStore(tmp_path / "research-worker.db")
     common = {
@@ -567,31 +566,31 @@ def test_worker_advances_only_exact_fresh_research_tasks(tmp_path):
     wrong_mods = store.add_research_task(
         **{**common, "mods": ["Area contains a Breach"]}, priority=60
     )
-    wrong_league = store.add_research_task(
-        **{**common, "league": "Hardcore"}, priority=50
-    )
+    wrong_league = store.add_research_task(**{**common, "league": "Hardcore"}, priority=50)
 
     class ResearchClient:
         def collect(self, league):
-            return [], [
-                ModComboObservation(
-                    source="poe.ninja economy API",
-                    league=league,
-                    item_base="Precursor Tablet",
-                    item_name="Precursor Tablet of Expedition",
-                    item_family="tablet",
-                    tier=15,
-                    mods=["area contains an expedition", "AREA CONTAINS A BOSS"],
-                    price_amount=2.0,
-                    price_currency="Divine",
-                    price_kind="listing",
-                    observed_at=datetime.now(UTC),
-                )
-            ], {"PrecursorTablets": 1}
+            return (
+                [],
+                [
+                    ModComboObservation(
+                        source="poe.ninja economy API",
+                        league=league,
+                        item_base="Precursor Tablet",
+                        item_name="Precursor Tablet of Expedition",
+                        item_family="tablet",
+                        tier=15,
+                        mods=["area contains an expedition", "AREA CONTAINS A BOSS"],
+                        price_amount=2.0,
+                        price_currency="Divine",
+                        price_kind="listing",
+                        observed_at=datetime.now(UTC),
+                    )
+                ],
+                {"PrecursorTablets": 1},
+            )
 
-    worker = MarketBackgroundWorker(
-        store, make_settings(tmp_path), ResearchClient
-    )
+    worker = MarketBackgroundWorker(store, make_settings(tmp_path), ResearchClient)
     result = worker.run_once()
     tasks = {task["id"]: task for task in store.list_research_tasks()}
 
@@ -616,36 +615,38 @@ def test_worker_does_not_promote_estimate_or_stale_research_observations(tmp_pat
 
     class UnreliableClient:
         def collect(self, league):
-            return [], [
-                ModComboObservation(
-                    source="estimate",
-                    league=league,
-                    item_base="Precursor Tablet",
-                    item_family="tablet",
-                    tier=15,
-                    mods=["Area contains an Expedition"],
-                    price_amount=2.0,
-                    price_currency="Divine",
-                    price_kind="estimate",
-                    observed_at=now,
-                ),
-                ModComboObservation(
-                    source="old listing",
-                    league=league,
-                    item_base="Precursor Tablet",
-                    item_family="tablet",
-                    tier=15,
-                    mods=["Area contains an Expedition"],
-                    price_amount=2.0,
-                    price_currency="Divine",
-                    price_kind="listing",
-                    observed_at=now - timedelta(days=2),
-                ),
-            ], {}
+            return (
+                [],
+                [
+                    ModComboObservation(
+                        source="estimate",
+                        league=league,
+                        item_base="Precursor Tablet",
+                        item_family="tablet",
+                        tier=15,
+                        mods=["Area contains an Expedition"],
+                        price_amount=2.0,
+                        price_currency="Divine",
+                        price_kind="estimate",
+                        observed_at=now,
+                    ),
+                    ModComboObservation(
+                        source="old listing",
+                        league=league,
+                        item_base="Precursor Tablet",
+                        item_family="tablet",
+                        tier=15,
+                        mods=["Area contains an Expedition"],
+                        price_amount=2.0,
+                        price_currency="Divine",
+                        price_kind="listing",
+                        observed_at=now - timedelta(days=2),
+                    ),
+                ],
+                {},
+            )
 
-    worker = MarketBackgroundWorker(
-        store, make_settings(tmp_path), UnreliableClient
-    )
+    worker = MarketBackgroundWorker(store, make_settings(tmp_path), UnreliableClient)
     result = worker.run_once()
 
     assert result["research_queue_updates"] == {"ready_for_review": 0, "stale": 0}
