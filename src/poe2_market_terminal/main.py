@@ -23,6 +23,7 @@ from .exchange_matrix import build_exchange_matrix
 from .farm_research import (
     FarmRunEconomicsRequest,
     calculate_farm_run_economics,
+    summarize_farm_research_history,
 )
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
@@ -859,6 +860,16 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     result = calculate_crafting_ev(request)
     result["market_context"] = _crafting_market_context(request)
     return result
+
+
+@app.get("/api/farm-research/summary")
+def get_farm_research_summary(limit: int = 500) -> list[dict[str, object]]:
+    """Aggregate saved batch samples by activity and league."""
+    try:
+        samples = store.list_farm_research_runs(limit=limit)
+        return summarize_farm_research_history(samples)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/farm-research/runs")
