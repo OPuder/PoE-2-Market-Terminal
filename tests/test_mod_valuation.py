@@ -187,7 +187,6 @@ def test_mod_combo_ranking_prefers_observed_base_premium_and_returns_item_name()
     assert combos[0]["premium_vs_base_divine"] == 30
 
 
-
 def test_mod_combo_and_base_premium_are_isolated_by_source():
     timestamp = datetime(2026, 12, 31, tzinfo=UTC)
     records = [
@@ -229,9 +228,7 @@ def test_mod_combo_and_base_premium_are_isolated_by_source():
         ),
     ]
 
-    combos = [
-        row for row in summarize_mod_observations(records) if row["mods"] == ["Attack Speed"]
-    ]
+    combos = [row for row in summarize_mod_observations(records) if row["mods"] == ["Attack Speed"]]
 
     assert len(combos) == 2
     by_source = {row["latest_source"]: row for row in combos}
