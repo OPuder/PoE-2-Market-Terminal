@@ -16,8 +16,18 @@ def make_request(**overrides):
         "entry_cost_per_run_divine": 0.2,
         "additional_cost_total_divine": 0.5,
         "rewards": [
-            {"name": "Splinter", "quantity": 100, "unit_value_divine": 0.01, "value_basis": "completed_trade"},
-            {"name": "Catalyst", "quantity": 20, "unit_value_divine": 0.02, "value_basis": "manual_estimate"},
+            {
+                "name": "Splinter",
+                "quantity": 100,
+                "unit_value_divine": 0.01,
+                "value_basis": "completed_trade",
+            },
+            {
+                "name": "Catalyst",
+                "quantity": 20,
+                "unit_value_divine": 0.02,
+                "value_basis": "manual_estimate",
+            },
         ],
     }
     values.update(overrides)
@@ -37,10 +47,24 @@ def test_farm_sample_calculates_cost_revenue_net_roi_and_hourly_result():
 
 
 def test_farm_sample_withholds_net_when_any_nonzero_reward_is_unpriced():
-    result = calculate_farm_run_economics(make_request(rewards=[
-        {"name": "Known", "quantity": 10, "unit_value_divine": 0.1, "value_basis": "listing"},
-        {"name": "Unknown drop", "quantity": 1, "unit_value_divine": None, "value_basis": "unknown"},
-    ]))
+    result = calculate_farm_run_economics(
+        make_request(
+            rewards=[
+                {
+                    "name": "Known",
+                    "quantity": 10,
+                    "unit_value_divine": 0.1,
+                    "value_basis": "listing",
+                },
+                {
+                    "name": "Unknown drop",
+                    "quantity": 1,
+                    "unit_value_divine": None,
+                    "value_basis": "unknown",
+                },
+            ]
+        )
+    )
     assert result["known_reward_value_divine"] == pytest.approx(1)
     assert result["total_reward_value_divine"] is None
     assert result["net_result_divine"] is None
@@ -49,20 +73,36 @@ def test_farm_sample_withholds_net_when_any_nonzero_reward_is_unpriced():
 
 
 def test_zero_quantity_unpriced_reward_does_not_block_sample_result():
-    result = calculate_farm_run_economics(make_request(rewards=[
-        {"name": "Not dropped", "quantity": 0, "unit_value_divine": None, "value_basis": "unknown"},
-        {"name": "Currency", "quantity": 10, "unit_value_divine": 0.1, "value_basis": "completed_trade"},
-    ]))
+    result = calculate_farm_run_economics(
+        make_request(
+            rewards=[
+                {
+                    "name": "Not dropped",
+                    "quantity": 0,
+                    "unit_value_divine": None,
+                    "value_basis": "unknown",
+                },
+                {
+                    "name": "Currency",
+                    "quantity": 10,
+                    "unit_value_divine": 0.1,
+                    "value_basis": "completed_trade",
+                },
+            ]
+        )
+    )
     assert result["net_result_divine"] is not None
     assert result["unpriced_rewards"] == []
 
 
 def test_farm_sample_requires_unique_reward_names_and_positive_run_count():
     with pytest.raises(ValidationError, match="unique"):
-        make_request(rewards=[
-            {"name": "same", "quantity": 1, "unit_value_divine": 1},
-            {"name": "SAME", "quantity": 2, "unit_value_divine": 2},
-        ])
+        make_request(
+            rewards=[
+                {"name": "same", "quantity": 1, "unit_value_divine": 1},
+                {"name": "SAME", "quantity": 2, "unit_value_divine": 2},
+            ]
+        )
     with pytest.raises(ValidationError):
         make_request(runs_completed=0)
 
@@ -72,7 +112,7 @@ def test_farm_sample_api_returns_explicitly_measured_result():
 
     from poe2_market_terminal.main import app
 
-    response = TestClient(app).post("/api/farm-research/calculate", json=make_request().model_dump())
+    response = TestClient(app).post(\n        "/api/farm-research/calculate", json=make_request().model_dump()\n    )
     assert response.status_code == 200
     payload = response.json()
     assert payload["sample_basis"] == "observed_sample"

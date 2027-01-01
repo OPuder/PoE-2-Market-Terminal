@@ -13,8 +13,8 @@ class FarmRewardInput(BaseModel):
 
     name: str = Field(min_length=1, max_length=120)
     quantity: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
-    unit_value_divine: float | None = Field(default=None, ge=0, le=1_000_000_000, allow_inf_nan=False)
-    value_basis: str = Field(default="unknown", pattern="^(listing|completed_trade|manual_estimate|unknown)$")
+    unit_value_divine: float | None = Field(\n        default=None, ge=0, le=1_000_000_000, allow_inf_nan=False\n    )
+    value_basis: str = Field(\n        default="unknown", pattern="^(listing|completed_trade|manual_estimate|unknown)$"\n    )
     source_note: str = Field(default="", max_length=160)
 
 
@@ -26,7 +26,7 @@ class FarmRunEconomicsRequest(BaseModel):
     runs_completed: int = Field(ge=1, le=1_000_000)
     duration_minutes: float | None = Field(default=None, gt=0, le=10_000_000, allow_inf_nan=False)
     entry_cost_per_run_divine: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
-    additional_cost_total_divine: float = Field(default=0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    additional_cost_total_divine: float = Field(\n        default=0, ge=0, le=1_000_000_000, allow_inf_nan=False\n    )
     rewards: list[FarmRewardInput] = Field(min_length=1, max_length=30)
 
     @model_validator(mode="after")

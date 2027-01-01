@@ -1115,9 +1115,7 @@ class MarketStore:
             "league": str(row["league"]),
             "runs_completed": int(row["runs_completed"]),
             "net_result_divine": (
-                float(row["net_result_divine"])
-                if row["net_result_divine"] is not None
-                else None
+                float(row["net_result_divine"]) if row["net_result_divine"] is not None else None
             ),
             "request": json.loads(row["request_json"]),
             "result": json.loads(row["result_json"]),
@@ -1195,9 +1193,7 @@ class MarketStore:
 
     def delete_farm_research_run(self, run_id: int) -> bool:
         with self._connect() as connection:
-            cursor = connection.execute(
-                "DELETE FROM farm_research_runs WHERE id = ?", (run_id,)
-            )
+            cursor = connection.execute("DELETE FROM farm_research_runs WHERE id = ?", (run_id,))
             return cursor.rowcount > 0
 
     def list_crafting_recipes(self) -> list[dict[str, object]]:
