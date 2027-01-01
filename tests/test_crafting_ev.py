@@ -177,6 +177,7 @@ def test_crafting_recipes_can_be_saved_loaded_updated_and_deleted(tmp_path, monk
     assert deleted.status_code == 200
     assert client.get("/api/crafting/recipes").json() == []
 
+
 def test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped(
     tmp_path, monkeypatch
 ):
