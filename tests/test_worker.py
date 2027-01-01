@@ -293,3 +293,23 @@ def test_worker_rate_limit_uses_refresh_interval_when_retry_hint_is_short(tmp_pa
 
     next_run = datetime.fromisoformat(worker.status()["next_run_at"])
     assert next_run >= datetime.now(UTC) + timedelta(seconds=3590)
+
+
+def test_worker_marks_partial_sync_without_hiding_category_errors(tmp_path):
+    class PartialClient(SuccessfulClient):
+        last_collection_errors = {"Breach": "HTTP 500 Internal Server Error"}
+
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "partial.db"), make_settings(tmp_path), PartialClient
+    )
+
+    result = worker.run_once()
+    status = worker.status()
+
+    assert result["partial"] is True
+    assert result["category_errors"] == {
+        "Breach": "HTTP 500 Internal Server Error"
+    }
+    assert status["state"] == "partial"
+    assert "1 categories failed" in status["last_error"]
+    assert status["last_success_at"] is not None
