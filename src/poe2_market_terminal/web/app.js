@@ -420,12 +420,25 @@ function renderWatchlist() {
   }).join("");
 }
 let alertAudioContext = null;
+function getAlertAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!alertAudioContext || alertAudioContext.state === "closed") alertAudioContext = new AudioContextClass();
+  return alertAudioContext;
+}
+function primeAlertAudio() {
+  try {
+    const context = getAlertAudioContext();
+    if (!context || context.state !== "suspended") return;
+    context.resume().catch(() => {});
+  } catch { /* WebView2 may not expose or allow Web Audio. */ }
+}
+document.addEventListener("pointerdown", primeAlertAudio, { once: true, passive: true });
+document.addEventListener("keydown", primeAlertAudio, { once: true });
 function playAlertSound() {
   try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return false;
-    if (!alertAudioContext || alertAudioContext.state === "closed") alertAudioContext = new AudioContextClass();
-    const context = alertAudioContext;
+    const context = getAlertAudioContext();
+    if (!context) return false;
     const playTone = () => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();

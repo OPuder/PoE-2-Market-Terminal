@@ -153,3 +153,13 @@ def test_farm_research_workspace_is_connected_to_sample_economics_api():
     assert "async function loadFarmResearchHistory()" in script.text
     assert "function addFarmRewardRow()" in script.text
     assert "No future drop probabilities were inferred" in script.text
+
+
+def test_alert_audio_is_primed_on_the_first_user_gesture_for_later_background_alerts():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert "function getAlertAudioContext()" in script.text
+    assert 'document.addEventListener("pointerdown", primeAlertAudio, { once: true, passive: true })' in script.text
+    assert 'document.addEventListener("keydown", primeAlertAudio, { once: true })' in script.text
+    assert "context.resume().catch(() => {})" in script.text
+    assert "function playAlertSound()" in script.text
