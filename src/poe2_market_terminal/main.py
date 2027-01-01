@@ -33,6 +33,8 @@ from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
 from .price_check import (
     PriceCheckRequest,
     PriceListingRequest,
+    PriceSniperRequest,
+    evaluate_listing,
     listing_observation,
     prepare_price_check,
 )
@@ -465,6 +467,15 @@ def save_price_check_observation(request: PriceListingRequest) -> dict[str, obje
         "observation": observation.model_dump(mode="json"),
         "message": "User-verified asking-price listing saved to market history.",
     }
+
+
+@app.post("/api/price-check/evaluate")
+def evaluate_price_check_listing(request: PriceSniperRequest) -> dict[str, object]:
+    """Evaluate a manually reviewed listing against exact, fresh local history."""
+    try:
+        return evaluate_listing(request, store.recent_observations(limit=10_000))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/market/observations")

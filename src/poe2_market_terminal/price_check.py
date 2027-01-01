@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+from statistics import median
 from urllib.parse import quote
 
 from pydantic import BaseModel, Field
@@ -70,3 +72,151 @@ def listing_observation(request: PriceListingRequest) -> MarketObservation:
         mods=[mod.strip() for mod in request.mods if mod.strip()],
         price_kind=PriceKind.LISTING,
     )
+
+
+class PriceSniperRequest(PriceListingRequest):
+    """User-reviewed asking price to compare with exact local market history."""
+
+
+def _currency_key(value: str) -> str:
+    normalized = value.strip().casefold()
+    for suffix in (" orb", " orbs"):
+        if normalized.endswith(suffix):
+            return normalized[: -len(suffix)]
+    return normalized
+
+
+def evaluate_listing(
+    request: PriceSniperRequest,
+    observations: list[MarketObservation],
+    *,
+    min_samples: int = 3,
+    max_age_hours: float = 36,
+) -> dict[str, object]:
+    """Compare a candidate with fresh exact matches; keep price kinds separate."""
+    if not 2 <= min_samples <= 100:
+        raise ValueError("min_samples must be between 2 and 100")
+    if max_age_hours <= 0:
+        raise ValueError("max_age_hours must be greater than zero")
+
+    candidate = listing_observation(request)
+    currency = _currency_key(candidate.price_currency)
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(hours=max_age_hours)
+    grouped: dict[str, list[tuple[MarketObservation, float]]] = {
+        "listing": [],
+        "completed_trade": [],
+    }
+
+    for observation in observations:
+        kind = observation.price_kind.value
+        if kind not in grouped:
+            continue
+        observed_at = observation.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        observed_at = observed_at.astimezone(UTC)
+        if not cutoff <= observed_at <= now + timedelta(minutes=5):
+            continue
+        if observation.league.casefold() != candidate.league.casefold():
+            continue
+        if (observation.item_base or "").strip().casefold() != candidate.item_base.casefold():
+            continue
+        if (observation.item_family or "equipment").casefold() != (
+            candidate.item_family or "equipment"
+        ).casefold():
+            continue
+        if observation.tier != candidate.tier:
+            continue
+        observed_mods = tuple(sorted(mod.strip().casefold() for mod in observation.mods))
+        candidate_mods = tuple(sorted(mod.strip().casefold() for mod in candidate.mods))
+        if observed_mods != candidate_mods:
+            continue
+        if _currency_key(observation.price_currency) != currency:
+            continue
+        if observation.price_amount <= 0:
+            continue
+        grouped[kind].append((observation, observation.price_amount))
+
+    summaries: dict[str, dict[str, object] | None] = {}
+    deviations: dict[str, float | None] = {}
+    for kind, entries in grouped.items():
+        values = [value for _, value in entries]
+        if not values:
+            summaries[kind] = None
+            deviations[kind] = None
+            continue
+        baseline = float(median(values))
+        timestamps = [
+            item.observed_at.replace(tzinfo=UTC)
+            if item.observed_at.tzinfo is None
+            else item.observed_at.astimezone(UTC)
+            for item, _ in entries
+        ]
+        summaries[kind] = {
+            "sample_count": len(values),
+            "median": round(baseline, 6),
+            "minimum": round(min(values), 6),
+            "maximum": round(max(values), 6),
+            "freshest_at": max(timestamps).isoformat(),
+            "oldest_sample_age_hours": round(
+                max(0.0, (now - min(timestamps)).total_seconds() / 3600), 2
+            ),
+            "sufficient_history": len(values) >= min_samples,
+        }
+        deviations[kind] = round((candidate.price_amount - baseline) / baseline * 100, 2)
+
+    listing = summaries["listing"]
+    completed = summaries["completed_trade"]
+    listing_deviation = deviations["listing"]
+    completed_deviation = deviations["completed_trade"]
+    if listing is None or int(listing["sample_count"]) < min_samples:
+        verdict = "insufficient_history"
+        explanation = (
+            f"Need at least {min_samples} fresh exact-match asking listings "
+            "in the same currency."
+        )
+    elif listing_deviation is not None and listing_deviation <= -15:
+        verdict = "potentially_underpriced"
+        explanation = (
+            "The entered ask is at least 15% below the comparable asking-listing median. "
+            "This is a research lead, not proof of liquidity or profit."
+        )
+    else:
+        verdict = "watch"
+        explanation = (
+            "The entered ask is not at least 15% below the comparable asking-listing median."
+        )
+
+    if completed is None or int(completed["sample_count"]) < min_samples:
+        trade_context = "No sufficient completed-trade history; only asking listings can be compared."
+    elif completed_deviation is not None and completed_deviation <= 0:
+        trade_context = "The candidate is at or below the completed-trade median."
+    else:
+        trade_context = "The candidate is above the completed-trade median."
+
+    return {
+        "verdict": verdict,
+        "explanation": explanation,
+        "trade_context": trade_context,
+        "candidate": {
+            "item_name": candidate.item_name,
+            "item_base": candidate.item_base,
+            "league": candidate.league,
+            "item_family": candidate.item_family,
+            "tier": candidate.tier,
+            "mods": candidate.mods,
+            "price": candidate.price_amount,
+            "currency": candidate.price_currency,
+            "price_kind": "listing",
+        },
+        "comparisons": summaries,
+        "deviation_pct": deviations,
+        "minimum_samples": min_samples,
+        "max_age_hours": max_age_hours,
+        "matching_policy": (
+            "Exact league, item base, family, tier, modifiers and quote currency; "
+            "fresh observations only; listing and completed-trade histories are separate."
+        ),
+        "automatic_trade_execution": False,
+    }

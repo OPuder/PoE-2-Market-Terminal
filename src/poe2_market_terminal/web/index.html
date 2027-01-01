@@ -162,6 +162,11 @@
             <label>Active league<input name="league" id="price-listing-league" value="poe2" required maxlength="100" readonly></label>
             <label>Price<input name="price_amount" type="number" min="0.000001" step="any" required></label>
             <label>Currency<select name="price_currency"><option>Divine</option><option>Exalted</option><option>Chaos</option></select></label>
+            <div class="price-sniper-actions">
+              <button class="button button-secondary" id="price-sniper-evaluate" type="button">Evaluate this offer</button>
+              <span class="optional-label">Fresh exact-match history only</span>
+            </div>
+            <div id="price-sniper-result" class="price-sniper-result" hidden aria-live="polite"></div>
             <button class="button button-primary" type="submit">Save listing to database</button>
             <p class="form-feedback" id="price-listing-feedback" aria-live="polite"></p>
           </form>

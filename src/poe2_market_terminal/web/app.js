@@ -1218,6 +1218,51 @@ async function runPriceCheck(event) {
   }
 }
 $("#price-check-form")?.addEventListener("submit", runPriceCheck);
+$("#price-sniper-evaluate")?.addEventListener("click", async () => {
+  const form = $("#price-listing-form");
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.price_amount = Number(data.price_amount);
+  data.mods = JSON.parse(form.dataset.mods || "[]");
+  data.item_family = form.dataset.item_family || data.item_family || "equipment";
+  data.tier = form.dataset.tier ? Number(form.dataset.tier) : (data.tier ? Number(data.tier) : null);
+  const feedback = $("#price-listing-feedback");
+  const resultNode = $("#price-sniper-result");
+  feedback.textContent = "Comparing with fresh, exact-match market history…";
+  resultNode.hidden = true;
+  try {
+    const response = await fetch("/api/price-check/evaluate", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail)
+        ? result.detail.map((entry) => entry.msg).join("; ")
+        : result.detail;
+      throw new Error(detail || "Could not evaluate this offer.");
+    }
+    const renderComparison = (label, row, deviation) => {
+      if (!row) return `<div><span>${label}</span><strong>NO MATCHING HISTORY</strong></div>`;
+      const delta = deviation == null ? "—" : `${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%`;
+      return `<div><span>${label} · ${row.sample_count} samples</span><strong>${Number(row.median).toFixed(3)} ${escapeHtml(data.price_currency)}</strong><small>Range ${Number(row.minimum).toFixed(3)}–${Number(row.maximum).toFixed(3)} · candidate vs median ${delta}</small></div>`;
+    };
+    resultNode.innerHTML = `
+      <div class="price-sniper-verdict"><b>${escapeHtml(result.verdict.replaceAll("_", " ").toUpperCase())}</b><p>${escapeHtml(result.explanation)}</p></div>
+      <div class="price-sniper-grid">
+        ${renderComparison("Asking-listing median", result.comparisons.listing, result.deviation_pct.listing)}
+        ${renderComparison("Completed-trade median", result.comparisons.completed_trade, result.deviation_pct.completed_trade)}
+      </div>
+      <p class="settings-help">${escapeHtml(result.trade_context)}</p>
+      <p class="settings-help">${escapeHtml(result.matching_policy)} Maximum age: ${result.max_age_hours}h. No sale probability or guaranteed profit is inferred.</p>
+    `;
+    resultNode.hidden = false;
+    feedback.textContent = "Evaluation complete. Save separately to add this visible asking price to history.";
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not evaluate this offer.");
+  }
+});
+
 $("#price-listing-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.currentTarget).entries());

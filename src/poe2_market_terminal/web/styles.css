@@ -300,3 +300,17 @@
 .profit-result-grid strong{font:600 19px var(--display);color:#e2d0a1}
 @media(max-width:850px){.profit-result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.profit-calculator-panel{padding:12px}.profit-result-grid{grid-template-columns:1fr}}
+
+
+
+/* Manual listing sniper — evidence comparison */
+.price-sniper-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.price-sniper-result{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:7px;background:#141912}
+.price-sniper-verdict b{font:600 13px var(--display);letter-spacing:.7px;color:#e2d0a1}
+.price-sniper-verdict p{margin:7px 0 0;color:#aab39f;font-size:10px;line-height:1.55}
+.price-sniper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.price-sniper-grid>div{display:grid;gap:6px;padding:12px;border:1px solid #30372d;border-radius:6px;min-width:0}
+.price-sniper-grid span{font-size:9px;color:var(--muted)}
+.price-sniper-grid strong{font:600 17px var(--display);color:#e2d0a1}
+.price-sniper-grid small{font-size:9px;color:#929d8a}
+@media(max-width:600px){.price-sniper-grid{grid-template-columns:1fr}}

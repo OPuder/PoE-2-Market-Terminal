@@ -6,8 +6,10 @@ from poe2_market_terminal.main import app
 from poe2_market_terminal.price_check import (
     PriceCheckRequest,
     PriceListingRequest,
+    evaluate_listing,
     listing_observation,
     prepare_price_check,
+    PriceSniperRequest,
 )
 
 ITEM_TEXT = """Rarity: Rare
@@ -105,3 +107,177 @@ def test_parse_item_text_identifies_waystone_family_and_tier():
     )
     assert result["item_family"] == "waystone"
     assert result["tier"] == 15
+
+
+
+def test_price_sniper_compares_exact_fresh_history_and_separates_price_kinds():
+    from datetime import UTC, datetime, timedelta
+
+    from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
+
+    now = datetime.now(UTC)
+    observations = []
+    for index, price in enumerate((10, 11, 9)):
+        observations.append(
+            MarketObservation(
+                source="historical-listing",
+                league="Standard",
+                item_name=f"Old Rare {index}",
+                category=MarketCategory.RARE,
+                price_amount=price,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life", "+35 Fire Resistance"],
+                price_kind=PriceKind.LISTING,
+                observed_at=now - timedelta(hours=index + 1),
+            )
+        )
+    for index, price in enumerate((8, 8.5, 9)):
+        observations.append(
+            MarketObservation(
+                source="completed-trade",
+                league="Standard",
+                item_name=f"Sold Rare {index}",
+                category=MarketCategory.RARE,
+                price_amount=price,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life", "+35 Fire Resistance"],
+                price_kind=PriceKind.COMPLETED_TRADE,
+                observed_at=now - timedelta(hours=index + 1),
+            )
+        )
+    observations.extend(
+        [
+            MarketObservation(
+                source="wrong-league",
+                league="Hardcore",
+                item_name="Wrong League",
+                category=MarketCategory.RARE,
+                price_amount=1,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life", "+35 Fire Resistance"],
+                observed_at=now,
+            ),
+            MarketObservation(
+                source="wrong-mods",
+                league="Standard",
+                item_name="Wrong Mods",
+                category=MarketCategory.RARE,
+                price_amount=1,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life"],
+                observed_at=now,
+            ),
+            MarketObservation(
+                source="stale",
+                league="Standard",
+                item_name="Stale",
+                category=MarketCategory.RARE,
+                price_amount=1,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life", "+35 Fire Resistance"],
+                observed_at=now - timedelta(days=3),
+            ),
+            MarketObservation(
+                source="different-currency",
+                league="Standard",
+                item_name="Chaos Quote",
+                category=MarketCategory.RARE,
+                price_amount=1,
+                price_currency="Chaos",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["+120 Life", "+35 Fire Resistance"],
+                observed_at=now,
+            ),
+        ]
+    )
+    request = PriceSniperRequest(
+        item_name="New Rare",
+        item_base="Expert Ring",
+        league="Standard",
+        price_amount=7,
+        price_currency="Divine",
+        mods=["+35 Fire Resistance", "+120 Life"],
+        item_family="equipment",
+    )
+
+    result = evaluate_listing(request, observations)
+
+    assert result["verdict"] == "potentially_underpriced"
+    assert result["comparisons"]["listing"]["sample_count"] == 3
+    assert result["comparisons"]["listing"]["median"] == 10
+    assert result["comparisons"]["completed_trade"]["sample_count"] == 3
+    assert result["comparisons"]["completed_trade"]["median"] == 8.5
+    assert result["deviation_pct"]["listing"] == -30
+    assert result["deviation_pct"]["completed_trade"] == -17.65
+    assert result["automatic_trade_execution"] is False
+
+
+def test_price_sniper_returns_insufficient_history_without_inventing_baseline():
+    request = PriceSniperRequest(
+        item_name="Doom Grip",
+        item_base="Expert Ring",
+        league="Standard",
+        price_amount=2,
+        price_currency="Divine",
+    )
+    result = evaluate_listing(request, [])
+
+    assert result["verdict"] == "insufficient_history"
+    assert result["comparisons"]["listing"] is None
+    assert result["comparisons"]["completed_trade"] is None
+    assert result["deviation_pct"]["listing"] is None
+
+
+def test_price_sniper_api_uses_saved_observations(tmp_path, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from poe2_market_terminal import main
+    from poe2_market_terminal.market import MarketCategory, MarketObservation
+    from poe2_market_terminal.storage import MarketStore
+
+    store = MarketStore(tmp_path / "sniper-api.db")
+    monkeypatch.setattr(main, "store", store)
+    now = datetime.now(UTC)
+    for index, price in enumerate((10, 11, 9)):
+        store.add_observation(
+            MarketObservation(
+                source="verified",
+                league="Standard",
+                item_name=f"Ring {index}",
+                category=MarketCategory.RARE,
+                price_amount=price,
+                price_currency="Divine",
+                item_base="Expert Ring",
+                item_family="equipment",
+                mods=["Life"],
+                observed_at=now - timedelta(hours=index + 1),
+            )
+        )
+
+    response = TestClient(main.app).post(
+        "/api/price-check/evaluate",
+        json={
+            "item_name": "Current Ring",
+            "item_base": "Expert Ring",
+            "league": "Standard",
+            "price_amount": 7,
+            "price_currency": "Divine",
+            "item_family": "equipment",
+            "mods": ["Life"],
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["verdict"] == "potentially_underpriced"
+    assert response.json()["comparisons"]["listing"]["sample_count"] == 3

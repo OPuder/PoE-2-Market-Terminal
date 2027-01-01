@@ -851,3 +851,14 @@ The current interface has substantial usability debt. The UX pass must improve t
 
 ### Delivery rule
 Treat UX as a dedicated milestone after the core market data, persistence, scanner and portfolio workflows are reliable. Implement it workspace by workspace, keep this section as the final roadmap section, and update its checkboxes only when the corresponding UI and regression tests pass.
+
+
+
+## Implemented increment — Manual Listing Sniper v1 (CI verification pending)
+
+- Extends the existing Ingame Price Check with an explicit **Evaluate this offer** action.
+- Compares the entered visible ask only with fresh (maximum 36-hour), same-league, exact item-base/family/tier/modifier, same-quote-currency observations.
+- Asking-listing and completed-trade histories are summarized separately; estimates and mismatched currency/item/league observations are excluded.
+- Requires at least three comparable asking listings before reporting a baseline or a potentially-underpriced verdict. The 15% threshold is a research heuristic, not a profit probability.
+- No live trade-site scraping, automatic polling, purchase or sale. Evaluation is separate from saving the user-verified listing.
+- Added tests for exact identity, league/mod/currency isolation, stale observations, price-kind separation, insufficient history and API behavior. CI verification pending.
