@@ -156,6 +156,7 @@ test("buildOpportunityFeed merges item, currency and exchange evidence without u
   assert.equal(feed[0].title, "Doom Grip");
   assert.equal(feed[0].priceKind, "listing");
   assert.equal(feed[1].action, "MOMENTUM UP");
+  assert.equal(feed[1].priceKind, "listing");
   assert.equal(feed[2].signal, "indicative");
   assert.match(feed[2].quote, /per 1 Divine/);
 });

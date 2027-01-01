@@ -88,7 +88,7 @@
         quote: String(row.quote_currency || ""), deltaPct: Number(row.deviation_pct || 0),
         momentumPct: row.momentum_pct == null ? null : Number(row.momentum_pct),
         confidence: String(row.confidence || "low"), quality: 0, samples: Number(row.sample_count || 0),
-        source: "Stored exchange snapshots", priceKind: "completed_trade",
+        source: "Stored exchange snapshots", priceKind: "listing",
         ageHours: Number(row.age_hours), observedAt: row.observed_at || null,
       });
     }
