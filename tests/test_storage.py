@@ -571,7 +571,7 @@ def test_store_upgrades_v016_database_without_losing_existing_trading_data(tmp_p
     assert upgraded.get_paper_risk_settings()["preset"] == "balanced"
     assert upgraded.list_price_alerts() == []
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
         tables = {
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
