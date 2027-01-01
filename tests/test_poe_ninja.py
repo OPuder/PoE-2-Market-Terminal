@@ -163,7 +163,11 @@ def test_poe_ninja_http_cache_reuses_payload_after_not_modified(monkeypatch):
     calls = []
 
     class Response:
-        headers = {"ETag": "market-v1", "Last-Modified": "Wed, 01 Jan 2027 00:00:00 GMT"}
+        def __init__(self):
+            self.headers = {
+                "ETag": "market-v1",
+                "Last-Modified": "Wed, 01 Jan 2027 00:00:00 GMT",
+            }
 
         def __enter__(self):
             return self
@@ -233,7 +237,8 @@ def test_poe_ninja_invalid_json_is_reported_as_runtime_error(monkeypatch):
     from poe2_market_terminal import poe_ninja
 
     class Response:
-        headers = {}
+        def __init__(self):
+            self.headers = {}
 
         def __enter__(self):
             return self
