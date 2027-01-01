@@ -77,3 +77,11 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 
 The final user checklist will be a short guided walkthrough with exact workspace, action, required data, expected result and known automated coverage. It will be prepared after the functional gaps are closed so the user does not need to reverse-engineer the application.
 
+
+
+## Settings propagation regression — 2027-01-01
+
+- Saving application settings now immediately reloads the shared dashboard data through the same refresh path as the global Refresh control.
+- This prevents the selected league from being updated in the header while the scanner, portfolio mark-to-market, market regime, currency pulse, exchange matrix or alert history still show stale data from the previous selection.
+- The settings submit handler is covered by a frontend source-contract regression test. The worker continues to collect the newly selected league on its next scheduled run; saving settings does not silently trigger an extra provider request.
+- Game mode remains a user profile/display preference because supported poe.ninja feeds do not consistently split Softcore and Hardcore; it is not presented as a market-data filter.
