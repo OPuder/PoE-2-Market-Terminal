@@ -69,6 +69,7 @@ def test_farm_sample_requires_unique_reward_names_and_positive_run_count():
 
 def test_farm_sample_api_returns_explicitly_measured_result():
     from fastapi.testclient import TestClient
+
     from poe2_market_terminal.main import app
 
     response = TestClient(app).post("/api/farm-research/calculate", json=make_request().model_dump())
