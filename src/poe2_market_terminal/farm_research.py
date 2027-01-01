@@ -140,7 +140,7 @@ def summarize_farm_research_history(
     if minimum_samples < 2:
         raise ValueError("minimum_samples must be at least 2")
 
-    groups: dict[tuple[str, str], dict[str, Any]] = {}
+    groups: dict[tuple[str, str, tuple[tuple[str, str], ...]], dict[str, Any]] = {}
     for sample in samples:
         request = sample.get("request")
         result = sample.get("result")
@@ -150,12 +150,42 @@ def summarize_farm_research_history(
         league = str(request.get("league") or "").strip()
         if not activity or not league:
             continue
-        key = (activity.casefold(), league.casefold())
+        reward_rows = result.get("reward_rows")
+        if not isinstance(reward_rows, list):
+            reward_rows = request.get("rewards", [])
+        basis_by_reward = {}
+        for reward in reward_rows:
+            if not isinstance(reward, dict):
+                continue
+            name = str(reward.get("name") or "").strip()
+            quantity = reward.get("quantity", 0)
+            basis = str(reward.get("value_basis") or "unknown").strip().casefold()
+            if (
+                name
+                and isinstance(quantity, (int, float))
+                and not isinstance(quantity, bool)
+                and math.isfinite(float(quantity))
+                and quantity > 0
+            ):
+                basis_by_reward[name.casefold()] = (name, basis)
+        basis_signature = tuple(
+            sorted(
+                (name.casefold(), basis)
+                for name, basis in basis_by_reward.values()
+            )
+        )
+        key = (activity.casefold(), league.casefold(), basis_signature)
         group = groups.setdefault(
             key,
             {
                 "activity_name": activity,
                 "league": league,
+                "valuation_basis": [
+                    {"reward_name": name, "value_basis": basis}
+                    for name, basis in sorted(
+                        basis_by_reward.values(), key=lambda item: item[0].casefold()
+                    )
+                ],
                 "sample_count": 0,
                 "priced_values": [],
                 "priced_runs": 0,
@@ -239,6 +269,14 @@ def summarize_farm_research_history(
             {
                 "activity_name": group["activity_name"],
                 "league": group["league"],
+                "valuation_basis": (
+                    ", ".join(
+                        "{}: {}".format(row["reward_name"], row["value_basis"])
+                        for row in group["valuation_basis"]
+                    )
+                    if group["valuation_basis"]
+                    else "No non-zero reward valuation basis recorded"
+                ),
                 "sample_count": group["sample_count"],
                 "priced_sample_count": count,
                 "unpriced_sample_count": group["unpriced_sample_count"],
