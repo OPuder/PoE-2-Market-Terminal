@@ -338,6 +338,12 @@ def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path,
     )
     assert bought.status_code == 201
     assert bought.json()["trade"]["total_divine"] == 0.15
+    transaction = bought.json()["portfolio"]["transactions"][0]
+    assert transaction["fx_source"] == "fresh market feed"
+    assert transaction["fx_price_kind"] == "completed_trade"
+    assert transaction["fx_observed_at"] is not None
+    assert transaction["fx_league"] == "Test League"
+    assert bought.json()["portfolio"]["fx_rate_evidence"]["chaos"]["source"] == "fresh market feed"
     assert bought.json()["portfolio"]["wallet"]["chaos_balance"] == 900
     assert bought.json()["portfolio"]["summary"]["cash_divine"] == 101.35
 
@@ -465,3 +471,65 @@ def test_paper_wallet_fx_rates_are_scoped_to_active_league(tmp_path, monkeypatch
     portfolio = client.get("/api/paper").json()
     assert portfolio["rates"]["chaos"] == 0.01
     assert portfolio["summary"]["cash_divine"] == 110
+
+
+
+def test_paper_wallet_never_mixes_fx_sources_or_price_kinds(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "paper-fx-source-consistency.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Test League",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 10, "chaos_orbs": 1000},
+    )
+    client.post("/api/paper/initialize")
+    now = datetime.now(UTC)
+    observations = [
+        ("Provider A", "Exalted Orb", 0.02, PriceKind.COMPLETED_TRADE, now - timedelta(minutes=5)),
+        ("Provider B", "Chaos Orb", 0.001, PriceKind.COMPLETED_TRADE, now - timedelta(minutes=1)),
+        ("Provider A", "Chaos Orb", 0.003, PriceKind.LISTING, now),
+        ("Provider A", "Exalted Orb", 0.04, PriceKind.LISTING, now),
+    ]
+    for source, name, rate, kind, observed_at in observations:
+        store.add_observation(
+            MarketObservation(
+                source=source,
+                league="Test League",
+                item_name=name,
+                category=MarketCategory.CURRENCY,
+                price_amount=rate,
+                price_currency="Divine",
+                divine_value=rate,
+                price_kind=kind,
+                observed_at=observed_at,
+            )
+        )
+
+    portfolio = client.get("/api/paper").json()
+    evidence = portfolio["fx_rate_evidence"]
+    assert evidence["exalted"]["source"] == "Provider A"
+    assert evidence["chaos"]["source"] == "Provider A"
+    assert evidence["exalted"]["price_kind"] == "listing"
+    assert evidence["chaos"]["price_kind"] == "listing"
+    assert portfolio["rates"]["exalted"] == 0.04
+    assert portfolio["rates"]["chaos"] == 0.003
+    assert portfolio["summary"]["cash_divine"] == 104.0
+
+    # Remove Provider A's listing evidence: completed trades from A and B
+    # must not be combined into one apparently complete wallet valuation.
+    with store._connect() as connection:
+        connection.execute(
+            "DELETE FROM market_observations WHERE source = ? AND price_kind = ?",
+            ("Provider A", PriceKind.LISTING.value),
+        )
+    incomplete = client.get("/api/paper").json()
+    evidence = incomplete["fx_rate_evidence"]
+    assert len(evidence.keys() - {"divine"}) == 1
+    assert incomplete["summary"]["cash_divine"] is None
