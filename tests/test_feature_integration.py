@@ -290,6 +290,7 @@ def test_selected_league_filters_scanner_and_mod_intelligence_apis(tmp_path, mon
     assert [row["league"] for row in standard_valuations.json()] == ["Standard"]
     assert standard_valuations.json()[0]["median_divine"] == 4
 
+
 def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end(
     tmp_path, monkeypatch
 ):
