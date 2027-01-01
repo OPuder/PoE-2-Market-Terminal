@@ -48,7 +48,6 @@ def scan_price_deviations(
             observation.tier,
             tuple(sorted(mod.casefold() for mod in observation.mods)),
             observation.price_kind.value,
-            observation.category.value,
             observation.source.casefold(),
         )
         grouped[key].append((observation, value))
