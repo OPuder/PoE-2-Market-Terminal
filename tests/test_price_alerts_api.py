@@ -144,3 +144,55 @@ def test_currency_watch_exposes_native_quote_and_optional_divine_conversion(tmp_
     assert result["last_observed"]["price_currency"] == "Chaos"
     assert result["last_observed"]["price_divine"] == 0.08
     assert result["last_observed"]["category"] == "currency"
+
+
+def test_alert_event_read_api_updates_unread_filter_and_reports_missing_events(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "alert-event-read-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    alert = store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=10,
+        max_age_hours=24,
+    )
+
+    def add_quote(price: float) -> None:
+        store.add_observation(
+            MarketObservation(
+                source="test-feed",
+                league="Standard",
+                item_name="Temporalis",
+                category=MarketCategory.UNIQUE,
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=PriceKind.LISTING,
+                observed_at=datetime.now(UTC),
+            )
+        )
+
+    add_quote(8)
+    add_quote(11)  # Re-arm after the quote moves above the target.
+    add_quote(7)
+    events = client.get("/api/alerts/events").json()
+    assert len(events) == 2
+    assert all(event["read"] is False for event in events)
+
+    first_event_id = events[0]["id"]
+    marked = client.post(f"/api/alerts/events/{first_event_id}/read")
+    assert marked.status_code == 200
+    assert marked.json() == {"read": True}
+
+    unread = client.get("/api/alerts/events?unread_only=true")
+    assert unread.status_code == 200
+    assert len(unread.json()) == 1
+    assert unread.json()[0]["id"] != first_event_id
+
+    refreshed = client.get("/api/alerts/events").json()
+    first = next(event for event in refreshed if event["id"] == first_event_id)
+    assert first["read"] is True
+    assert first["alert_id"] == alert["id"]
+
+    missing = client.post("/api/alerts/events/999999/read")
+    assert missing.status_code == 404
+    assert missing.json()["detail"] == "Alert event not found."
