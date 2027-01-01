@@ -327,7 +327,14 @@ class PoeNinjaClient:
                 raise PoeNinjaRateLimitError(
                     path, _retry_after_seconds(exc.headers.get("Retry-After"))
                 ) from exc
-            raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
+            raw_body = exc.read()
+            content_type = exc.headers.get("Content-Type", "unknown content type")
+            preview = raw_body.decode("utf-8", errors="replace").strip()
+            preview = " ".join(preview.split())[:160] or "<empty response>"
+            raise RuntimeError(
+                f"poe.ninja request failed for {path} "
+                f"(HTTP {exc.code}, content-type {content_type}); response: {preview}"
+            ) from exc
         except (URLError, TimeoutError) as exc:
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
 
@@ -353,40 +360,60 @@ class PoeNinjaClient:
         market: list[MarketObservation] = []
         combos: list[ModComboObservation] = []
         counts: dict[str, int] = {}
+        self.last_collection_errors: dict[str, str] = {}
         primary = ""
         for exchange_type in EXCHANGE_TYPES:
-            payload = self._get_json(
-                "exchange/current/overview",
-                {"league": league, "type": exchange_type},
-            )
-            overview = payload if isinstance(payload, dict) else {}
-            primary_for_type = _primary_currency_name(overview, primary)
-            if not primary_for_type:
-                raise RuntimeError(
-                    f"Could not determine the price currency for {exchange_type} from poe.ninja."
+            try:
+                payload = self._get_json(
+                    "exchange/current/overview",
+                    {"league": league, "type": exchange_type},
                 )
-            if not primary:
-                primary = primary_for_type
-            found = exchange_observations_from_overview(
-                overview,
-                league=league,
-                exchange_type=exchange_type,
-                primary_currency=primary_for_type,
-            )
-            market.extend(found)
-            counts[exchange_type] = len(found)
+                overview = payload if isinstance(payload, dict) else {}
+                primary_for_type = _primary_currency_name(overview, primary)
+                if not primary_for_type:
+                    raise RuntimeError(
+                        f"Could not determine the price currency for {exchange_type} from poe.ninja."
+                    )
+                if not primary:
+                    primary = primary_for_type
+                found = exchange_observations_from_overview(
+                    overview,
+                    league=league,
+                    exchange_type=exchange_type,
+                    primary_currency=primary_for_type,
+                )
+                market.extend(found)
+                counts[exchange_type] = len(found)
+            except PoeNinjaRateLimitError:
+                raise
+            except Exception as exc:
+                self.last_collection_errors[exchange_type] = str(exc)
+                if exchange_type == "Currency":
+                    raise RuntimeError(
+                        f"Required poe.ninja Currency category failed; "
+                        f"cannot establish the reference currency: {exc}"
+                    ) from exc
+        if not primary:
+            raise RuntimeError("poe.ninja Currency category did not provide a reference currency.")
         for item_type in ITEM_TYPES:
-            payload = self._get_json(
-                "stash/current/item/overview",
-                {"league": league, "type": item_type},
-            )
-            found_market, found_combos = observations_from_overview(
-                payload if isinstance(payload, dict) else {},
-                league=league,
-                item_type=item_type,
-                primary_currency=primary,
-            )
-            market.extend(found_market)
-            combos.extend(found_combos)
-            counts[item_type] = len(found_market)
+            try:
+                payload = self._get_json(
+                    "stash/current/item/overview",
+                    {"league": league, "type": item_type},
+                )
+                found_market, found_combos = observations_from_overview(
+                    payload if isinstance(payload, dict) else {},
+                    league=league,
+                    item_type=item_type,
+                    primary_currency=primary,
+                )
+                market.extend(found_market)
+                combos.extend(found_combos)
+                counts[item_type] = len(found_market)
+            except PoeNinjaRateLimitError:
+                raise
+            except Exception as exc:
+                self.last_collection_errors[item_type] = str(exc)
+        if not counts:
+            raise RuntimeError("All poe.ninja categories failed; no market snapshot was collected.")
         return market, combos, counts
