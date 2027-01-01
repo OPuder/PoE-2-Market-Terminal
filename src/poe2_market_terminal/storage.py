@@ -16,7 +16,7 @@ from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
-    SCHEMA_VERSION = 2
+    SCHEMA_VERSION = 3
 
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
@@ -59,11 +59,25 @@ class MarketStore:
                     hotkey TEXT NOT NULL DEFAULT 'CTRL+SHIFT+D',
                     notifications_enabled INTEGER NOT NULL DEFAULT 1,
                     sound_enabled INTEGER NOT NULL DEFAULT 1,
+                    experience_mode TEXT NOT NULL DEFAULT 'guided',
+                    league_start_guide_enabled INTEGER NOT NULL DEFAULT 1,
                     hotkey_status TEXT NOT NULL DEFAULT 'not_started',
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
+
+            settings_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(app_settings)")
+            }
+            for column, declaration in (
+                ("experience_mode", "TEXT NOT NULL DEFAULT 'guided'"),
+                ("league_start_guide_enabled", "INTEGER NOT NULL DEFAULT 1"),
+            ):
+                if column not in settings_columns:
+                    connection.execute(
+                        f"ALTER TABLE app_settings ADD COLUMN {column} {declaration}"
+                    )
 
             connection.execute(
                 """
@@ -264,7 +278,7 @@ class MarketStore:
                 """
             )
 
-            # Version 2 adds watch types, historical discount thresholds and event evidence.
+            # Version 3 adds guided/pro experience settings and the optional league-start guide.
             # Older databases are upgraded in place by the idempotent CREATE/ALTER statements above.
             connection.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
 
@@ -842,7 +856,8 @@ class MarketStore:
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT league_selection, game_mode, hotkey, notifications_enabled, "
-                "sound_enabled, hotkey_status, updated_at FROM app_settings WHERE id = 1"
+                "sound_enabled, experience_mode, league_start_guide_enabled, "
+                "hotkey_status, updated_at FROM app_settings WHERE id = 1"
             ).fetchone()
         if row is None:
             return {
@@ -851,6 +866,8 @@ class MarketStore:
                 "hotkey": "CTRL+SHIFT+D",
                 "notifications_enabled": True,
                 "sound_enabled": True,
+                "experience_mode": "guided",
+                "league_start_guide_enabled": True,
                 "hotkey_status": "not_started",
                 "updated_at": None,
             }
@@ -860,6 +877,8 @@ class MarketStore:
             "hotkey": str(row["hotkey"]),
             "notifications_enabled": bool(row["notifications_enabled"]),
             "sound_enabled": bool(row["sound_enabled"]),
+            "experience_mode": str(row["experience_mode"]),
+            "league_start_guide_enabled": bool(row["league_start_guide_enabled"]),
             "hotkey_status": str(row["hotkey_status"]),
             "updated_at": row["updated_at"],
         }
@@ -872,6 +891,8 @@ class MarketStore:
         hotkey: str,
         notifications_enabled: bool,
         sound_enabled: bool,
+        experience_mode: str = "guided",
+        league_start_guide_enabled: bool = True,
     ) -> dict[str, object]:
         with self._connect() as connection:
             previous = connection.execute(
@@ -887,14 +908,17 @@ class MarketStore:
                 """
                 INSERT INTO app_settings (
                     id, league_selection, game_mode, hotkey,
-                    notifications_enabled, sound_enabled, hotkey_status, updated_at
-                ) VALUES (1, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    notifications_enabled, sound_enabled, experience_mode,
+                    league_start_guide_enabled, hotkey_status, updated_at
+                ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO UPDATE SET
                     league_selection = excluded.league_selection,
                     game_mode = excluded.game_mode,
                     hotkey = excluded.hotkey,
                     notifications_enabled = excluded.notifications_enabled,
                     sound_enabled = excluded.sound_enabled,
+                    experience_mode = excluded.experience_mode,
+                    league_start_guide_enabled = excluded.league_start_guide_enabled,
                     hotkey_status = excluded.hotkey_status,
                     updated_at = CURRENT_TIMESTAMP
                 """,
@@ -904,6 +928,8 @@ class MarketStore:
                     hotkey,
                     int(notifications_enabled),
                     int(sound_enabled),
+                    experience_mode,
+                    int(league_start_guide_enabled),
                     hotkey_status,
                 ),
             )

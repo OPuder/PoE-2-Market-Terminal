@@ -169,6 +169,8 @@ class AppSettingsRequest(BaseModel):
     hotkey: str = Field(min_length=3, max_length=40)
     notifications_enabled: bool = True
     sound_enabled: bool = True
+    experience_mode: str = Field(default="guided", pattern="^(guided|pro)$")
+    league_start_guide_enabled: bool = True
 
     @field_validator("hotkey")
     @classmethod
@@ -264,6 +266,8 @@ def save_app_settings(preferences: AppSettingsRequest) -> dict[str, object]:
         hotkey=preferences.hotkey,
         notifications_enabled=preferences.notifications_enabled,
         sound_enabled=preferences.sound_enabled,
+        experience_mode=preferences.experience_mode,
+        league_start_guide_enabled=preferences.league_start_guide_enabled,
     )
     return _settings_response()
 
