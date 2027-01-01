@@ -179,8 +179,16 @@ class MarketStore:
                 )
                 """
             )
-            alert_columns = {row["name"] for row in connection.execute("PRAGMA table_info(price_alerts)")}
-            for column, definition in (("item_base", "TEXT NOT NULL DEFAULT ''"), ("item_family", "TEXT NOT NULL DEFAULT ''"), ("tier", "INTEGER"), ("mods_json", "TEXT NOT NULL DEFAULT '[]'"), ("mods_match", "TEXT NOT NULL DEFAULT 'contains'")):
+            alert_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(price_alerts)")
+            }
+            for column, definition in (
+                ("item_base", "TEXT NOT NULL DEFAULT ''"),
+                ("item_family", "TEXT NOT NULL DEFAULT ''"),
+                ("tier", "INTEGER"),
+                ("mods_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("mods_match", "TEXT NOT NULL DEFAULT 'contains'"),
+            ):
                 if column not in alert_columns:
                     connection.execute(f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}")
 
