@@ -251,7 +251,7 @@ function renderPaper() {
   const fxEvidence = paper.fx_rate_evidence || {};
   const fxMeta = ["exalted", "chaos"].filter((key) => fxEvidence[key]).map((key) => {
     const evidence = fxEvidence[key];
-    return `${titleCase(key)}: ${escapeHtml(evidence.source)} · ${titleCase(evidence.price_kind)} · ${Number(evidence.age_hours).toFixed(1)}h`;
+    return `${titleCase(key)}: ${String(evidence.source)} · ${titleCase(evidence.price_kind)} · ${Number(evidence.age_hours).toFixed(1)}h`;
   }).join(" | ");
   $("#paper-rates").textContent = `Observed rates · 1 EX = ${paper.rates.exalted == null ? "unavailable" : Number(paper.rates.exalted).toFixed(5) + " DIV"} · 1 CHAOS = ${paper.rates.chaos == null ? "unavailable" : Number(paper.rates.chaos).toFixed(6) + " DIV"}${fxMeta ? " · " + fxMeta : ""}`;
   const risk = paper.risk_settings || {
