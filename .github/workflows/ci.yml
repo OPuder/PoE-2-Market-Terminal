@@ -15,49 +15,36 @@ jobs:
     name: Quality gate
     runs-on: ubuntu-latest
     concurrency:
-      # Isolate each commit so a stalled older quality job cannot block the latest main build.
       group: quality-${{ github.ref }}-${{ github.sha }}
       cancel-in-progress: false
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-
       - name: Install project and quality tools
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
-
       - name: Check dependency consistency
         run: python -m pip check
-
       - name: Check code style
         run: |
           ruff check .
           ruff format --check .
-
       - name: Check frontend JavaScript syntax
         run: |
           node --check src/poe2_market_terminal/web/app.js
           node --check src/poe2_market_terminal/web/mod-lab.js
-
       - name: Run tests with coverage report
         run: pytest --cov=poe2_market_terminal --cov-branch --cov-report=term-missing --cov-report=xml -q
-
       - name: Audit dependencies for known vulnerabilities
         run: pip-audit --skip-editable
-
       - name: Build Python distributions
         run: python -m build
-
       - name: Validate distribution metadata
         run: twine check dist/*
-
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,7 +54,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    name: Build Windows package and publish release
+    name: Build Windows desktop packages and publish release
     needs: quality
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
@@ -81,17 +68,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install build dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]" pyinstaller==6.11.1
-
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress --yes
       - name: Calculate next patch version
         id: version
         env:
@@ -115,38 +100,25 @@ jobs:
               }
           )
           $latest = $publishedVersions | Sort-Object Major, Minor, Patch -Descending | Select-Object -First 1
-          if (-not $latest) {
-            $nextTag = "v0.1.0"
-          } else {
-            $nextTag = "v$($latest.Major).$($latest.Minor).$($latest.Patch + 1)"
-          }
-
+          if (-not $latest) { $nextTag = "v0.1.0" }
+          else { $nextTag = "v$($latest.Major).$($latest.Minor).$($latest.Patch + 1)" }
           $draftExists = [bool]($releases | Where-Object { $_.tagName -eq $nextTag -and $_.isDraft })
           if (-not $draftExists) {
             $remoteTag = git ls-remote --tags origin "refs/tags/$nextTag"
             if ($remoteTag) {
               $tagCommit = (git rev-parse "$nextTag^{commit}").Trim()
-              if ($tagCommit -ne $env:GITHUB_SHA) {
-                throw "Tag $nextTag already exists without a matching draft release and points to $tagCommit, not this build ($env:GITHUB_SHA). Refusing to publish against an unexpected tag."
-              }
+              if ($tagCommit -ne $env:GITHUB_SHA) { throw "Unexpected pre-existing tag $nextTag at $tagCommit." }
               "existing_tag=true" >> $env:GITHUB_OUTPUT
-            } else {
-              "existing_tag=false" >> $env:GITHUB_OUTPUT
-            }
-          } else {
-            "existing_tag=true" >> $env:GITHUB_OUTPUT
-          }
-
+            } else { "existing_tag=false" >> $env:GITHUB_OUTPUT }
+          } else { "existing_tag=true" >> $env:GITHUB_OUTPUT }
           "tag=$nextTag" >> $env:GITHUB_OUTPUT
           "draft_exists=$($draftExists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
-          Write-Host "Preparing release $nextTag (existing draft: $draftExists)"
-      - name: Build application and update launcher
+      - name: Build native Windows desktop application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --name poe2-market-terminal --paths src --add-data "src/poe2_market_terminal/web;poe2_market_terminal/web" --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio run_app.py
-          pyinstaller --noconfirm --clean --onefile --name PoE2MarketTerminalLauncher launcher.py
-
-      - name: Assemble Windows update and setup packages
+          pyinstaller --noconfirm --clean --windowed --onefile --name poe2-market-terminal --paths src --add-data "src/poe2_market_terminal/web;poe2_market_terminal/web" --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio --collect-all webview --collect-all bottle --collect-all proxy_tools --collect-all pythonnet --collect-all clr_loader desktop_app.py
+          pyinstaller --noconfirm --clean --windowed --onefile --name PoE2MarketTerminalLauncher launcher.py
+      - name: Assemble portable and installer packages
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: pwsh
@@ -157,15 +129,23 @@ jobs:
           Copy-Item "dist/poe2-market-terminal.exe" (Join-Path $appRoot "poe2-market-terminal.exe")
           @{ version = $env:RELEASE_TAG.TrimStart("v") } | ConvertTo-Json | Set-Content (Join-Path $appRoot "version.json") -Encoding utf8
           Copy-Item "dist/PoE2MarketTerminalLauncher.exe" (Join-Path $packageRoot "PoE2MarketTerminalLauncher.exe")
+          @"
+          PoE 2 Market Terminal $env:RELEASE_TAG
+          PORTABLE: Extract this folder to a writable location and start PoE2MarketTerminalLauncher.exe.
+          INSTALLER: Run PoE2MarketTerminal-Setup-win-x64.exe for a normal per-user Windows installation.
+          "@ | Set-Content (Join-Path $packageRoot "README.txt") -Encoding utf8
 
           $updateZip = "poe2-market-terminal-win-x64.zip"
           Compress-Archive -Path (Join-Path $appRoot "*") -DestinationPath $updateZip -Force
           $hash = (Get-FileHash $updateZip -Algorithm SHA256).Hash.ToLower()
           "$hash  $updateZip" | Set-Content "$updateZip.sha256" -Encoding ascii
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath "PoE2MarketTerminal-Portable-win-x64.zip" -Force
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath "PoE2MarketTerminal-Setup-win-x64.zip" -Force
 
-          $setupZip = "PoE2MarketTerminal-Setup-win-x64.zip"
-          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $setupZip -Force
-
+          $env:RELEASE_VERSION = $env:RELEASE_TAG.TrimStart("v")
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /Qp "installer\PoE2MarketTerminal.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "dist\PoE2MarketTerminal-Setup-win-x64.exe")) { throw "Installer EXE was not created." }
       - name: Create draft release, upload packages, and publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -177,27 +157,16 @@ jobs:
           $assets = @(
             "poe2-market-terminal-win-x64.zip",
             "poe2-market-terminal-win-x64.zip.sha256",
-            "PoE2MarketTerminal-Setup-win-x64.zip"
+            "PoE2MarketTerminal-Portable-win-x64.zip",
+            "PoE2MarketTerminal-Setup-win-x64.zip",
+            "dist/PoE2MarketTerminal-Setup-win-x64.exe"
           )
-
           if ($env:DRAFT_EXISTS -eq "true") {
-            Write-Host "Resuming incomplete draft release $env:RELEASE_TAG"
             gh release upload $env:RELEASE_TAG @assets --clobber
           } else {
-            $createArgs = @(
-              "release", "create", $env:RELEASE_TAG
-            ) + $assets + @(
-              "--draft",
-              "--title", $env:RELEASE_TAG,
-              "--generate-notes"
-            )
-            if ($env:EXISTING_TAG -eq "true") {
-              $createArgs += "--verify-tag"
-            } else {
-              $createArgs += @("--target", $env:GITHUB_SHA)
-            }
+            $createArgs = @("release", "create", $env:RELEASE_TAG) + $assets + @("--draft", "--title", $env:RELEASE_TAG, "--generate-notes")
+            if ($env:EXISTING_TAG -eq "true") { $createArgs += "--verify-tag" }
+            else { $createArgs += @("--target", $env:GITHUB_SHA) }
             gh @createArgs
           }
-
-          # Publish only after every package and checksum has been uploaded.
           gh release edit $env:RELEASE_TAG --draft=false
