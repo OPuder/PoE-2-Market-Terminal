@@ -147,7 +147,7 @@
       <section class="view" id="view-scanner">
         <div class="page-heading"><div><div class="eyebrow">FIND THE MISPRICED</div><h1>Market <em>scanner.</em></h1><p>Spot unusual price deviations against each item's own historical market baseline.</p></div><span class="page-icon">⌁</span></div>
         <div class="scanner-intro panel">
-          <div><span class="source-status">HISTORICAL SIGNALS</span><h3>Find prices worth a closer look</h3><p>The scanner compares the newest quote with the median of earlier observations for the same item, league and price type. It needs at least three earlier observations.</p></div>
+          <div><span class="source-status">HISTORICAL SIGNALS</span><h3>Find prices worth a closer look</h3><p>The scanner compares the newest quote with the median of earlier observations for the same exact item identity, league and price type. Candidates are ranked by sample depth, price stability, freshness and reported volume where available.</p></div>
           <div class="scanner-controls"><label>Minimum deviation<select id="scanner-threshold"><option value="10">10% deviation</option><option value="15" selected>15% deviation</option><option value="20">20% deviation</option><option value="30">30% deviation</option><option value="40">40% deviation</option></select></label><button class="button button-primary" id="scanner-refresh" type="button">Scan market ↻</button></div>
         </div>
         <div class="scanner-stats">
@@ -155,8 +155,8 @@
           <article class="stat-card"><span class="card-kicker">BELOW BASELINE</span><strong id="scanner-discount-count">—</strong><small>Potentially underpriced</small></article>
           <article class="stat-card"><span class="card-kicker">ABOVE BASELINE</span><strong id="scanner-premium-count">—</strong><small>Price spikes / premiums</small></article>
         </div>
-        <div class="panel market-table-panel"><div class="panel-head"><div><h3>Price deviations</h3><p id="scanner-status">Waiting for market history…</p></div><span class="muted-caption">ALL VALUES IN DIVINE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>LATEST PRICE</th><th>HISTORICAL MEDIAN</th><th>DEVIATION</th><th>SAMPLES</th><th>CONFIDENCE</th><th>TYPE / SOURCE</th></tr></thead><tbody id="scanner-rows"><tr><td colspan="7" class="table-empty">Collect repeated market snapshots to unlock price signals.</td></tr></tbody></table></div></div>
-        <div class="notice-panel"><b>Arbitrage: data quality first</b><p>True arbitrage requires simultaneously executable buy and sell quotes, including fees and liquidity. The current poe.ninja feed supplies aggregate market snapshots, not both sides of an executable order book. The scanner therefore reports historical price deviations only and will not label them guaranteed arbitrage.</p></div>
+        <div class="panel market-table-panel"><div class="panel-head"><div><h3>Price deviations</h3><p id="scanner-status">Waiting for market history…</p></div><span class="muted-caption">ALL VALUES IN DIVINE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>LATEST PRICE</th><th>HISTORICAL MEDIAN</th><th>DEVIATION</th><th>SAMPLES</th><th>OPPORTUNITY / QUALITY</th><th>TYPE / SOURCE / FRESHNESS</th></tr></thead><tbody id="scanner-rows"><tr><td colspan="7" class="table-empty">Collect repeated market snapshots to unlock price signals.</td></tr></tbody></table></div></div>
+        <div class="notice-panel"><b>Opportunity score is evidence quality, not profit probability</b><p>BUY WATCH and SELL WATCH are research priorities only. The Divine gap is a historical price difference, not expected net profit. Reported exchange volume is an activity hint, not order-book depth. Fees, executable bid/ask quotes and sale proceeds are not available here, so no guaranteed arbitrage or profit is claimed.</p></div>
       </section>
 
       <section class="view" id="view-market">
