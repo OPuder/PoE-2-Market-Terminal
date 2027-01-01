@@ -88,17 +88,24 @@ def scan_price_deviations(
         else:
             stability_score = 3.0
         volume = latest.volume_primary_value
-        volume_score = (
-            min(20.0, 5.0 + math.log10(volume + 1) * 2.5) if volume is not None else 0.0
-        )
+        if volume is None:
+            volume_score = 0.0
+        else:
+            volume_score = min(20.0, 5.0 + math.log10(volume + 1) * 2.5)
         quality_score = round(history_score + freshness_score + stability_score + volume_score)
-        confidence = "high" if quality_score >= 75 else "medium" if quality_score >= 50 else "low"
+        if quality_score >= 75:
+            confidence = "high"
+        elif quality_score >= 50:
+            confidence = "medium"
+        else:
+            confidence = "low"
         signal = "below_baseline" if deviation_pct < 0 else "above_baseline"
-        action = (
-            "BUY WATCH" if signal == "below_baseline" and quality_score >= 65
-            else "SELL WATCH" if signal == "above_baseline" and quality_score >= 65
-            else "WATCH"
-        )
+        if quality_score < 65:
+            action = "WATCH"
+        elif signal == "below_baseline":
+            action = "BUY WATCH"
+        else:
+            action = "SELL WATCH"
         opportunities.append(
             {
                 "item_name": latest.item_name,
