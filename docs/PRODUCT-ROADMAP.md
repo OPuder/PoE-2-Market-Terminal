@@ -614,6 +614,7 @@ The following milestones are implemented on `main` and included in release `v0.1
 5. [ ] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
 6. [ ] **Evidence-based farm/craft research** — compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
 7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
+8. [ ] **Portfolio mark-to-market integrity** — scope position valuation to the active league and fresh comparable quotes; expose quote currency, price kind, source and age; keep unknown values unknown.
 
 ### Market Regime Dashboard — acceptance criteria
 

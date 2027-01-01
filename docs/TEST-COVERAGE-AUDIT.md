@@ -30,7 +30,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Settings and hotkey persistence | `test_settings.py`; cross-screen propagation and restart/API integration remain open. |
 | Scanner | `test_scanner.py`, `test_scanner_api.py`; add source/league/price-kind isolation and portfolio/alerts consumer interactions. |
 | Price alerts | `test_price_alerts.py`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches and worker-to-alert interaction are covered. `alerts.py` reached 100% in run #433. Frontend notification/audio acceptance remains open. |
-| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; weighted-average buys, partial sells, Exalted/Chaos sale FX, wallet credit, realized P&L, restart persistence, risk limits, estimate exclusion from mark-to-market and stale/future FX rejection are covered. Broader risk/valuation interactions remain open. |
+| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; weighted-average buys, partial sells, Exalted/Chaos sale FX, wallet credit, realized P&L, restart persistence, risk limits, estimate exclusion, stale/future FX rejection, and active-league/freshness-scoped mark-to-market covered; broader risk/valuation interactions remain open. |
 | SQLite storage | `test_storage.py`, `test_mod_storage.py`, `test_database_backup_api.py`; schema versioning, refusal of newer unsupported schemas, historical v0.1.6 migration, broad data preservation, backup/restore round-trip, invalid-backup safety and automatic pre-restore safety copy are covered. Other intermediate historical schemas and live user-machine recovery remain open. |
 | Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. New API tests verify partial-sync category errors, worker status propagation, provider HTTP 500 mapping and `Retry-After` preservation. Partial persistence failure and loop-stop behavior remain open. |
 | poe.ninja client | `test_poe_ninja.py`; HTTP cache/304, 429, network/JSON failures, league parsing and all supported collection categories are covered. Coverage: 86%. More provider edge cases remain open. |
@@ -46,6 +46,13 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Windows installer / portable | `.github/workflows/ci.yml`; run #497 built both packages, smoke-tested portable and installer packages, and successfully published v0.1.45. Real interactive startup, installed in-place update and user-data preservation on the user's PC remain open. |
 
 ## Work completed in this audit pass
+
+### Pending CI verification — portfolio mark-to-market scope
+
+- Position market marks now require a fresh listing/completed-trade observation from the active league (36-hour maximum age; 5-minute future tolerance).
+- Estimates, other leagues, stale records and implausibly future-dated records cannot value an open position.
+- Position responses expose quote currency and observation age alongside source, league, timestamp and price kind.
+- Regression test covers unavailable marks and fresh listing/completed-trade selection; CI verification pending.
 
 ### Pending CI verification — Crafting EV ↔ Mod Intelligence
 

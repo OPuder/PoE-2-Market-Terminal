@@ -81,6 +81,13 @@ def test_paper_positions_receive_live_market_mark_and_unrealized_pnl(tmp_path, m
     store = MarketStore(tmp_path / "paper-mark-to-market.db")
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
+    store.save_app_settings(
+        league_selection="Test League",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
 
     client.put(
         "/api/profile",
@@ -312,3 +319,97 @@ def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path,
     assert bought.json()["trade"]["total_divine"] == 0.15
     assert bought.json()["portfolio"]["wallet"]["chaos_balance"] == 900
     assert bought.json()["portfolio"]["summary"]["cash_divine"] == 101.35
+
+
+
+def test_paper_position_mark_uses_only_fresh_active_league_observations(
+    tmp_path, monkeypatch
+):
+    store = MarketStore(tmp_path / "paper-league-freshness.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 0},
+    )
+    client.post("/api/paper/initialize")
+    bought = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "League Scoped Unique",
+            "quantity": 1,
+            "unit_price": 5,
+            "price_currency": "Divine",
+        },
+    )
+    assert bought.status_code == 201
+
+    now = datetime.now(UTC)
+    observations = [
+        ("other league", "Hardcore", PriceKind.LISTING, 100, now),
+        ("stale", "Standard", PriceKind.COMPLETED_TRADE, 500, now - timedelta(days=3)),
+        ("future", "Standard", PriceKind.LISTING, 900, now + timedelta(minutes=10)),
+        ("estimate", "Standard", PriceKind.ESTIMATE, 1000, now),
+    ]
+    for source, league, kind, price, observed_at in observations:
+        store.add_observation(
+            MarketObservation(
+                source=source,
+                league=league,
+                item_name="League Scoped Unique",
+                category=MarketCategory.UNIQUE,
+                price_amount=price,
+                price_currency="Divine",
+                divine_value=price,
+                price_kind=kind,
+                observed_at=observed_at,
+            )
+        )
+
+    unpriced = client.get("/api/paper").json()
+    assert unpriced["positions"][0]["market_price_divine"] is None
+    assert unpriced["positions"][0]["unrealized_pnl_divine"] is None
+    assert unpriced["summary"]["unrealized_pnl_divine"] is None
+
+    store.add_observation(
+        MarketObservation(
+            source="fresh active listing",
+            league="Standard",
+            item_name="League Scoped Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=7,
+            price_currency="Divine",
+            divine_value=7,
+            price_kind=PriceKind.LISTING,
+            observed_at=now - timedelta(hours=1),
+        )
+    )
+    store.add_observation(
+        MarketObservation(
+            source="fresh active completed trade",
+            league="Standard",
+            item_name="League Scoped Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=6,
+            price_currency="Divine",
+            divine_value=6,
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=now - timedelta(minutes=30),
+        )
+    )
+    priced = client.get("/api/paper").json()
+    position = priced["positions"][0]
+    assert position["market_price_divine"] == 6
+    assert position["market_price_kind"] == "completed_trade"
+    assert position["market_price_league"] == "Standard"
+    assert position["market_price_quote_currency"] == "Divine"
+    assert position["market_price_age_hours"] == 0.5
+    assert position["unrealized_pnl_divine"] == 1

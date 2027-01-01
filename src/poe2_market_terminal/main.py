@@ -304,13 +304,26 @@ def get_paper_portfolio() -> dict[str, object]:
                 + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
             )
     market_quotes: dict[str, dict[str, object]] = {}
+    active_league = str(_settings_response()["active_league"]).strip()
+    now = datetime.now(UTC)
     for observation in store.recent_observations(limit=10000):
         key = observation.item_name.casefold()
-        # Estimates are not executable market evidence and must not mark a position.
-        if key not in market_quotes and observation.price_kind.value in {
-            "listing",
-            "completed_trade",
-        }:
+        observed_at = (
+            observation.observed_at.replace(tzinfo=UTC)
+            if observation.observed_at.tzinfo is None
+            else observation.observed_at.astimezone(UTC)
+        )
+        age_seconds = (now - observed_at).total_seconds()
+        # Only fresh observations from the active league may mark a position.
+        # Estimates and implausibly future-dated records are never executable evidence.
+        if (
+            active_league
+            and active_league != "Current league unavailable"
+            and observation.league.casefold() == active_league.casefold()
+            and key not in market_quotes
+            and observation.price_kind.value in {"listing", "completed_trade"}
+            and -300 <= age_seconds <= 36 * 3600
+        ):
             value = observation.normalized_divine()
             if value is not None:
                 market_quotes[key] = {
@@ -319,6 +332,8 @@ def get_paper_portfolio() -> dict[str, object]:
                     "observed_at": observation.observed_at.isoformat(),
                     "price_kind": observation.price_kind.value,
                     "league": observation.league,
+                    "quote_currency": observation.price_currency,
+                    "age_hours": round(max(0.0, age_seconds) / 3600, 2),
                 }
     for position in positions:
         quote = market_quotes.get(str(position["item_name"]).casefold())
@@ -336,6 +351,8 @@ def get_paper_portfolio() -> dict[str, object]:
         position["market_price_observed_at"] = quote["observed_at"] if quote else None
         position["market_price_kind"] = quote["price_kind"] if quote else None
         position["market_price_league"] = quote["league"] if quote else None
+        position["market_price_quote_currency"] = quote["quote_currency"] if quote else None
+        position["market_price_age_hours"] = quote["age_hours"] if quote else None
     unrealized_values = [position["unrealized_pnl_divine"] for position in positions]
     unrealized_pnl = (
         sum(float(value) for value in unrealized_values)
