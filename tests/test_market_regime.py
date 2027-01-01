@@ -6,7 +6,17 @@ from poe2_market_terminal.market import MarketCategory, MarketObservation, Price
 from poe2_market_terminal.market_regime import summarize_market_regime
 
 
-def observation(name, price, hour, *, category=MarketCategory.CURRENCY, currency="Chaos", source="feed", league="Standard", kind=PriceKind.LISTING):
+def observation(
+    name,
+    price,
+    hour,
+    *,
+    category=MarketCategory.CURRENCY,
+    currency="Chaos",
+    source="feed",
+    league="Standard",
+    kind=PriceKind.LISTING,
+):
     return MarketObservation(
         source=source,
         league=league,
@@ -22,7 +32,10 @@ def observation(name, price, hour, *, category=MarketCategory.CURRENCY, currency
 def test_regime_detects_broad_uptrend_and_category_breadth():
     rows = []
     for name in ("A", "B", "C"):
-        rows.extend(observation(name, price, hour) for hour, price in enumerate([10, 10, 10, 10, 10, 12]))
+        rows.extend(
+            observation(name, price, hour)
+            for hour, price in enumerate([10, 10, 10, 10, 10, 12])
+        )
     result = summarize_market_regime(rows, league="Standard")
     assert result["status"] == "broad_uptrend"
     assert result["up"] == 3
@@ -32,7 +45,11 @@ def test_regime_detects_broad_uptrend_and_category_breadth():
 
 def test_regime_mixed_market_and_flat_assets():
     rows = []
-    for name, prices in (("Up", [10, 10, 10, 10, 10, 12]), ("Down", [10, 10, 10, 10, 10, 8]), ("Flat", [10, 10, 10, 10, 10, 10])):
+    for name, prices in (
+        ("Up", [10, 10, 10, 10, 10, 12]),
+        ("Down", [10, 10, 10, 10, 10, 8]),
+        ("Flat", [10, 10, 10, 10, 10, 10]),
+    ):
         rows.extend(observation(name, price, hour) for hour, price in enumerate(prices))
     result = summarize_market_regime(rows, league="Standard")
     assert result["status"] == "mixed"
@@ -57,8 +74,13 @@ def test_regime_ignores_insufficient_and_stale_history():
     rows = [observation("Few", 10, hour) for hour in range(3)]
     rows += [
         MarketObservation(
-            source="feed", league="Standard", item_name="Stale", category=MarketCategory.CURRENCY,
-            price_amount=10, price_currency="Chaos", price_kind=PriceKind.LISTING,
+            source="feed",
+            league="Standard",
+            item_name="Stale",
+            category=MarketCategory.CURRENCY,
+            price_amount=10,
+            price_currency="Chaos",
+            price_kind=PriceKind.LISTING,
             observed_at=now - timedelta(days=4),
         )
     ]
