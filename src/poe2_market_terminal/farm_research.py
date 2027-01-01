@@ -169,10 +169,7 @@ def summarize_farm_research_history(
             ):
                 basis_by_reward[name.casefold()] = (name, basis)
         basis_signature = tuple(
-            sorted(
-                (name.casefold(), basis)
-                for name, basis in basis_by_reward.values()
-            )
+            sorted((name.casefold(), basis) for name, basis in basis_by_reward.values())
         )
         key = (activity.casefold(), league.casefold(), basis_signature)
         group = groups.setdefault(
