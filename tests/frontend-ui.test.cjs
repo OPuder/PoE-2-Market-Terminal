@@ -8,6 +8,7 @@ const {
   freshnessLabel,
   observationKey,
   readJsonResponse,
+  syncResultSummary,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
