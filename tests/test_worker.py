@@ -113,6 +113,7 @@ def test_worker_reports_mixed_price_kinds_without_collapsing_estimates(tmp_path)
         "completed_trade": 1,
     }
 
+
 def test_worker_honours_rate_limit_cooldown(tmp_path):
     class LimitedClient:
         def current_league(self):
@@ -415,7 +416,6 @@ def test_sync_api_maps_provider_failure_to_gateway_error(monkeypatch):
     response = TestClient(main.app).post("/api/sources/poe-ninja/sync")
     assert response.status_code == 502
     assert "HTTP 500" in response.json()["detail"]
-
 
 
 def test_sync_api_returns_json_gateway_error_for_unexpected_worker_exception(monkeypatch):
