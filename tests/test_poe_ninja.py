@@ -461,3 +461,73 @@ def test_poe_ninja_retries_transient_500_without_stale_conditional_headers(monke
     assert calls[1].get_header("If-none-match") is None
     assert poe_ninja._HTTP_CACHE[url]["etag"] == "fresh-etag"
     poe_ninja._HTTP_CACHE.clear()
+
+
+
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), float("-inf")])
+def test_overview_parsers_reject_non_finite_market_values(invalid):
+    from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
+
+    market, combos = observations_from_overview(
+        {
+            "lines": [
+                {"name": "Invalid unique", "baseType": "Unique", "primaryValue": invalid},
+                {"name": "Valid unique", "baseType": "Unique", "primaryValue": 2.5},
+            ]
+        },
+        league="Standard",
+        item_type="UniqueWeapons",
+        primary_currency="Divine Orb",
+    )
+    exchanges = exchange_observations_from_overview(
+        {
+            "lines": [
+                {
+                    "currencyTypeName": "Invalid exchange",
+                    "primaryValue": invalid,
+                    "volumePrimaryValue": invalid,
+                    "maxVolumeRate": invalid,
+                },
+                {
+                    "currencyTypeName": "Valid exchange",
+                    "primaryValue": 0.5,
+                    "volumePrimaryValue": 0,
+                    "maxVolumeRate": 2,
+                },
+            ]
+        },
+        league="Standard",
+        exchange_type="Currency",
+        primary_currency="Divine Orb",
+    )
+
+    assert [item.item_name for item in market] == ["Valid unique"]
+    assert [item.item_name for item in combos] == ["Valid unique"]
+    assert [item.item_name for item in exchanges] == ["Valid exchange"]
+    assert exchanges[0].volume_primary_value == 0
+    assert exchanges[0].max_volume_rate == 2
+
+
+def test_exchange_parser_drops_non_finite_optional_liquidity_values():
+    from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
+
+    rows = exchange_observations_from_overview(
+        {
+            "lines": [
+                {
+                    "currencyTypeName": "Fracturing Orb",
+                    "primaryValue": 0.4,
+                    "volumePrimaryValue": float("inf"),
+                    "maxVolumeRate": float("nan"),
+                }
+            ]
+        },
+        league="Standard",
+        exchange_type="Fragments",
+        primary_currency="Divine Orb",
+    )
+
+    assert len(rows) == 1
+    assert rows[0].price_amount == 0.4
+    assert rows[0].volume_primary_value is None
+    assert rows[0].max_volume_rate is None
