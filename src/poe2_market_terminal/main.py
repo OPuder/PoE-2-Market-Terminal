@@ -30,13 +30,13 @@ from .mod_valuation import (
     summarize_mod_observations,
 )
 from .poe_ninja import PoeNinjaClient, PoeNinjaRateLimitError
-from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .price_check import (
     PriceCheckRequest,
     PriceListingRequest,
     listing_observation,
     prepare_price_check,
 )
+from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
 from .worker import MarketBackgroundWorker
