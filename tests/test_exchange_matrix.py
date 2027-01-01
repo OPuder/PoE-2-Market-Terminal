@@ -155,5 +155,8 @@ def test_exchange_matrix_ignores_non_finite_quotes():
     result = build_exchange_matrix(rows, league="Standard", now=now)
 
     assert result["pairs"]
-    assert all(pair["from_currency"] != "Exalted Orb" and pair["to_currency"] != "Exalted Orb" for pair in result["pairs"])
+    assert all(
+        pair["from_currency"] != "Exalted Orb" and pair["to_currency"] != "Exalted Orb"
+        for pair in result["pairs"]
+    )
     assert all(math.isfinite(pair["rate"]) for pair in result["pairs"])
