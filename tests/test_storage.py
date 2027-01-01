@@ -574,8 +574,11 @@ def test_store_upgrades_v016_database_without_losing_existing_trading_data(tmp_p
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
         tables = {
             row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            )
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
-    assert {"mod_research_queue", "crafting_recipes", "paper_risk_settings", "price_alerts"} <= tables
+    assert {
+        "mod_research_queue",
+        "crafting_recipes",
+        "paper_risk_settings",
+        "price_alerts",
+    } <= tables
