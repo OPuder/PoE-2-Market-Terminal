@@ -99,3 +99,55 @@ def test_mod_observations_flow_into_league_scoped_combo_valuation_api(tmp_path, 
     assert by_kind["listing"]["premium_vs_base_divine"] == 8
     assert by_kind["completed_trade"]["median_divine"] == 10
     assert all(row["sample_count"] == 1 for row in combo_rows)
+
+
+
+def test_mod_valuation_api_keeps_exact_combo_statistics_separate_by_source(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "mod-source-isolation.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    observations = [
+        {
+            "source": "poe.ninja",
+            "league": "Standard",
+            "item_base": "Expert Bow",
+            "mods": [],
+            "price_amount": 4,
+            "price_currency": "Divine",
+        },
+        {
+            "source": "poe.ninja",
+            "league": "Standard",
+            "item_base": "Expert Bow",
+            "mods": ["Attack Speed"],
+            "price_amount": 12,
+            "price_currency": "Divine",
+        },
+        {
+            "source": "manual verified",
+            "league": "Standard",
+            "item_base": "Expert Bow",
+            "mods": [],
+            "price_amount": 20,
+            "price_currency": "Divine",
+        },
+        {
+            "source": "manual verified",
+            "league": "Standard",
+            "item_base": "Expert Bow",
+            "mods": ["Attack Speed"],
+            "price_amount": 22,
+            "price_currency": "Divine",
+        },
+    ]
+    for observation in observations:
+        assert client.post("/api/mods/observations", json=observation).status_code == 201
+
+    response = client.get("/api/mods/valuations?league=Standard")
+
+    assert response.status_code == 200
+    combos = [row for row in response.json() if row["mods"] == ["Attack Speed"]]
+    assert len(combos) == 2
+    by_source = {row["latest_source"]: row for row in combos}
+    assert by_source["poe.ninja"]["premium_vs_base_divine"] == 8
+    assert by_source["manual verified"]["premium_vs_base_divine"] == 2
