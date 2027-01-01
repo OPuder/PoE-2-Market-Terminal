@@ -143,3 +143,61 @@ def test_scanner_uses_exact_item_identity_when_category_metadata_differs():
     assert len(result) == 1
     assert result[0]["current_price_divine"] == 6
     assert result[0]["historical_median_divine"] == 10
+
+
+
+def test_scanner_rejects_stale_latest_quotes_and_limits_history_to_seven_days():
+    now = datetime.now(UTC)
+    stale_rows = [
+        observation("Stale Unique", price, hour).model_copy(
+            update={"observed_at": now - timedelta(days=4) + timedelta(minutes=hour)}
+        )
+        for hour, price in enumerate([10, 11, 9, 6])
+    ]
+    assert scan_price_deviations(stale_rows) == []
+
+    old_history = [
+        observation("Old Baseline Unique", price, hour).model_copy(
+            update={"observed_at": now - timedelta(days=10) + timedelta(minutes=hour)}
+        )
+        for hour, price in enumerate([10, 11, 9])
+    ]
+    old_history.append(
+        observation("Old Baseline Unique", 6, 3).model_copy(
+            update={"observed_at": now - timedelta(hours=1)}
+        )
+    )
+    assert scan_price_deviations(old_history) == []
+
+
+def test_scanner_separates_quote_currency_and_exchange_type_histories():
+    rows = [observation("Same Currency", 10, hour) for hour in range(3)]
+    rows.append(
+        observation("Same Currency", 6, 3).model_copy(
+            update={"price_currency": "Chaos", "divine_value": 6}
+        )
+    )
+    assert scan_price_deviations(rows) == []
+
+    exchange_rows = [
+        observation("Same Exchange", 10, hour).model_copy(
+            update={"exchange_type": "Currency"}
+        )
+        for hour in range(3)
+    ]
+    exchange_rows.append(
+        observation("Same Exchange", 6, 3).model_copy(
+            update={"exchange_type": "Fragments"}
+        )
+    )
+    assert scan_price_deviations(exchange_rows) == []
+
+
+def test_scanner_validates_maximum_age():
+    rows = [observation("Age", 10, hour) for hour in range(4)]
+    try:
+        scan_price_deviations(rows, max_age_hours=0)
+    except ValueError as exc:
+        assert "max_age_hours" in str(exc)
+    else:
+        raise AssertionError("Expected invalid maximum age to be rejected.")
