@@ -57,3 +57,32 @@ def test_research_queue_keeps_tablet_and_waystone_tiers_separate(tmp_path):
 
     assert len(tasks) == 2
     assert {task["tier"] for task in tasks} == {10, 15}
+
+
+
+def test_research_queue_survives_database_reopen_with_status_and_notes(tmp_path):
+    database = tmp_path / "research-restart.db"
+    store = MarketStore(database)
+    task = store.add_research_task(
+        item_family="tablet",
+        item_base="Precursor Tablet",
+        tier=15,
+        mods=["Area contains an Expedition"],
+        league="Standard",
+        priority=90,
+        notes="Review before investing.",
+    )
+    store.update_research_task(
+        task["id"],
+        status="ready_for_review",
+        notes="Fresh matching snapshot available.",
+    )
+
+    reopened = MarketStore(database)
+    restored = reopened.list_research_tasks()
+
+    assert len(restored) == 1
+    assert restored[0]["id"] == task["id"]
+    assert restored[0]["status"] == "ready_for_review"
+    assert restored[0]["notes"] == "Fresh matching snapshot available."
+    assert restored[0]["tier"] == 15
