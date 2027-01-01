@@ -8,15 +8,15 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Latest verified quality/release run **#516**, commit `efc10ced19dcf7320eb662f26bb4db71bfe54b60`: **206 Python tests passed**.
-- Total measured Python coverage: **85%**.
+- Latest verified quality gate **#540**, commit `63cb07fde9a9fce7b4f8792c3558d560067dad6f`: **218 Python tests passed**. Windows package/release verification for this commit is still pending; the latest published Windows release remains v0.1.51.
+- Total measured Python coverage: **86%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
 - Worker → SQLite → scanner → price-alert end-to-end integration is covered, including exclusion of estimate-only values from scanner opportunities.
 - poe.ninja request diagnostics now include the exact request path and query parameters. Stash-item overview values are recorded as estimates; exchange overview values are classified as completed-trade observations.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow #516.
-- Latest published release is **v0.1.48** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.48)).
-  - Portable ZIP SHA-256: `e0ba939d7b1d79b951a1c46879abcf76dcf03de12f96528afc33cbb13a1ff2e3`
-  - Installer EXE SHA-256: `8dc3ba5c6228dd781fcfeed5e58e275f946262813026290927dc8c21f7ebbc20`
+- Latest published release is **v0.1.51** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.51)).
+  - Portable ZIP SHA-256: `e659b6744bc2b3aa4f7c3f866dd32ddd82c4a6941de16fb0e6af0c720677ee0f`
+  - Installer EXE SHA-256: `e5e913856a0f4b79cf40bea48ecb6a23cc70a47f561cdea21f33d732e97054a8`
 - These CI checks do not prove interactive GUI startup, real PoE clipboard behavior, live provider availability or an in-place update on the user's own Windows installation.
 
 ## Backend modules and test mapping
@@ -47,11 +47,13 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Work completed in this audit pass
 
-### Pending CI verification — portfolio mark-to-market scope
+### Verified — portfolio mark-to-market scope (workflow #540 quality gate)
 
 - Position market marks now require a fresh listing/completed-trade observation from the active league (36-hour maximum age; 5-minute future tolerance).
 - Estimates, other leagues, stale records and implausibly future-dated records cannot value an open position.
 - Position responses expose quote currency and observation age alongside source, league, timestamp and price kind.
+- Portfolio position rows display quote currency and age with source, league, timestamp and price-kind metadata.
+- Workflow #540 passed **218 Python tests at 86% total coverage**; Ruff, frontend behavior/syntax, dependency audit and Python distribution validation passed. Windows package/release job remains pending.
 - Portfolio position rows display the quote currency and age with the existing source/league/time/price-kind metadata.
 - Regression test covers unavailable marks and fresh listing/completed-trade selection; CI verification pending.
 
