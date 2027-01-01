@@ -126,7 +126,6 @@ def calculate_farm_run_economics(request: FarmRunEconomicsRequest) -> dict[str, 
     }
 
 
-
 def summarize_farm_research_history(
     samples: list[dict[str, Any]],
     *,
@@ -183,11 +182,31 @@ def summarize_farm_research_history(
             group["unpriced_sample_count"] += 1
 
     t_critical_95 = {
-        4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
-        9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160,
-        14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101,
-        19: 2.093, 20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069,
-        24: 2.064, 25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048,
+        4: 2.776,
+        5: 2.571,
+        6: 2.447,
+        7: 2.365,
+        8: 2.306,
+        9: 2.262,
+        10: 2.228,
+        11: 2.201,
+        12: 2.179,
+        13: 2.160,
+        14: 2.145,
+        15: 2.131,
+        16: 2.120,
+        17: 2.110,
+        18: 2.101,
+        19: 2.093,
+        20: 2.086,
+        21: 2.080,
+        22: 2.074,
+        23: 2.069,
+        24: 2.064,
+        25: 2.060,
+        26: 2.056,
+        27: 2.052,
+        28: 2.048,
         29: 2.045,
     }
     summaries: list[dict[str, object]] = []
@@ -231,7 +250,11 @@ def summarize_farm_research_history(
                 "max_net_per_run_divine": round(max(values), 6) if values else None,
                 "sample_standard_deviation": round(spread, 6) if spread is not None else None,
                 "confidence_interval_95": interval,
-                "status": "sufficient_repeated_samples" if interval is not None else "insufficient_samples",
+                "status": (
+                    "sufficient_repeated_samples"
+                    if interval is not None
+                    else "insufficient_samples"
+                ),
                 "interpretation": (
                     "Interval describes the mean of saved, fully priced batch results only. "
                     "It is not a forecast, drop-rate estimate, or guarantee for future runs."
