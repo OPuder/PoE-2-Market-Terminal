@@ -1301,6 +1301,14 @@ class MarketStore:
             raise ValueError("Risk preset must be Balanced, Aggressive or Custom.")
         if reserve_mode not in {"amount", "percent"}:
             raise ValueError("Reserve mode must be amount or percent.")
+        numeric_limits = (
+            reserve_value,
+            max_position_divine,
+            max_invested_divine,
+            max_loss_per_position_divine,
+        )
+        if not all(math.isfinite(float(value)) for value in numeric_limits):
+            raise ValueError("Risk settings must contain finite numeric values.")
         if reserve_value < 0 or (reserve_mode == "percent" and reserve_value > 100):
             raise ValueError("Reserve must be non-negative and a percentage cannot exceed 100.")
         if min(max_position_divine, max_invested_divine) <= 0:
