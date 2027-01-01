@@ -44,7 +44,6 @@ def test_currency_pulse_api_rejects_invalid_threshold(tmp_path, monkeypatch):
     assert response.status_code == 422
 
 
-
 def test_currency_pulse_api_does_not_merge_sources_into_a_false_signal(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "currency-pulse-source-isolation.db")
     monkeypatch.setattr(main, "store", store)
