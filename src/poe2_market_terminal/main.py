@@ -306,7 +306,20 @@ def save_paper_risk_settings(request: PaperRiskSettingsRequest) -> dict[str, obj
 def get_paper_portfolio() -> dict[str, object]:
     wallet = store.get_paper_wallet()
     active_league = str(_settings_response()["active_league"]).strip()
-    rates = store.get_currency_rates(league=active_league)
+    required_fx_currencies = []
+    if wallet is not None:
+        required_fx_currencies = [
+            currency
+            for currency, balance in (
+                ("exalted", wallet["exalted_balance"]),
+                ("chaos", wallet["chaos_balance"]),
+            )
+            if float(balance) > 0
+        ]
+    fx_rate_evidence = store.get_currency_rate_evidence(
+        league=active_league, required_currencies=required_fx_currencies
+    )
+    rates = {key: float(value["rate"]) for key, value in fx_rate_evidence.items()}
     positions = store.paper_positions()
     transactions = store.paper_transactions()
     cash_divine = None
@@ -404,6 +417,7 @@ def get_paper_portfolio() -> dict[str, object]:
         "initialized": wallet is not None,
         "wallet": wallet,
         "rates": rates,
+        "fx_rate_evidence": fx_rate_evidence,
         "positions": positions,
         "transactions": transactions,
         "risk_settings": risk_settings,
@@ -432,7 +446,30 @@ def initialize_paper_portfolio() -> dict[str, object]:
 @app.post("/api/paper/trades", status_code=201)
 def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
     active_league = str(_settings_response()["active_league"]).strip()
-    rates = store.get_currency_rates(league=active_league)
+    currency_aliases = {
+        "divine": "divine",
+        "divine orb": "divine",
+        "exalted": "exalted",
+        "exalted orb": "exalted",
+        "chaos": "chaos",
+        "chaos orb": "chaos",
+    }
+    target_currency = currency_aliases.get(trade.price_currency.strip().casefold())
+    required_fx_currencies = [target_currency] if target_currency else []
+    wallet = store.get_paper_wallet()
+    if trade.action.casefold() == "buy" and wallet is not None:
+        required_fx_currencies.extend(
+            currency
+            for currency, balance in (
+                ("exalted", wallet["exalted_balance"]),
+                ("chaos", wallet["chaos_balance"]),
+            )
+            if float(balance) > 0
+        )
+    fx_rate_evidence = store.get_currency_rate_evidence(
+        league=active_league, required_currencies=required_fx_currencies
+    )
+    rates = {key: float(value["rate"]) for key, value in fx_rate_evidence.items()}
     try:
         result = store.execute_paper_trade(
             action=trade.action.casefold(),
@@ -441,6 +478,7 @@ def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
             unit_price=trade.unit_price,
             price_currency=trade.price_currency,
             rates=rates,
+            rate_evidence=fx_rate_evidence,
         )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
