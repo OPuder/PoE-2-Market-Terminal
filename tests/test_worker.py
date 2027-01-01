@@ -675,7 +675,6 @@ def test_research_queue_ready_status_becomes_stale_when_evidence_expires(tmp_pat
     assert refreshed["reviewed_at"] is None
 
 
-
 def test_partial_sync_does_not_mark_research_tasks_stale(tmp_path):
     store = MarketStore(tmp_path / "research-partial.db")
     task = store.add_research_task(
