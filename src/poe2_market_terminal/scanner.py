@@ -33,7 +33,12 @@ def scan_price_deviations(
         if observation.price_kind.value not in SUPPORTED_KINDS:
             continue
         value = observation.normalized_divine()
-        if value is None or value <= 0:
+        if value is None or not math.isfinite(value) or value <= 0:
+            continue
+        observed_at = observation.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        if observed_at.astimezone(UTC) > now + timedelta(minutes=5):
             continue
         key = (
             observation.league.casefold(),
@@ -76,8 +81,6 @@ def scan_price_deviations(
         if observed_at.tzinfo is None:
             observed_at = observed_at.replace(tzinfo=UTC)
         observed_at = observed_at.astimezone(UTC)
-        if observed_at > now + timedelta(minutes=5):
-            continue
         age_hours = max(0.0, (now - observed_at).total_seconds() / 3600)
         if age_hours <= 1:
             freshness_score = 25.0
