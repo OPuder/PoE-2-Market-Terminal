@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
@@ -197,6 +199,57 @@ def test_currency_rates_ignore_estimates_and_use_latest_verified_market_quote(tm
     }
 
 
+def test_currency_rates_ignore_stale_and_future_market_quotes(tmp_path):
+    store = seeded_store(tmp_path)
+    now = datetime.now(UTC)
+    for name, price, observed_at in (
+        ("Exalted Orb", 0.02, now - timedelta(hours=25)),
+        ("Chaos Orb", 0.001, now + timedelta(hours=2)),
+    ):
+        store.add_observation(
+            MarketObservation(
+                source="old or invalid market feed",
+                league="Standard",
+                item_name=name,
+                category=MarketCategory.CURRENCY,
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=PriceKind.LISTING,
+                observed_at=observed_at,
+            )
+        )
+
+    assert store.get_currency_rates() == {"divine": 1.0}
+
+
+def test_currency_rates_accept_fresh_quote_and_reject_invalid_age_window(tmp_path):
+    store = seeded_store(tmp_path)
+    store.add_observation(
+        MarketObservation(
+            source="fresh market feed",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.0012,
+            price_currency="Divine",
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=datetime.now(UTC) - timedelta(hours=2),
+        )
+    )
+
+    assert store.get_currency_rates(max_age_hours=3) == {
+        "divine": 1.0,
+        "chaos": 0.0012,
+    }
+    for invalid in (0, -1, float("inf"), float("nan")):
+        try:
+            store.get_currency_rates(max_age_hours=invalid)
+        except ValueError as exc:
+            assert "max_age_hours" in str(exc)
+        else:
+            raise AssertionError("Expected invalid FX age window to be rejected.")
+
+
 def test_paper_trade_rejects_non_finite_values_and_exchange_rates(tmp_path):
     store = seeded_store(tmp_path)
     valid_rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
@@ -322,6 +375,7 @@ def test_sale_in_chaos_credits_chaos_wallet_and_uses_sale_fx_for_pnl(tmp_path):
     assert position["quantity"] == 1
     assert position["cost_divine"] == 5
     assert position["average_cost_divine"] == 5
+
 
 def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_path):
     database = tmp_path / "paper.db"

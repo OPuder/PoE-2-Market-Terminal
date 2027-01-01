@@ -1125,8 +1125,12 @@ class MarketStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def get_currency_rates(self) -> dict[str, float]:
-        """Return the latest observed Divine value for supported currencies."""
+    def get_currency_rates(self, max_age_hours: float = 24.0) -> dict[str, float]:
+        """Return fresh observed Divine rates; estimates and stale quotes are excluded."""
+        if not math.isfinite(max_age_hours) or max_age_hours <= 0:
+            raise ValueError("max_age_hours must be finite and greater than zero.")
+        now = datetime.now(UTC)
+        cutoff = now - timedelta(hours=max_age_hours)
         aliases = {
             "divine orb": "divine",
             "divine orbs": "divine",
@@ -1148,9 +1152,14 @@ class MarketStore:
             observation = MarketObservation.model_validate_json(row["payload"])
             name = observation.item_name.strip().casefold()
             key = aliases.get(name)
+            observed_at = observation.observed_at
+            if observed_at.tzinfo is None:
+                observed_at = observed_at.replace(tzinfo=UTC)
+            observed_at = observed_at.astimezone(UTC)
             if (
                 key
                 and key not in rates
+                and cutoff <= observed_at <= now + timedelta(minutes=5)
                 and observation.price_kind in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}
                 and observation.price_currency.casefold() in {"divine", "divine orb", "divine-orb"}
                 and math.isfinite(observation.price_amount)

@@ -739,7 +739,8 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [x] Verify 206 Python tests, 85% total coverage, Ruff/format, frontend behavior/syntax checks, dependency audit, native Windows build, portable/installer smoke tests and successful release publication in workflow #516.
 - [x] Publish v0.1.48 with portable ZIP and installer EXE.
 - [ ] Reproduce the user's reported live poe.ninja HTTP 500 using the newly expanded diagnostics; the provider-side root cause is not yet confirmed.
-- [ ] Complete remaining paper-wallet/FX/risk edge cases and cross-workspace valuation checks.
+- [x] Add a 24-hour freshness window for currency FX rates; stale and implausibly future-dated quotes are excluded from paper-trade conversion and wallet valuation.
+- [ ] Complete remaining paper-wallet/risk edge cases and cross-workspace valuation checks.
 - [ ] Expand historical database migration fixtures and perform real Windows restore/update acceptance.
 
 ## 15. Test coverage inventory and regression expansion — historical audit record (2027-01-01)
