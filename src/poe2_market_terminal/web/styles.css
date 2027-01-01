@@ -337,3 +337,8 @@
 .crafting-outcome-row .outcome-remove:disabled{opacity:.35;cursor:not-allowed}
 #crafting-add-outcome{justify-self:start}
 @media(max-width:850px){.crafting-outcome-row{grid-template-columns:1fr 1fr}.crafting-outcome-row .outcome-remove{justify-self:start}}
+
+.farm-reward-row{display:grid;grid-template-columns:1.3fr .8fr .9fr 1fr auto;gap:10px;align-items:end;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft)}
+.farm-reward-row .outcome-remove{justify-self:end;align-self:center;border:1px solid #454c3d;border-radius:4px;background:#1a2017;color:#aeb69f;padding:7px 9px;font:9px var(--font);cursor:pointer}
+.farm-reward-row .outcome-remove:hover{border-color:#a88b58;color:#e3d2a8}
+@media(max-width:850px){.farm-reward-row{grid-template-columns:1fr 1fr}.farm-reward-row .outcome-remove{justify-self:start}}

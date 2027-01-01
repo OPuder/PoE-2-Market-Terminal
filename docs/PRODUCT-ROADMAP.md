@@ -41,7 +41,7 @@ Every surfaced signal must explain: what changed, compared with which baseline, 
 - The documented poe.ninja economy feed supplies aggregate exchange snapshots across 15 documented PoE 2 categories (including Fragments and Breach/Catalysts), plus supported unique/tablet snapshots. It does not provide a complete live order book for rare items or exact Waystone/mod combinations.
 - The current official trade workflow is user-initiated and manually reviewed. Do not promise instant live sniping or silently poll the trade site.
 - Listing prices, completed trades and estimates remain separate. Aggregate snapshots cannot prove executable arbitrage or sale proceeds.
-- Farm profitability requires credible yield/drop probabilities, input costs and realizable sale values. Until those exist, show demand/trend evidence and label the farm idea as research-only.
+- Farm profitability requires credible yield/drop probabilities, input costs and realizable sale values. Until those exist, show demand/trend evidence and label the farm idea as research-only. The first Farm Research increment now calculates manually recorded run samples, while withholding net results for unpriced non-zero rewards and never extrapolating drop odds.
 - No automatic purchases, sales, crafting, rate-limit evasion, undocumented endpoints or hidden request rotation.
 
 ## 1.2 Signal quality contract
@@ -921,3 +921,11 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [ ] Reproduce and resolve or document the poe.ninja HTTP 500 provider failure.
 - [ ] Run a full packaged Windows acceptance pass and publish a functional-candidate build.
 - [ ] Only after these are closed, begin Section 16 UX/UI overhaul and collect the user's final review.
+
+
+### Farm Research — next acceptance steps
+- [x] Add measured sample economics for completed runs: run count, duration, entry costs, extra costs and reward quantities.
+- [x] Preserve each reward valuation basis (asking listing, completed trade, manual estimate, unknown) and withhold net result when a non-zero reward is unpriced.
+- [ ] Persist farm sample history with edit/delete and backup/restore coverage.
+- [ ] Add evidence-backed reward catalog only if a documented, reliable public source exists; do not scrape undocumented trade endpoints.
+- [ ] Build confidence intervals / yield forecasts only from sufficient user-recorded samples with explicit sample sizes and uncertainty; do not imply sample average is a guaranteed future result.

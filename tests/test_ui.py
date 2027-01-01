@@ -134,3 +134,17 @@ def test_crafting_outcome_editor_supports_dynamic_two_to_ten_outcomes_and_saved_
     assert "rows.length >= 10" in script.text
     assert 'const outcomes = [...form.querySelectorAll(".crafting-outcome-row")]' in script.text
     assert "resetCraftingOutcomeRows(request.outcomes || [])" in script.text
+
+
+def test_farm_research_workspace_is_connected_to_sample_economics_api():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="farm-research-form"' in dashboard.text
+    assert 'id="farm-reward-rows"' in dashboard.text
+    assert 'id="farm-research-result"' in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'fetch("/api/farm-research/calculate"' in script.text
+    assert "function addFarmRewardRow()" in script.text
+    assert "No future drop probabilities were inferred" in script.text

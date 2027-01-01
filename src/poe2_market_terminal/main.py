@@ -41,6 +41,7 @@ from .price_check import (
     review_candidate,
 )
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
+from .farm_research import FarmRunEconomicsRequest, calculate_farm_run_economics
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
 from .worker import MarketBackgroundWorker
@@ -855,6 +856,12 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     result = calculate_crafting_ev(request)
     result["market_context"] = _crafting_market_context(request)
     return result
+
+
+@app.post("/api/farm-research/calculate")
+def calculate_farm_research(request: FarmRunEconomicsRequest) -> dict[str, object]:
+    """Summarize manually recorded farm-run outcomes without inventing drop odds."""
+    return calculate_farm_run_economics(request)
 
 
 @app.post("/api/profit/calculate")

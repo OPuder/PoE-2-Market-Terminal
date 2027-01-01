@@ -75,3 +75,5 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 ## Manual acceptance is not a substitute for tests
 
 The final user checklist will be a short guided walkthrough with exact workspace, action, required data, expected result and known automated coverage. It will be prepared after the functional gaps are closed so the user does not need to reverse-engineer the application.
+
+| Farm run economics | Manual completed-run sample form → `/api/farm-research/calculate` → pure calculator. No persistence or external drop feed. | Calculates total cost, known reward subtotal, net/ROI only when every non-zero reward is valued, and per-hour only when duration is supplied. Every reward carries its valuation basis. Does not infer future yield/drop odds. | Partially connected — manual sample only |

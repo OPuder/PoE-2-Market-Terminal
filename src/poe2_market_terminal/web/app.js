@@ -1578,3 +1578,83 @@ $("#profit-calculator-form")?.addEventListener("submit", async (event) => {
     feedback.textContent = String(error.message || "Could not calculate profit.");
   }
 });
+
+function farmRewardRows() {
+  return $("#farm-reward-rows");
+}
+function addFarmRewardRow() {
+  const container = farmRewardRows();
+  if (!container || container.querySelectorAll(".farm-reward-row").length >= 30) return;
+  const row = document.createElement("div");
+  row.className = "farm-reward-row";
+  row.innerHTML = '<label>Reward name<input name="reward_name" required maxlength="120"></label><label>Total quantity<input name="reward_quantity" type="number" min="0" step="any" value="1" required></label><label>Unit value (DIV)<input name="reward_unit_value" type="number" min="0" step="any" placeholder="Unknown"></label><label>Value basis<select name="reward_value_basis"><option value="unknown">Unknown</option><option value="listing">Asking listing</option><option value="completed_trade">Completed trade</option><option value="manual_estimate">Manual estimate</option></select></label><button class="outcome-remove" type="button" data-remove-farm-reward aria-label="Remove reward">Remove</button>';
+  container.append(row);
+  $("#farm-add-reward").disabled = container.querySelectorAll(".farm-reward-row").length >= 30;
+}
+$("#farm-add-reward")?.addEventListener("click", addFarmRewardRow);
+farmRewardRows()?.addEventListener("click", (event) => {
+  const remove = event.target.closest("[data-remove-farm-reward]");
+  if (!remove) return;
+  const container = farmRewardRows();
+  if (container.querySelectorAll(".farm-reward-row").length <= 1) return;
+  remove.closest(".farm-reward-row")?.remove();
+  $("#farm-add-reward").disabled = false;
+});
+$("#farm-research-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const names = data.getAll("reward_name");
+  const quantities = data.getAll("reward_quantity");
+  const values = data.getAll("reward_unit_value");
+  const bases = data.getAll("reward_value_basis");
+  const rewards = names.map((name, index) => ({
+    name: String(name).trim(),
+    quantity: Number(quantities[index]),
+    unit_value_divine: values[index] === "" ? null : Number(values[index]),
+    value_basis: String(bases[index]),
+  }));
+  const payload = {
+    activity_name: String(data.get("activity_name")).trim(),
+    league: String(data.get("league")).trim(),
+    runs_completed: Number(data.get("runs_completed")),
+    duration_minutes: data.get("duration_minutes") === "" ? null : Number(data.get("duration_minutes")),
+    entry_cost_per_run_divine: Number(data.get("entry_cost_per_run_divine")),
+    additional_cost_total_divine: Number(data.get("additional_cost_total_divine")),
+    rewards,
+  };
+  const feedback = $("#farm-research-feedback");
+  const resultNode = $("#farm-research-result");
+  feedback.textContent = "Calculating measured sample…";
+  resultNode.hidden = true;
+  try {
+    const response = await fetch("/api/farm-research/calculate", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
+      throw new Error(detail || "Could not calculate farm sample.");
+    }
+    const money = (value) => value == null ? "Unavailable" : Number(value).toFixed(3) + " DIV";
+    resultNode.innerHTML = `
+      <div class="crafting-ev-metrics">
+        <div><span>Total cost</span><strong>${money(result.total_cost_divine)}</strong></div>
+        <div><span>Known reward value</span><strong>${money(result.known_reward_value_divine)}</strong></div>
+        <div><span>Net sample result</span><strong class="${result.net_result_divine == null ? "" : result.net_result_divine >= 0 ? "ev-positive" : "ev-negative"}">${money(result.net_result_divine)}</strong></div>
+        <div><span>Net per run</span><strong>${money(result.net_per_run_divine)}</strong></div>
+        <div><span>Net per hour</span><strong>${money(result.net_per_hour_divine)}</strong></div>
+        <div><span>ROI</span><strong>${result.roi_pct == null ? "Unavailable" : Number(result.roi_pct).toFixed(2) + "%"}</strong></div>
+      </div>
+      <p class="settings-help">${result.valuation_complete ? "All non-zero reward rows have a value." : "Net result withheld because these rewards are not priced: " + escapeHtml(result.unpriced_rewards.join(", "))}</p>
+      <div class="table-wrap"><table><thead><tr><th>REWARD</th><th>QUANTITY</th><th>UNIT VALUE</th><th>KNOWN TOTAL</th><th>VALUE BASIS</th></tr></thead><tbody>${result.reward_rows.map((reward) => `<tr><td>${escapeHtml(reward.name)}</td><td>${Number(reward.quantity).toLocaleString()}</td><td>${money(reward.unit_value_divine)}</td><td>${money(reward.total_value_divine)}</td><td>${escapeHtml(titleCase(reward.value_basis))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="settings-help">${escapeHtml(result.price_basis_warning)}</p>
+      <ul class="settings-help">${result.limitations.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    resultNode.hidden = false;
+    feedback.textContent = "Measured sample calculated. No future drop probabilities were inferred.";
+  } catch (error) {
+    feedback.textContent = String(error.message || "Could not calculate farm sample.");
+  }
+});
