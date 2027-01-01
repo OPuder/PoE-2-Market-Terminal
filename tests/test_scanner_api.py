@@ -180,3 +180,11 @@ def test_scanner_api_does_not_merge_manual_and_feed_history(tmp_path, monkeypatc
 
     assert response.status_code == 200
     assert response.json()["opportunities"] == []
+
+
+
+def test_scanner_api_rejects_invalid_maximum_age(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "scanner-invalid-age.db")
+    monkeypatch.setattr(main, "store", store)
+    response = TestClient(main.app).get("/api/scanner/opportunities?max_age_hours=0")
+    assert response.status_code == 422
