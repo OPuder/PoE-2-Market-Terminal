@@ -132,7 +132,6 @@ jobs:
           @"
           PoE 2 Market Terminal $env:RELEASE_TAG
           PORTABLE: Extract this folder to a writable location and start PoE2MarketTerminalLauncher.exe.
-          INSTALLER: Run PoE2MarketTerminal-Setup-win-x64.exe for a normal per-user Windows installation.
           "@ | Set-Content (Join-Path $packageRoot "README.txt") -Encoding utf8
 
           $updateZip = "poe2-market-terminal-win-x64.zip"
