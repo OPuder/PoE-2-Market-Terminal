@@ -168,7 +168,6 @@ def test_alert_audio_is_primed_on_the_first_user_gesture_for_later_background_al
     assert "function playAlertSound()" in script.text
 
 
-
 def test_alert_history_exposes_read_action_and_api_refresh():
     script = client.get("/assets/app.js")
     assert script.status_code == 200
