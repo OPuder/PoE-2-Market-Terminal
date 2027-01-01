@@ -309,16 +309,27 @@ class MarketStore:
                 continue
             if str(alert["item_query"]).casefold() not in observation.item_name.casefold():
                 continue
-            if alert["item_base"] and str(alert["item_base"]).casefold() != str(observation.item_base or "").casefold():
+            if alert["item_base"] and (
+                str(alert["item_base"]).casefold()
+                != str(observation.item_base or "").casefold()
+            ):
                 continue
-            if alert["item_family"] and str(alert["item_family"]).casefold() != str(observation.item_family or "").casefold():
+            if alert["item_family"] and (
+                str(alert["item_family"]).casefold()
+                != str(observation.item_family or "").casefold()
+            ):
                 continue
             if alert["tier"] is not None and int(alert["tier"]) != observation.tier:
                 continue
-            required_mods = {str(mod).strip().casefold() for mod in json.loads(alert["mods_json"])}
+            required_mods = {
+                str(mod).strip().casefold() for mod in json.loads(alert["mods_json"])
+            }
             observed_mods = {str(mod).strip().casefold() for mod in observation.mods}
-            if required_mods and (observed_mods != required_mods if alert["mods_match"] == "exact" else not required_mods.issubset(observed_mods)):
-                continue
+            if required_mods:
+                if alert["mods_match"] == "exact" and observed_mods != required_mods:
+                    continue
+                if alert["mods_match"] == "contains" and not required_mods.issubset(observed_mods):
+                    continue
             if alert["price_kind"] != "any" and alert["price_kind"] != observation.price_kind.value:
                 continue
             if age_hours > int(alert["max_age_hours"]):
