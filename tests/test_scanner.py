@@ -114,13 +114,11 @@ def test_scanner_uses_volume_as_quality_hint_but_not_profit():
     assert result[0]["potential_discount_divine"] == 4
 
 
-
 def test_scanner_does_not_mix_different_sources_for_the_same_item():
     rows = [observation("Same Unique", 10, hour, source="poe.ninja") for hour in range(3)]
     rows.append(observation("Same Unique", 6, 3, source="manual listing"))
 
     assert scan_price_deviations(rows) == []
-
 
 
 def test_scanner_ignores_non_finite_and_future_observations():
