@@ -66,20 +66,22 @@ def summarize_market_regime(
         )
         age = max(0.0, (current - _utc(latest.observed_at)).total_seconds() / 3600)
         direction = "up" if deviation >= 3 else "down" if deviation <= -3 else "flat"
-        assets.append({
-            "item_name": latest.item_name,
-            "category": latest.category.value,
-            "source": latest.source,
-            "quote_currency": latest.price_currency,
-            "latest_price": float(latest.price_amount),
-            "baseline_price": baseline,
-            "change_pct": deviation,
-            "volatility_pct": volatility,
-            "sample_count": len(history),
-            "age_hours": age,
-            "observed_at": latest.observed_at.isoformat(),
-            "direction": direction,
-        })
+        assets.append(
+            {
+                "item_name": latest.item_name,
+                "category": latest.category.value,
+                "source": latest.source,
+                "quote_currency": latest.price_currency,
+                "latest_price": float(latest.price_amount),
+                "baseline_price": baseline,
+                "change_pct": deviation,
+                "volatility_pct": volatility,
+                "sample_count": len(history),
+                "age_hours": age,
+                "observed_at": latest.observed_at.isoformat(),
+                "direction": direction,
+            }
+        )
 
     categories: dict[str, list[dict[str, object]]] = defaultdict(list)
     for asset in assets:
@@ -95,18 +97,26 @@ def summarize_market_regime(
         vols = [float(row["volatility_pct"]) for row in rows if row["volatility_pct"] is not None]
         ages = [float(row["age_hours"]) for row in rows]
         breadth = (up - down) / total * 100 if total else 0.0
-        category_rows.append({
-            "category": category,
-            "tracked_assets": total,
-            "up": up,
-            "down": down,
-            "flat": flat,
-            "breadth_pct": breadth,
-            "median_change_pct": float(median(changes)),
-            "median_volatility_pct": float(median(vols)) if vols else None,
-            "max_age_hours": max(ages),
-            "status": "uptrend" if breadth >= 20 else "downtrend" if breadth <= -20 else "mixed",
-        })
+        category_rows.append(
+            {
+                "category": category,
+                "tracked_assets": total,
+                "up": up,
+                "down": down,
+                "flat": flat,
+                "breadth_pct": breadth,
+                "median_change_pct": float(median(changes)),
+                "median_volatility_pct": float(median(vols)) if vols else None,
+                "max_age_hours": max(ages),
+                "status": (
+                    "uptrend"
+                    if breadth >= 20
+                    else "downtrend"
+                    if breadth <= -20
+                    else "mixed"
+                ),
+            }
+        )
 
     total_assets = len(assets)
     up = sum(row["direction"] == "up" for row in assets)
@@ -114,9 +124,13 @@ def summarize_market_regime(
     flat = total_assets - up - down
     breadth = (up - down) / total_assets * 100 if total_assets else None
     status = (
-        "insufficient" if total_assets == 0 else
-        "broad_uptrend" if breadth is not None and breadth >= 20 else
-        "broad_downtrend" if breadth is not None and breadth <= -20 else "mixed"
+        "insufficient"
+        if total_assets == 0
+        else "broad_uptrend"
+        if breadth is not None and breadth >= 20
+        else "broad_downtrend"
+        if breadth is not None and breadth <= -20
+        else "mixed"
     )
     return {
         "league": league,
