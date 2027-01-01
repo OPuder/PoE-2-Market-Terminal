@@ -292,6 +292,37 @@ def test_sale_in_different_currency_uses_sale_exchange_rate(tmp_path):
     assert store.paper_positions()[0]["quantity"] == 1
 
 
+
+def test_sale_in_chaos_credits_chaos_wallet_and_uses_sale_fx_for_pnl(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.0015}
+
+    store.execute_paper_trade(
+        action="buy",
+        item_name="Chaos payout item",
+        quantity=2,
+        unit_price=5,
+        price_currency="Divine",
+        rates=rates,
+    )
+    sold = store.execute_paper_trade(
+        action="sell",
+        item_name="Chaos payout item",
+        quantity=1,
+        unit_price=7000,
+        price_currency="Chaos",
+        rates=rates,
+    )
+
+    assert sold["total_divine"] == 10.5
+    assert sold["realized_pnl_divine"] == 5.5
+    assert sold["wallet"]["divine_balance"] == 90
+    assert sold["wallet"]["chaos_balance"] == 12000
+    position = store.paper_positions()[0]
+    assert position["quantity"] == 1
+    assert position["cost_divine"] == 5
+    assert position["average_cost_divine"] == 5
+
 def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_path):
     database = tmp_path / "paper.db"
     store = seeded_store(tmp_path)

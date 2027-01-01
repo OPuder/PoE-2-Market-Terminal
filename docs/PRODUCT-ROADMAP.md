@@ -730,6 +730,18 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 
 
 
+## 15. Test coverage inventory and regression expansion — updated 2027-01-01
+
+### Latest verified increment — workflow #516 / release v0.1.48
+- [x] Add an end-to-end worker → stored market observations → scanner opportunity → price-alert event regression test.
+- [x] Improve poe.ninja HTTP/JSON diagnostics with the exact request path and query parameters; convert unexpected local sync failures into structured JSON gateway errors.
+- [x] Classify poe.ninja stash-item overview values as estimates and exchange overview values as completed-trade observations; expose per-price-kind counts in sync results.
+- [x] Verify 206 Python tests, 85% total coverage, Ruff/format, frontend behavior/syntax checks, dependency audit, native Windows build, portable/installer smoke tests and successful release publication in workflow #516.
+- [x] Publish v0.1.48 with portable ZIP and installer EXE.
+- [ ] Reproduce the user's reported live poe.ninja HTTP 500 using the newly expanded diagnostics; the provider-side root cause is not yet confirmed.
+- [ ] Complete remaining paper-wallet/FX/risk edge cases and cross-workspace valuation checks.
+- [ ] Expand historical database migration fixtures and perform real Windows restore/update acceptance.
+
 ## 15. Test coverage inventory and regression expansion — historical audit record (2027-01-01)
 
 The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](TEST-COVERAGE-AUDIT.md). It distinguishes test-file existence from verified behavior and records the remaining manual acceptance gates.

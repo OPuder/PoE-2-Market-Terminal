@@ -8,14 +8,16 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Latest verified quality/release run **#497**, commit `cc34baa18d429da4b0fdd1acf3ee9a8083795e68`: **195 Python tests passed**.
-- Total measured Python coverage: **85%**. The workflow reports the aggregate percentage; detailed statement/branch counts from earlier runs are not carried forward as current counts.
-- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #488 confirms the overall total).
-- Frontend utility behavior tests, including complete vs partial sync-result summaries, passed; the workflow does not currently publish a separate Node test count.
-- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #497.
-- Run #486 verified the worker → SQLite → scanner → Mod Intelligence → Market Regime API integration, selected-league filtering for Scanner and Mod Intelligence, and release-detector behavior across the unreleased diff since the latest stable tag.
-- Windows native build, portable/installer assembly, package smoke and release publication all passed in run #497. Both v0.1.45 assets were published after smoke tests.
-- Latest published release is **v0.1.45** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.45)), with portable ZIP and installer EXE. Portable SHA-256: `ef4dcd9c95d2ef1d2e5989d33dee659b91faf65d92aebe764c60ae05f0b99fd1`; installer SHA-256: `842f77ddf7774738a4221172abce4b97628af619af3862aa1308d0db659ab8bb`. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
+- Latest verified quality/release run **#516**, commit `efc10ced19dcf7320eb662f26bb4db71bfe54b60`: **206 Python tests passed**.
+- Total measured Python coverage: **85%**.
+- Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
+- Worker → SQLite → scanner → price-alert end-to-end integration is covered, including exclusion of estimate-only values from scanner opportunities.
+- poe.ninja request diagnostics now include the exact request path and query parameters. Stash-item overview values are recorded as estimates; exchange overview values are classified as completed-trade observations.
+- Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow #516.
+- Latest published release is **v0.1.48** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.48)).
+  - Portable ZIP SHA-256: `e0ba939d7b1d79b951a1c46879abcf76dcf03de12f96528afc33cbb13a1ff2e3`
+  - Installer EXE SHA-256: `8dc3ba5c6228dd781fcfeed5e58e275f946262813026290927dc8c21f7ebbc20`
+- These CI checks do not prove interactive GUI startup, real PoE clipboard behavior, live provider availability or an in-place update on the user's own Windows installation.
 
 ## Backend modules and test mapping
 
@@ -28,7 +30,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Settings and hotkey persistence | `test_settings.py`; cross-screen propagation and restart/API integration remain open. |
 | Scanner | `test_scanner.py`, `test_scanner_api.py`; add source/league/price-kind isolation and portfolio/alerts consumer interactions. |
 | Price alerts | `test_price_alerts.py`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches and worker-to-alert interaction are covered. `alerts.py` reached 100% in run #433. Frontend notification/audio acceptance remains open. |
-| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; FX unknown/stale data, risk-settings interaction and restart/ledger scenarios remain open. |
+| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; weighted-average buys, partial sells, Exalted/Chaos sale FX, wallet credit, realized P&L, restart persistence, risk limits and estimate exclusion from mark-to-market are covered. Stale FX policy and broader risk/valuation interactions remain open. |
 | SQLite storage | `test_storage.py`, `test_mod_storage.py`, `test_database_backup_api.py`; schema versioning, refusal of newer unsupported schemas, historical v0.1.6 migration, broad data preservation, backup/restore round-trip, invalid-backup safety and automatic pre-restore safety copy are covered. Other intermediate historical schemas and live user-machine recovery remain open. |
 | Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. New API tests verify partial-sync category errors, worker status propagation, provider HTTP 500 mapping and `Retry-After` preservation. Partial persistence failure and loop-stop behavior remain open. |
 | poe.ninja client | `test_poe_ninja.py`; HTTP cache/304, 429, network/JSON failures, league parsing and all supported collection categories are covered. Coverage: 86%. More provider edge cases remain open. |
@@ -45,7 +47,11 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Work completed in this audit pass
 
-## Latest verified increments — workflow #497
+## Latest verified increments — workflow #516
+
+- Workflow #516 added the worker → scanner → price-alert end-to-end regression, poe.ninja request-target diagnostics, structured sync error handling and correct listing/completed-trade/estimate classification. It passed 206 Python tests at 85% coverage and published v0.1.48 with both Windows assets.
+
+## Earlier verified increments — workflow #497
 
 - Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API is covered by `test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api`; run #476 passed the complete quality gate.
 - Release selection is covered by `tests/test_release_detection.py`: application/installer inputs trigger a release, while docs/tests/CI-only changes do not; the GitHub Actions output newline is tested. Run #476 logged no application files and skipped Windows packaging.
