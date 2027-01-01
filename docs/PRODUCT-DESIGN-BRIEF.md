@@ -469,3 +469,48 @@ The following details are intentionally left for the visual design phase rather 
 - Icon artwork and legal/source review for any third-party game art.
 
 Create visual previews after reviewing this brief. The user should choose/approve the visual direction before rebuilding the application UI.
+
+
+## 18. Visual concept approval — first dashboard direction (2027-01-01)
+
+The user reviewed the first generated visual dashboard concept and explicitly said that the direction looks very good. Treat this as the preferred visual baseline for the next design previews.
+
+### Approved visual direction
+
+- Keep the hybrid dark-fantasy + professional trading-terminal style.
+- Dark stone / weathered metal surfaces, ornate but restrained gold frames and accents.
+- Deep violet and subtle dark-red magical highlights.
+- PoE2-inspired iconography and original fantasy artwork; do not copy the official Path of Exile logo or claim generated artwork is official game art.
+- Strongly readable data panels: clean dark surfaces, high-contrast typography, clear prices, labels, axes and units.
+- Use atmospheric artwork mainly in the shell, headers, navigation and feature cards. Keep dense tables, charts and numerical analysis calm and uncluttered.
+- Maintain the existing information architecture: fixed left navigation, central market/chart workspace, supporting panels for top items, alerts and portfolio, and quick access to Market, Mod Intelligence, League Start Coach, Portfolio and Trading Journal.
+- The interface should feel like one coherent desktop application, not a collection of unrelated fantasy screens.
+
+### Dashboard composition to use as a starting point
+
+1. **Application shell:** recognizable emblem/wordmark, league and game-version context, connection/update status and settings.
+2. **Navigation:** Dashboard, Market, Mod Intelligence, League Start Coach, Portfolio, Trading Journal, Strategy Projects, Scanner, Settings and Help.
+3. **Top summary:** configurable market/currency indicators and portfolio summary. Values must come from real supported data in the implemented app; mockup values are illustrative only.
+4. **Primary workspace:** prominent market overview chart with selectable time ranges and explicit units/source/freshness.
+5. **Supporting analysis:** Top Items, current alerts, market statistics and portfolio overview.
+6. **Feature shortcuts:** Market, Mod Intelligence, League Start Coach, Portfolio and Trading Journal.
+7. **Status/footer:** app/build information, update status and release notes where useful.
+
+### Important data-integrity rule for visual mockups
+
+Generated mockups may contain placeholder prices, league names, version numbers, volume figures, performance percentages, sample items or fabricated status messages. These are visual placeholders only and must never be copied into product requirements as factual market data or represented as live/verified data. Actual UI must display only values returned by supported data sources or clearly marked user-entered/demo data, with provenance and freshness where applicable.
+
+### Next visual-design sequence
+
+Create separate, consistent previews for:
+1. Logo and application identity.
+2. Dashboard refinement.
+3. Market workspace (search, filters, cards/table and item details).
+4. Mod Intelligence (base/mod combinations, observed ranges, sample quality and regex generator).
+5. League Start Coach (structured, rule-based guidance and strategy cards; no AI/LLM dependency).
+
+Then review the screens together for consistency in navigation, typography, spacing, borders, semantic colors, iconography and responsive behavior.
+
+### Approval boundary
+
+This approval confirms the visual direction only. It does **not** authorize implementation or replacement of the current application UI. Keep this brief and the roadmap as documentation; obtain explicit approval for a defined code implementation scope before changing application code.
