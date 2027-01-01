@@ -2,17 +2,17 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `2a625e7dcbe0735c236704efd986c9b6482c46f1`
+Audit baseline commit: `7d7c2e69598a0c236e9c24c6390952cab3f798e7`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53193363134**), commit `2a625e7dcbe0735c236704efd986c9b6482c46f1`: **280 Python tests passed**, 5 warnings, in 8.27s.
-- Total measured Python coverage: **86%**.
+- Latest verified quality gate (workflow run **53194111735**), commit `7d7c2e69598a0c236e9c24c6390952cab3f798e7`: **281 Python tests passed**, 5 warnings, in 6.97s.
+- Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
-- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations.
+- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
 - Latest published release is **v0.1.79** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.79)).
@@ -30,8 +30,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Global hotkey companion | `test_ingame_companion.py`; shortcut normalization, Win32 key mapping, URL handoff, unsupported platform, successful registration/event/open/unregister, conflicts, pointer-sized Unicode clipboard handles and clipboard-open failure are covered. Real PoE/Windows acceptance remains open. |
 | Settings and hotkey persistence | `test_settings.py`; cross-screen propagation and restart/API integration remain open. |
 | Scanner | `test_scanner.py`, `test_scanner_api.py`; add source/league/price-kind isolation and portfolio/alerts consumer interactions. |
-| Price alerts | `test_price_alerts.py`, `test_price_alerts_api.py`, `frontend-ui.test.cjs`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches and worker-to-alert interaction are covered. Frontend utility tests ensure unnormalized Chaos/Exalted quotes are never mislabeled as Divine. Browser notification click-through and reusable audio-context behavior are implemented; the audio context is primed on the first pointer/keyboard gesture to support later background alerts. Packaged WebView2 notification/audio and minimized-window acceptance remain open. |
-| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; weighted-average buys, partial sells, Exalted/Chaos sale FX, wallet credit, realized P&L, restart persistence, risk limits, estimate exclusion, stale/future FX rejection, and active-league/freshness-scoped mark-to-market covered; broader risk/valuation interactions remain open. |
+| Price alerts | `test_price_alerts.py`, `test_price_alerts_api.py`, `frontend-ui.test.cjs`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches, worker-to-alert interaction, API pause/resume, expiry and event cascade deletion are covered. Frontend utility tests ensure unnormalized Chaos/Exalted quotes are never mislabeled as Divine. Browser notification click-through and reusable audio-context behavior are implemented; the audio context is primed on the first pointer/keyboard gesture to support later background alerts. Packaged WebView2 notification/audio and minimized-window acceptance remain open. |
+| Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`, `test_storage.py`; weighted-average buys, partial sells, Exalted/Chaos sale FX, wallet credit, realized P&L, restart persistence, risk limits, estimate exclusion, stale/future FX rejection, active-league/freshness-scoped mark-to-market, persistence of risk settings and rejection of non-finite risk values are covered; packaged Windows acceptance remains open. |
 | SQLite storage | `test_storage.py`, `test_mod_storage.py`, `test_database_backup_api.py`; schema versioning, refusal of newer unsupported schemas, historical v0.1.6 migration, v3-to-v4 Farm Research table upgrade, broad data preservation, backup/restore round-trip, invalid-backup safety and automatic pre-restore safety copy are covered. Other intermediate historical schemas and live user-machine recovery remain open. |
 | Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. New API tests verify partial-sync category errors, worker status propagation, provider HTTP 500 mapping and `Retry-After` preservation. Partial persistence failure and loop-stop behavior remain open. |
 | poe.ninja client | `test_poe_ninja.py`; HTTP cache/304, 429, network/JSON failures, league parsing and all supported collection categories are covered. Coverage: 86%. More provider edge cases remain open. |
@@ -152,6 +152,13 @@ The user has inspected the Windows application and considers its appearance broa
 - Added `GET /api/alerts/events/unread-count`, backed by a SQLite `COUNT(*)` query, so the unread badge is independent of the 100-entry history page.
 - The frontend now loads the unread count separately and refreshes it after read-state changes.
 - Regression coverage creates 101 alert events, confirms the visible history remains paginated to 100, and verifies the badge endpoint still reports all 101 unread events.
+
+
+## Alerts and paper-risk regression — 2027-01-01
+
+- Alert API lifecycle test covers creation, event generation, pausing, resuming/rearming, deletion with event cascade, and automatic disabling after expiry.
+- Paper risk-setting persistence now rejects NaN and infinite numeric limits before writing to SQLite; regression tests confirm invalid values cannot overwrite a previously valid configuration.
+- Workflow `53194111735` passed 281 Python tests at 87% total coverage. Ruff, frontend utility/syntax checks, dependency audit and distribution validation passed.
 
 
 ## Settings-to-workspace and worker league propagation regression — 2027-01-01
