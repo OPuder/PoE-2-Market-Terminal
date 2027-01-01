@@ -95,6 +95,22 @@ def test_saving_settings_refreshes_league_dependent_workspace_data():
     assert "await refreshData();" in settings_submit
 
 
+def test_market_refresh_reloads_evidence_driven_research_queue():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    refresh_start = source.index("async function refreshData()")
+    refresh_end = source.index("async function loadWorkerStatus()", refresh_start)
+    refresh_flow = source[refresh_start:refresh_end]
+    assert "await loadResearchQueue();" in refresh_flow
+    queue_start = source.index("async function loadResearchQueue()")
+    queue_end = source.index("function renderSettings()", queue_start)
+    queue_loader = source[queue_start:queue_end]
+    assert 'fetch("/api/research-queue")' in queue_loader
+    assert "state.researchQueue = await response.json();" in queue_loader
+    assert "renderResearchQueue();" in queue_loader
+
+
 def test_settings_expose_guided_pro_and_optional_league_start_guide():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
