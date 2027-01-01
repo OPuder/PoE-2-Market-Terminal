@@ -405,7 +405,7 @@ class PoeNinjaClient:
                     {"league": league, "type": exchange_type},
                 )
                 if not isinstance(payload, dict) or not isinstance(payload.get("lines"), list):
-                    raise RuntimeError(
+                    raise TypeError(
                         f"Unexpected poe.ninja {exchange_type} overview payload; "
                         "expected an object containing a lines array."
                     )
@@ -443,7 +443,7 @@ class PoeNinjaClient:
                     {"league": league, "type": item_type},
                 )
                 if not isinstance(payload, dict) or not isinstance(payload.get("lines"), list):
-                    raise RuntimeError(
+                    raise TypeError(
                         f"Unexpected poe.ninja {item_type} overview payload; "
                         "expected an object containing a lines array."
                     )
