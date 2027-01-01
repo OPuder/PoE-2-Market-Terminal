@@ -434,8 +434,19 @@ class MarketStore:
                     price_kind, item_base, item_family, tier, mods_json, mods_match, expires_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (clean_query, clean_league, target_divine, max_age_hours, price_kind,
-                 item_base.strip(), item_family, tier, json.dumps(clean_mods), mods_match, expires_at),
+                (
+                    clean_query,
+                    clean_league,
+                    target_divine,
+                    max_age_hours,
+                    price_kind,
+                    item_base.strip(),
+                    item_family,
+                    tier,
+                    json.dumps(clean_mods),
+                    mods_match,
+                    expires_at,
+                ),
             )
             row = connection.execute(
                 "SELECT * FROM price_alerts WHERE id = ?", (cursor.lastrowid,)
