@@ -13,8 +13,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%**.
 - Frontend utility behavior: **8 Node tests passed** in run #462.
 - Ruff check/format, frontend syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
-- Windows release job passed: native build, portable/installer assembly, package/version smoke, silent install/uninstall and user-data preservation.
-- Published release from that run: **v0.1.40**. This does not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
+- Windows release job passed in run #465: native build, portable/installer assembly, package/version smoke, silent install/uninstall and user-data preservation.
+- Published release from that run: **v0.1.41** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.41)). This does not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
 
 ## Backend modules and test mapping
 
@@ -29,7 +29,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Price alerts | `test_price_alerts.py`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches and worker-to-alert interaction are covered. `alerts.py` reached 100% in run #433. Frontend notification/audio acceptance remains open. |
 | Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; FX unknown/stale data, risk-settings interaction and restart/ledger scenarios remain open. |
 | SQLite storage | `test_storage.py`, `test_mod_storage.py`; a legacy `price_alerts` schema migration test proves existing alert data survives and modifier columns receive defaults. Other historical schema variants, backup/restore and full persistence audit remain open. |
-| Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. Partial persistence failure and loop-stop behavior remain open. |
+| Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. New API tests verify partial-sync category errors, worker status propagation, provider HTTP 500 mapping and `Retry-After` preservation. Partial persistence failure and loop-stop behavior remain open. |
 | poe.ninja client | `test_poe_ninja.py`; HTTP cache/304, 429, network/JSON failures, league parsing and all supported collection categories are covered. Coverage: 86%. More provider edge cases remain open. |
 | Currency Pulse | `test_currency_pulse.py`, `test_currency_pulse_api.py`; cross-workspace integration with exchange matrix/opportunity display remains open. |
 | Exchange Matrix | `test_exchange_matrix.py`, `test_exchange_matrix_api.py`; currency quote/league/source cross-feature regression remains open. |
@@ -39,10 +39,13 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Research queue | `test_research_queue.py`; worker/queue/storage lifecycle and restart recovery remain open. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
-| Frontend | `test_ui.py` and Node syntax checks; syntax is not UI behavior. Executable tests for navigation, loading/error states, clipboard handoff and API failures remain open. |
+| Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
 | Windows installer / portable | `.github/workflows/ci.yml`; new Windows smoke step checks portable contents, silent install/uninstall and user-data preservation. Run #435 has not yet completed. |
 
 ## Work completed in this audit pass
+
+- Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs.
+- Workflow #465 verified the expanded suite and published release `v0.1.41`.
 
 - Added dedicated hotkey and clipboard regression tests and corrected the 64-bit Win32 clipboard handle signatures.
 - Added native desktop startup/shutdown tests and expanded updater download/integrity/rollback tests.
