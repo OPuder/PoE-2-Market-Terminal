@@ -938,12 +938,11 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
   resultNode.hidden = true;
   try {
     const response = await fetch("/api/crafting/ev", {
-      method: editingFarmRunId == null ? "POST" : "PUT",
+      method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload),
     });
-    const saved = await response.json();
-    const result = saved.result;
+    const result = await response.json();
     if (!response.ok) {
       const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
       throw new Error(detail || "Could not calculate batch EV.");
@@ -1631,15 +1630,16 @@ $("#farm-research-form")?.addEventListener("submit", async (event) => {
   try {
     const runUrl = editingFarmRunId == null ? "/api/farm-research/runs" : "/api/farm-research/runs/" + editingFarmRunId;
     const response = await fetch(runUrl, {
-      method: "POST",
+      method: editingFarmRunId == null ? "POST" : "PUT",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload),
     });
-    const result = await response.json();
+    const saved = await response.json();
     if (!response.ok) {
-      const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
-      throw new Error(detail || "Could not calculate farm sample.");
+      const detail = Array.isArray(saved.detail) ? saved.detail.map((entry) => entry.msg).join("; ") : saved.detail;
+      throw new Error(detail || "Could not save farm sample.");
     }
+    const result = saved.result;
     const money = (value) => value == null ? "Unavailable" : Number(value).toFixed(3) + " DIV";
     resultNode.innerHTML = `
       <div class="crafting-ev-metrics">
