@@ -1,0 +1,114 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi.testclient import TestClient
+
+from poe2_market_terminal import main
+from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
+from poe2_market_terminal.storage import MarketStore
+
+
+def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_portfolio(
+    tmp_path, monkeypatch
+):
+    store = MarketStore(tmp_path / "feature-integration.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    now = datetime.now(UTC)
+    item_name = "Expert Bow of Precision"
+    item_base = "Expert Bow"
+    mods = ["Attack Speed", "+2 Projectile Skills"]
+
+    # Three prior comparable snapshots establish the scanner baseline.
+    for hours_ago, price in ((3, 10), (2, 11), (1, 9)):
+        store.add_observation(
+            MarketObservation(
+                source="historical test feed",
+                league="Standard",
+                item_name=item_name,
+                category=MarketCategory.RARE,
+                price_amount=price,
+                price_currency="Divine",
+                item_base=item_base,
+                item_family="equipment",
+                mods=mods,
+                price_kind=PriceKind.LISTING,
+                observed_at=now - timedelta(hours=hours_ago),
+            )
+        )
+
+    # The paper wallet and a buy are established before the verified market quote.
+    profile = client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 0},
+    )
+    assert profile.status_code == 200
+    assert client.post("/api/paper/initialize").status_code == 200
+    bought = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": item_name,
+            "quantity": 1,
+            "unit_price": 8,
+            "price_currency": "Divine",
+        },
+    )
+    assert bought.status_code == 201
+
+    # This is the same API used by the Price Checker after the user verifies a listing.
+    saved = client.post(
+        "/api/price-check/observations",
+        json={
+            "item_name": item_name,
+            "item_base": item_base,
+            "league": "Standard",
+            "price_amount": 6,
+            "price_currency": "Divine",
+            "source_id": "verified-listing-001",
+            "mods": mods,
+            "item_family": "equipment",
+        },
+    )
+    assert saved.status_code == 201
+    assert saved.json()["observation"]["price_kind"] == "listing"
+
+    # An estimate must not override a verified listing in the scanner or portfolio.
+    store.add_observation(
+        MarketObservation(
+            source="Manual estimate",
+            league="Standard",
+            item_name=item_name,
+            category=MarketCategory.RARE,
+            price_amount=99,
+            price_currency="Divine",
+            item_base=item_base,
+            item_family="equipment",
+            mods=mods,
+            price_kind=PriceKind.ESTIMATE,
+            observed_at=now + timedelta(minutes=1),
+        )
+    )
+
+    scanner = client.get("/api/scanner/opportunities?min_deviation_pct=15")
+    assert scanner.status_code == 200
+    opportunity = next(
+        row for row in scanner.json()["opportunities"] if row["item_name"] == item_name
+    )
+    assert opportunity["signal"] == "below_baseline"
+    assert opportunity["current_price_divine"] == 6
+    assert opportunity["historical_median_divine"] == 10
+    assert opportunity["deviation_pct"] == -40
+
+    valuations = client.get("/api/mods/valuations").json()
+    combo = next(row for row in valuations if row["item_base"] == item_base)
+    assert combo["mods"] == mods
+    assert combo["sample_count"] == 1
+    assert combo["median_divine"] == 6
+
+    portfolio = client.get("/api/paper").json()
+    position = next(row for row in portfolio["positions"] if row["item_name"] == item_name)
+    assert position["market_price_divine"] == 6
+    assert position["market_price_kind"] == "listing"
+    assert position["market_price_source"] == "Exiled-style ingame price check (user verified)"
+    assert position["unrealized_pnl_divine"] == -2
+    assert portfolio["summary"]["unrealized_pnl_divine"] == -2
