@@ -814,6 +814,27 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - The audit is intentionally not marked complete. Every remaining gap stays open until implemented and verified. Do not call a release fully tested while a required test gate is missing, failing, cancelled or unverified.
 
 
+## Implemented increment — Manual Listing Sniper v1 (verified workflow #563 / release v0.1.59)
+
+- Extends the existing Ingame Price Check with an explicit **Evaluate this offer** action.
+- Compares the entered visible ask only with fresh (maximum 36-hour), same-league, exact item-base/family/tier/modifier, same-quote-currency observations.
+- Asking-listing and completed-trade histories are summarized separately; estimates and mismatched currency/item/league observations are excluded.
+- Requires at least three comparable asking listings before reporting a baseline or a potentially-underpriced verdict. The 15% threshold is a research heuristic, not a profit probability.
+- No live trade-site scraping, automatic polling, purchase or sale. Evaluation is separate from saving the user-verified listing.
+- Added tests for exact identity, league/mod/currency isolation, stale observations, price-kind separation, insufficient history and API behavior. Verified together with candidate review in workflow #563: 243 Python tests passed, 85% coverage, all quality checks and Windows package smoke tests passed.
+
+
+## Implemented increment — unified candidate review (2027-01-01)
+
+- [x] Add one user-triggered review endpoint joining Listing Sniper, exact Mod Intelligence evidence and the existing fee-aware Profit Calculator.
+- [x] Match Mod Intelligence on league, exact base, family, tier and complete modifier set; only fresh (36-hour) listing/completed-trade observations qualify. Estimates are excluded.
+- [x] Keep asking listings and completed trades separate in the review output. No mod premium is inferred when no exact fresh observation exists.
+- [x] Calculate gross/net scenario from the candidate's entered buy price and user-entered expected sale price; net remains unavailable until both fee assumptions are supplied, including explicit zero.
+- [x] Add direct logic and API integration tests for exact match, stale/mismatched/estimate exclusion, price-kind separation, missing history and incomplete fees.
+- [x] Verify full CI quality gate and Windows package/release workflow #563; release v0.1.59 published with installer and portable ZIP.
+- [ ] Interactive acceptance in the packaged Windows app remains required.
+
+
 ## 16. UX/UI overhaul — final roadmap workstream
 
 Priority: **P1 after core correctness and test hardening**. This section intentionally sits at the end of the roadmap so the broad visual and interaction cleanup remains visible and is not mistaken for completed work.
@@ -851,25 +872,3 @@ The current interface has substantial usability debt. The UX pass must improve t
 
 ### Delivery rule
 Treat UX as a dedicated milestone after the core market data, persistence, scanner and portfolio workflows are reliable. Implement it workspace by workspace, keep this section as the final roadmap section, and update its checkboxes only when the corresponding UI and regression tests pass.
-
-
-
-## Implemented increment — Manual Listing Sniper v1 (CI verification pending)
-
-- Extends the existing Ingame Price Check with an explicit **Evaluate this offer** action.
-- Compares the entered visible ask only with fresh (maximum 36-hour), same-league, exact item-base/family/tier/modifier, same-quote-currency observations.
-- Asking-listing and completed-trade histories are summarized separately; estimates and mismatched currency/item/league observations are excluded.
-- Requires at least three comparable asking listings before reporting a baseline or a potentially-underpriced verdict. The 15% threshold is a research heuristic, not a profit probability.
-- No live trade-site scraping, automatic polling, purchase or sale. Evaluation is separate from saving the user-verified listing.
-- Added tests for exact identity, league/mod/currency isolation, stale observations, price-kind separation, insufficient history and API behavior. CI verification pending.
-
-
-## Implemented increment — unified candidate review (2027-01-01)
-
-- [x] Add one user-triggered review endpoint joining Listing Sniper, exact Mod Intelligence evidence and the existing fee-aware Profit Calculator.
-- [x] Match Mod Intelligence on league, exact base, family, tier and complete modifier set; only fresh (36-hour) listing/completed-trade observations qualify. Estimates are excluded.
-- [x] Keep asking listings and completed trades separate in the review output. No mod premium is inferred when no exact fresh observation exists.
-- [x] Calculate gross/net scenario from the candidate's entered buy price and user-entered expected sale price; net remains unavailable until both fee assumptions are supplied, including explicit zero.
-- [x] Add direct logic and API integration tests for exact match, stale/mismatched/estimate exclusion, price-kind separation, missing history and incomplete fees.
-- [ ] Verify the new commit through the full CI quality gate and Windows package/release workflow.
-- [ ] Interactive acceptance in the packaged Windows app remains required.

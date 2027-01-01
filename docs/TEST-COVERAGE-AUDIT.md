@@ -2,19 +2,19 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `cc34baa18d429da4b0fdd1acf3ee9a8083795e68`
+Audit baseline commit: `bf31915a6ccd09529445956190334b1db06b8976`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate **#540**, commit `63cb07fde9a9fce7b4f8792c3558d560067dad6f`: **218 Python tests passed**. Windows package/release verification for this commit is still pending; the latest published Windows release remains v0.1.51.
-- Total measured Python coverage: **86%**.
+- Latest verified quality gate **#563**, commit `bf31915a6ccd09529445956190334b1db06b8976`: **243 Python tests passed**, 5 warnings, in 6.32s.
+- Total measured Python coverage: **85%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
 - Worker → SQLite → scanner → price-alert end-to-end integration is covered, including exclusion of estimate-only values from scanner opportunities.
 - poe.ninja request diagnostics now include the exact request path and query parameters. Stash-item overview values are recorded as estimates; exchange overview values are classified as completed-trade observations.
-- Windows native build, portable/installer assembly, package smoke tests and release publication passed in workflow #533 (v0.1.51).
-- Latest published release is **v0.1.51** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.51)).
+- Windows native build, portable/installer assembly, package smoke tests and release publication passed in workflow **#563** (v0.1.59).
+- Latest published release is **v0.1.59** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.59)).
   - Portable ZIP SHA-256: `e659b6744bc2b3aa4f7c3f866dd32ddd82c4a6941de16fb0e6af0c720677ee0f`
   - Installer EXE SHA-256: `e5e913856a0f4b79cf40bea48ecb6a23cc70a47f561cdea21f33d732e97054a8`
 - These CI checks do not prove interactive GUI startup, real PoE clipboard behavior, live provider availability or an in-place update on the user's own Windows installation.
@@ -121,3 +121,14 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Profit scenario uses the manually entered candidate ask as buy price and a user-entered resale assumption. Gross and net remain separate; net is withheld until both fee fields are entered. No sale probability or guaranteed liquidity is inferred.
 - The new candidate-review test module covers the combined logic and API/storage/FX boundary, including missing/stale/mismatched evidence and fee assumptions.
 - CI and Windows packaging status: pending verification for the implementing commit.
+
+
+## Verified integration — Listing Sniper + Mod Intelligence + Profit Calculator (workflow #563)
+
+- Added the candidate-review test module for the unified service and API.
+- Exact fresh Mod Intelligence matching checks league, base, family, tier and the complete modifier set; estimates and stale records are excluded.
+- Asking-listing and completed-trade Mod Intelligence rows remain separate.
+- Optional resale scenario reuses the fee-aware Profit Calculator; gross is shown separately and net is unavailable until both fee assumptions are entered.
+- Workflow #563: 243 Python tests passed, 85% coverage; Ruff, frontend behavior/syntax, dependency audit and distribution checks passed.
+- Windows native build, portable/installer smoke tests and publication of v0.1.59 passed.
+- Remaining manual acceptance: launch and inspect the new review flow in the installed Windows application; real trade-site liquidity and actual completed-sale outcomes cannot be established by automated tests.
