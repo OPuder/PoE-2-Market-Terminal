@@ -50,7 +50,7 @@ def test_mod_observations_flow_into_league_scoped_combo_valuation_api(tmp_path, 
 
     observations = [
         {
-            "source": "base listing",
+            "source": "mod listing",
             "league": "Standard",
             "item_base": "Expert Bow",
             "mods": [],
