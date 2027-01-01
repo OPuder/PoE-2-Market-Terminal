@@ -182,8 +182,8 @@ def test_farm_history_summary_separates_activity_and_league_and_withholds_small_
     result = summarize_farm_research_history(samples)
     assert [(row["activity_name"], row["league"]) for row in result] == [
         ("Breach", "Current"),
-        ("Expedition", "Current"),
         ("Breach", "Standard"),
+        ("Expedition", "Current"),
     ]
     assert result[0]["priced_sample_count"] == 1
     assert result[0]["confidence_interval_95"] is None
