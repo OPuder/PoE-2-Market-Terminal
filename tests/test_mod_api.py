@@ -44,9 +44,7 @@ def test_mod_observation_endpoint_persists_item_combo(tmp_path, monkeypatch):
 
 
 
-def test_mod_observations_flow_into_league_scoped_combo_valuation_api(
-    tmp_path, monkeypatch
-):
+def test_mod_observations_flow_into_league_scoped_combo_valuation_api(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "mod-valuation-integration.db")
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
