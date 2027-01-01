@@ -65,7 +65,6 @@ def test_worker_persists_supported_market_snapshot(tmp_path):
     assert worker.status()["consecutive_failures"] == 0
 
 
-
 def test_worker_reports_mixed_price_kinds_without_collapsing_estimates(tmp_path):
     from poe2_market_terminal.market import PriceKind
 
