@@ -673,3 +673,31 @@ def test_research_queue_ready_status_becomes_stale_when_evidence_expires(tmp_pat
     assert expired == {"ready_for_review": 0, "stale": 1}
     assert refreshed["status"] == "stale"
     assert refreshed["reviewed_at"] is None
+
+
+
+def test_partial_sync_does_not_mark_research_tasks_stale(tmp_path):
+    store = MarketStore(tmp_path / "research-partial.db")
+    task = store.add_research_task(
+        item_family="tablet",
+        item_base="Precursor Tablet",
+        tier=15,
+        mods=["Area contains an Expedition"],
+        league="Standard",
+    )
+    store.update_research_task(task["id"], status="ready_for_review")
+
+    class PartialResearchClient:
+        last_collection_errors = {"PrecursorTablets": "HTTP 503"}
+
+        def collect(self, league):
+            return [], [], {"Currency": 12}
+
+    worker = MarketBackgroundWorker(
+        store, make_settings(tmp_path), PartialResearchClient
+    )
+    result = worker.run_once()
+
+    assert result["partial"] is True
+    assert result["research_queue_updates"] == {"ready_for_review": 0, "stale": 0}
+    assert store.list_research_tasks()[0]["status"] == "ready_for_review"
