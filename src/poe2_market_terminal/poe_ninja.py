@@ -302,7 +302,18 @@ class PoeNinjaClient:
         request = Request(url, headers=headers)
         try:
             with urlopen(request, timeout=25) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw_body = response.read()
+                try:
+                    payload = json.loads(raw_body.decode("utf-8-sig"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    content_type = response.headers.get("Content-Type", "unknown content type")
+                    preview = raw_body.decode("utf-8", errors="replace").strip()
+                    preview = " ".join(preview.split())[:160] or "<empty response>"
+                    status = getattr(response, "status", 200)
+                    raise RuntimeError(
+                        f"poe.ninja returned invalid JSON for {path} "
+                        f"(HTTP {status}, content-type {content_type}); response: {preview}"
+                    ) from exc
                 _HTTP_CACHE[url] = {
                     "etag": response.headers.get("ETag"),
                     "last_modified": response.headers.get("Last-Modified"),
@@ -317,7 +328,7 @@ class PoeNinjaClient:
                     path, _retry_after_seconds(exc.headers.get("Retry-After"))
                 ) from exc
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
-        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (URLError, TimeoutError) as exc:
             raise RuntimeError(f"poe.ninja request failed for {path}: {exc}") from exc
 
     def leagues(self) -> list[dict[str, str]]:

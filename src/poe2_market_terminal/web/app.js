@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -495,14 +495,15 @@ async function loadWorkerStatus() {
   try {
     const response = await fetch("/api/worker/status");
     if (!response.ok) throw new Error("Worker status unavailable");
-    const worker = await response.json();
+    const worker = await readJsonResponse(response, "Worker status");
     const next = worker.next_run_at ? niceDate(worker.next_run_at) : "not scheduled";
     const last = worker.last_success_at ? niceDate(worker.last_success_at) : "not yet";
     const state = String(worker.state || "unknown").replaceAll("_", " ").toUpperCase();
     status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
     status.title = worker.last_error || worker.scope || "";
-  } catch {
+  } catch (error) {
     status.textContent = "BACKGROUND WORKER STATUS UNAVAILABLE";
+    status.title = String(error?.message || "Worker status unavailable");
   }
 }
 async function syncPoeNinja(showToast = true) {
@@ -512,7 +513,7 @@ async function syncPoeNinja(showToast = true) {
   if (status) status.textContent = "SYNCING LIVE ECONOMY DATA…";
   try {
     const response = await fetch("/api/sources/poe-ninja/sync", { method: "POST" });
-    const result = await response.json();
+    const result = await readJsonResponse(response, "poe.ninja sync");
     if (!response.ok) throw new Error(result.detail || "poe.ninja sync failed");
     state.lastSync = new Date().toISOString();
     if (status) status.textContent = `SYNCED · ${result.league} · ${result.market_observations_added} ITEMS`;

@@ -37,7 +37,25 @@
       .join("|")
       .toLowerCase();
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey });
+  const readJsonResponse = async (response, context = "API request") => {
+    const status = Number(response?.status || 0);
+    const contentType = response?.headers?.get?.("content-type") || "unknown content type";
+    let body;
+    try {
+      body = await response.text();
+    } catch (error) {
+      throw new Error(`${context}: could not read server response (HTTP ${status || "unknown"}).`);
+    }
+    if (!body && status === 204) return {};
+    try {
+      return JSON.parse(body);
+    } catch (error) {
+      const preview = String(body || "<empty response>").replace(/\\s+/g, " ").slice(0, 120);
+      throw new Error(`${context}: server returned invalid JSON (HTTP ${status || "unknown"}, ${contentType}). Response: ${preview}`);
+    }
+  };
+
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);
