@@ -305,3 +305,17 @@ def test_farm_research_exposes_repeated_sample_statistics_in_ui_and_api():
     summary = client.get("/api/farm-research/summary")
     assert summary.status_code == 200
     assert isinstance(summary.json(), list)
+
+
+
+def test_paper_fx_ui_displays_source_basis_and_transaction_provenance():
+    from pathlib import Path
+
+    source = (Path(__file__).parents[1] / "src/poe2_market_terminal/web/app.js").read_text(
+        encoding="utf-8"
+    )
+    assert "paper.fx_rate_evidence" in source
+    assert "evidence.source" in source
+    assert "evidence.price_kind" in source
+    assert "t.fx_source" in source
+    assert "t.fx_observed_at" in source
