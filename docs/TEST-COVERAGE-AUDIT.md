@@ -40,7 +40,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Market Regime | `test_market_regime.py`, `test_market_regime_api.py`; workflow #476 verifies worker snapshots persist and feed the Market Regime API alongside scanner and Mod Intelligence. Other source/league/quote-currency and long-history scenarios remain open. |
 | Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`; parser → exact combo → persisted observation → UI/API integration remains open. |
 | Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind isolation covered; frontend market-context presentation remains open. |
-| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53203082961` passed; latest Windows package build pending. |
+| Research queue | `test_research_queue.py`, `test_worker.py`; exact worker promotion, tier/mod/league isolation, estimate/stale exclusion, ready-to-stale expiry, partial-sync safety, UI refresh wiring and database-reopen persistence covered. Workflow `53205497447` passed; Windows v0.1.93 package build and smoke tests passed. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
 | Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
@@ -195,7 +195,7 @@ The user has inspected the Windows application and considers its appearance broa
 - Worker sync now advances queued/stale tasks only when a fresh exact Mod Intelligence observation matches family, base, tier, league and complete modifier set.
 - Only listing/completed-trade observations qualify. Estimates, stale/future observations and non-matching combinations do not advance a task.
 - A ready task becomes stale when a later complete refresh no longer has fresh matching evidence. Partial category failures do not falsely stale tasks. Manual `observed`/`failed` states are not overwritten.
-- Added worker, persistence and frontend refresh regressions for exact matching, evidence quality, expiry, partial-sync safety and restart recovery. Workflow `53203082961` passed 303 Python tests at 87% coverage; latest Windows package build pending.
+- Added worker, persistence and frontend refresh regressions for exact matching, evidence quality, expiry, partial-sync safety and restart recovery. Workflow `53205497447` passed 312 Python tests at 87% coverage; Windows v0.1.93 package build and smoke tests passed.
 
 
 ## Unified market-signal pipeline — verified quality gate 53205497447
@@ -206,4 +206,4 @@ The user has inspected the Windows application and considers its appearance broa
 - The Opportunity Cockpit now carries source, league, price kind, quote basis, sample count and observation age from all three signal families. IDs include source/league/quote dimensions.
 - Shared dashboard refresh always reloads Scanner before rendering, including on Overview. A failed scanner request clears previous results and shows an explicit unavailable state.
 - API tests cover source isolation and trimmed league overrides; frontend tests cover provenance and unique source identity; UI source-contract tests cover refresh/error behavior.
-- Workflow `53205497447` passed **312 Python tests**, **87% coverage**, Ruff, frontend tests/syntax, dependency audit and distribution checks. Windows package build/release is tracked separately.
+- Workflow `53205497447` passed **312 Python tests**, **87% coverage**, Ruff, frontend tests/syntax, dependency audit and distribution checks. Windows v0.1.93 was published after native build, installer/portable assembly and package smoke tests.
