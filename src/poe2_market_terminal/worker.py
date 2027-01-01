@@ -108,6 +108,9 @@ class MarketBackgroundWorker:
                 self.store.add_observation(observation)
             for combination in combinations:
                 self.store.add_mod_observation(combination)
+            research_queue_updates = self.store.refresh_research_tasks_from_observations(
+                combinations
+            )
             category_errors = dict(getattr(client, "last_collection_errors", {}))
             price_kind_counts: dict[str, int] = {}
             for observation in observations:
@@ -118,6 +121,7 @@ class MarketBackgroundWorker:
                 "league": league,
                 "market_observations_added": len(observations),
                 "mod_combinations_added": len(combinations),
+                "research_queue_updates": research_queue_updates,
                 "price_kind_counts": price_kind_counts,
                 "categories": category_counts,
                 "category_errors": category_errors,
