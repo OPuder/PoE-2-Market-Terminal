@@ -10,7 +10,7 @@ from pathlib import Path
 
 RELEASE_FILES = {"desktop_app.py", "launcher.py", "pyproject.toml"}
 RELEASE_PREFIXES = ("src/poe2_market_terminal/", "installer/")
-RELEASE_TAG_PATTERN = re.compile(r"^v(\\d+)\\.(\\d+)\\.(\\d+)$")
+RELEASE_TAG_PATTERN = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
 
 def latest_published_release_tag(releases: list[dict[str, object]]) -> str | None:
@@ -45,7 +45,7 @@ def changed_paths_since_release(release_tag: str | None, head: str) -> list[str]
 def write_github_output(path: Path, required: bool) -> None:
     """Write a valid GitHub Actions output value."""
     with path.open("a", encoding="utf-8") as output:
-        output.write(f"release_required={str(required).lower()}\\n")
+        output.write(f"release_required={str(required).lower()}\n")
 
 
 def main() -> None:
@@ -62,7 +62,7 @@ def main() -> None:
     ]
     print(f"Latest published release: {release_tag or '(none)'}")
     print("Unreleased application files requiring a Windows release:")
-    print("\\n".join(relevant) if relevant else "(none)")
+    print("\n".join(relevant) if relevant else "(none)")
     write_github_output(Path(os.environ["GITHUB_OUTPUT"]), bool(relevant))
 
 
