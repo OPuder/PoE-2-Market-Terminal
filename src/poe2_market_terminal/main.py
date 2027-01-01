@@ -621,7 +621,7 @@ def market_currency_pulse(
     max_age_hours: int = 36,
     limit: int = 30,
 ) -> dict[str, object]:
-    active_league = league or str(_settings_response()["active_league"])
+    active_league = (league or str(_settings_response()["active_league"])).strip()
     if not active_league or active_league == "Current league unavailable":
         return {
             "league": active_league,
