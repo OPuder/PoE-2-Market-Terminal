@@ -48,7 +48,6 @@ def test_market_regime_api_rejects_invalid_minimum_samples(tmp_path, monkeypatch
     assert response.status_code == 422
 
 
-
 def test_market_regime_api_filters_non_comparable_and_stale_observations(tmp_path, monkeypatch):
     from poe2_market_terminal.market import PriceKind
 
