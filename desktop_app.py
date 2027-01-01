@@ -1,4 +1,5 @@
 """Native Windows desktop shell for the local PoE 2 Market Terminal."""
+
 from __future__ import annotations
 
 import os
@@ -31,7 +32,10 @@ def main() -> int:
     try:
         import webview
     except ImportError:
-        _error("PoE 2 Market Terminal", "The desktop runtime is missing. Please reinstall the latest release.")
+        _error(
+            "PoE 2 Market Terminal",
+            "The desktop runtime is missing. Please reinstall the latest release.",
+        )
         return 1
 
     settings = Settings.from_env()
@@ -43,17 +47,32 @@ def main() -> int:
         try:
             probe.bind((HOST, PORT))
         except OSError:
-            _error("PoE 2 Market Terminal", f"Another application is already using {URL}.")
+            _error(
+                "PoE 2 Market Terminal",
+                f"Another application is already using {URL}.",
+            )
             return 1
 
-    server = uvicorn.Server(uvicorn.Config(
-        app, host=HOST, port=PORT, log_level="warning",
-        access_log=False, log_config=None,
-    ))
-    server_thread = threading.Thread(target=server.run, daemon=True, name="poe2-api")
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host=HOST,
+            port=PORT,
+            log_level="warning",
+            access_log=False,
+            log_config=None,
+        )
+    )
+    server_thread = threading.Thread(
+        target=server.run,
+        daemon=True,
+        name="poe2-api",
+    )
     server_thread.start()
     threading.Thread(
-        target=run_hotkey_listener, daemon=True, name="poe2-ingame-hotkey"
+        target=run_hotkey_listener,
+        daemon=True,
+        name="poe2-ingame-hotkey",
     ).start()
 
     deadline = time.monotonic() + 30
@@ -71,19 +90,27 @@ def main() -> int:
 
     if not ready:
         server.should_exit = True
-        _error("PoE 2 Market Terminal", "The local market service did not start. Please restart the app.")
+        _error(
+            "PoE 2 Market Terminal",
+            "The local market service did not start. Please restart the app.",
+        )
         return 1
 
     try:
         webview.create_window(
-            "PoE 2 Market Terminal", URL, width=1440, height=960,
-            min_size=(1024, 700), background_color="#101014",
+            "PoE 2 Market Terminal",
+            URL,
+            width=1440,
+            height=960,
+            min_size=(1024, 700),
+            background_color="#101014",
         )
         webview.start()
     except Exception as exc:
         _error(
             "Desktop window could not start",
-            "The Microsoft Edge WebView2 Runtime may be missing. Install it and restart.\n\n"
+            "The Microsoft Edge WebView2 Runtime may be missing. "
+            "Install it and restart.\n\n"
             f"Details: {exc}",
         )
         return 1
