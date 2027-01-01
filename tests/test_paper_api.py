@@ -322,9 +322,7 @@ def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path,
 
 
 
-def test_paper_position_mark_uses_only_fresh_active_league_observations(
-    tmp_path, monkeypatch
-):
+def test_paper_position_mark_uses_only_fresh_active_league_observations(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-league-freshness.db")
     monkeypatch.setattr(main, "store", store)
     store.save_app_settings(
