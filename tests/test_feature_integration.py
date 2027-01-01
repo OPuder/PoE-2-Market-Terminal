@@ -32,7 +32,7 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
     for hours_ago, price in ((3, 10), (2, 11), (1, 9)):
         store.add_observation(
             MarketObservation(
-                source="historical test feed",
+                source="Exiled-style ingame price check (user verified)",
                 league="Standard",
                 item_name=item_name,
                 category=MarketCategory.RARE,
