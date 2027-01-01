@@ -192,11 +192,13 @@ def test_currency_rates_ignore_estimates_and_use_latest_verified_market_quote(tm
         )
     )
 
-    assert store.get_currency_rates() == {
-        "divine": 1.0,
-        "exalted": 0.02,
-        "chaos": 0.0015,
-    }
+    # A listing quote and a completed-trade quote are not one coherent FX basis.
+    rates = store.get_currency_rates()
+    assert rates == {"divine": 1.0, "chaos": 0.0015}
+    evidence = store.get_currency_rate_evidence()
+    assert evidence["chaos"]["source"] == "completed trades"
+    assert evidence["chaos"]["price_kind"] == "completed_trade"
+    assert "exalted" not in evidence
 
 
 def test_currency_rates_ignore_stale_and_future_market_quotes(tmp_path):
