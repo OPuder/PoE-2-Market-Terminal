@@ -651,7 +651,7 @@ def test_store_upgrades_v3_database_without_losing_existing_market_data(tmp_path
     assert upgraded.count() == 1
     assert upgraded.recent_observations()[0].source == "legacy v3"
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
         tables = {
             row[0]
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
