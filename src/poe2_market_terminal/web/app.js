@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
@@ -434,6 +434,36 @@ function renderExchangeMatrix() {
     </tr>`).join("")}</tbody>
   </table></div>`;
 }
+function renderMarketRegime() {
+  const regime = state.marketRegime || {};
+  const assets = regime.assets || [];
+  const categories = regime.categories || [];
+  const labels = {broad_uptrend: 'Broad upward movement', broad_downtrend: 'Broad downward movement', mixed: 'Mixed / sideways market', insufficient: 'Not enough reliable history'};
+  const headline = $('#regime-headline');
+  if (!headline) return;
+  headline.textContent = labels[regime.status] || 'Waiting for enough history';
+  $('#regime-subtitle').textContent = regime.league ? `${regime.league} · ${regime.minimum_samples || 4}+ snapshots per asset · last ${regime.max_age_hours || 36} hours` : 'Active league unavailable.';
+  $('#regime-coverage').textContent = regime.tracked_assets ? `${regime.tracked_assets} SERIES · STORED DATA` : 'NO COVERAGE';
+  $('#regime-assets').textContent = String(regime.tracked_assets || 0);
+  $('#regime-up').textContent = String(regime.up || 0);
+  $('#regime-down').textContent = String(regime.down || 0);
+  $('#regime-breadth').textContent = regime.breadth_pct == null ? '—' : `${regime.breadth_pct > 0 ? '+' : ''}${Number(regime.breadth_pct).toFixed(0)}%`;
+  const total = Number(regime.tracked_assets || 0) || 1;
+  $('#regime-up-bar').style.width = `${Number(regime.up || 0) / total * 100}%`;
+  $('#regime-flat-bar').style.width = `${Number(regime.flat || 0) / total * 100}%`;
+  $('#regime-down-bar').style.width = `${Number(regime.down || 0) / total * 100}%`;
+  $('#regime-interpretation').textContent = regime.status === 'broad_uptrend' ? 'More tracked assets are moving up than down. Check individual prices and liquidity before acting.' : regime.status === 'broad_downtrend' ? 'Downward movement is broad across the tracked sample. Avoid treating isolated rebounds as a market turn.' : regime.status === 'mixed' ? 'The tracked market is mixed. Look at category-level movement rather than assuming one economy-wide direction.' : 'Not enough comparable history is available yet. Keep collecting snapshots; no market direction is inferred.';
+  $('#regime-category-grid').innerHTML = categories.length ? categories.map((row) => {
+    const sign = Number(row.median_change_pct) > 0 ? '+' : '';
+    const volatility = row.median_volatility_pct == null ? '—' : `${Number(row.median_volatility_pct).toFixed(1)}%`;
+    return `<article class="regime-category-card"><div class="regime-category-top"><strong>${escapeHtml(titleCase(row.category))}</strong><span class="regime-status-${escapeHtml(row.status)}">${escapeHtml(titleCase(row.status))}</span></div><div class="regime-category-change">${sign}${Number(row.median_change_pct).toFixed(1)}%</div><div class="regime-category-meta">Median change vs own baseline</div><div class="regime-category-counts"><span>↑ <b>${row.up}</b></span><span>→ <b>${row.flat}</b></span><span>↓ <b>${row.down}</b></span><span><b>${row.tracked_assets}</b> assets</span></div><div class="regime-category-meta">Volatility ${volatility} · oldest data ${Number(row.max_age_hours).toFixed(1)}h</div></article>`;
+  }).join('') : '<div class="panel empty-state"><strong>Building category coverage</strong><p>Each asset needs at least four recent comparable listing snapshots.</p></div>';
+  $('#regime-asset-count').textContent = `${assets.length} ASSETS`;
+  $('#regime-asset-rows').innerHTML = assets.length ? assets.slice(0, 20).map((row) => {
+    const change = Number(row.change_pct);
+    return `<tr><td>${escapeHtml(row.item_name)}</td><td>${escapeHtml(titleCase(row.category))}</td><td><span class="regime-change-${escapeHtml(row.direction)}">${change > 0 ? '+' : ''}${change.toFixed(1)}%</span></td><td>${row.volatility_pct == null ? '—' : Number(row.volatility_pct).toFixed(1) + '%'}</td><td>${row.sample_count}</td><td>${escapeHtml(row.quote_currency)}</td><td>${Number(row.age_hours).toFixed(1)}h</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="table-empty">No qualifying assets. More stored snapshots are needed.</td></tr>';
+}
 function renderData() {
   $("#stat-observations").textContent = Number(state.health?.observations ?? state.observations.length).toLocaleString();
   $("#sidebar-version").textContent = state.health?.version || "—";
@@ -443,7 +473,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderExchangeMatrix(); renderSettings();
+  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderExchangeMatrix(); renderMarketRegime(); renderSettings();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -459,9 +489,9 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); renderData();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse, regimeResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix"), fetch("/api/market/regime")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok || !regimeResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json(); renderData();
     await reloadAlerts();
     await loadLeagueChoices();
     if (state.activeView === "scanner") await loadScanner();
