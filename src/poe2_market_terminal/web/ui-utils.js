@@ -154,12 +154,18 @@
       reserveCoveragePct: cash == null || reserve == null ? null : percent(cash, reserve) };
   };
 
+  const alertPriceLabel = (entry) => {
+    if (entry?.price_divine != null && Number.isFinite(Number(entry.price_divine))) return Number(entry.price_divine).toFixed(2) + " DIV";
+    if (entry?.price_amount != null && entry?.price_currency) return Number(entry.price_amount).toLocaleString() + " " + String(entry.price_currency) + " (not normalized)";
+    return "Price unavailable";
+  };
+
   const experiencePresentation = (settings) => ({
     mode: settings?.experience_mode === "pro" ? "pro" : "guided",
     leagueStartGuideEnabled: settings?.league_start_guide_enabled !== false,
   });
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, experiencePresentation });
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, experiencePresentation });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

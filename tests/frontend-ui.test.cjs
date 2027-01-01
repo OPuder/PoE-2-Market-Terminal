@@ -11,6 +11,7 @@ const {
   syncResultSummary,
   portfolioGuardrailSummary,
   experiencePresentation,
+  alertPriceLabel,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
@@ -232,4 +233,12 @@ test("experience preferences drive Guided/Pro presentation and optional league-s
     mode: "guided",
     leagueStartGuideEnabled: true,
   });
+});
+
+
+test("alertPriceLabel never presents an unconverted native quote as Divine", () => {
+  assert.equal(alertPriceLabel({ price_divine: 0.125 }), "0.13 DIV");
+  assert.equal(alertPriceLabel({ price_divine: null, price_amount: 150, price_currency: "Chaos" }), "150 Chaos (not normalized)");
+  assert.equal(alertPriceLabel({ price_divine: null, price_amount: 2, price_currency: "Exalted" }), "2 Exalted (not normalized)");
+  assert.equal(alertPriceLabel({ price_divine: null }), "Price unavailable");
 });

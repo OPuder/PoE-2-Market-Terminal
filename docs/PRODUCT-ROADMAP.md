@@ -374,7 +374,7 @@ Acceptance criteria:
 - Same unchanged observation does not spam on every refresh.
 - Paused/expired alerts never fire.
 - Old observations cannot trigger a “new opportunity” alert.
-- Notification opens matching item/price-check context.
+- Notification click focuses the app and opens the Alerts workspace, scrolling to the matching event when present. Exact item Price Checker handoff and packaged Windows validation remain open.
 
 Open decisions:
 - Windows notifications when app is minimized or closed?
@@ -916,7 +916,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [ ] Complete portfolio/risk/FX cross-workspace behavior and dashboard values.
 - [ ] Complete Crafting EV and Farm Research evidence, probability, cost and yield limitations; never invent missing data. Latest increment: outcome editor supports 2–10 scenarios, including full save/load round-trip; automated regression tests added.
 - [x] Finish Guided/Pro behavior and optional league-start guide content without broad redesign.
-- [ ] Complete alert/audio/minimized-window behavior and Windows desktop acceptance.
+- [~] Alert delivery foundation strengthened: native quote-safe alert messages, notification click-through to alert history, and a reusable Web Audio context. Packaged WebView2 notification/audio behavior and minimized-window acceptance remain open.
 - [ ] Complete historical DB migration fixtures, backup/restore and real update/data-preservation acceptance.
 - [ ] Reproduce and resolve or document the poe.ninja HTTP 500 provider failure.
 - [ ] Run a full packaged Windows acceptance pass and publish a functional-candidate build.

@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, experiencePresentation } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -391,8 +391,8 @@ function renderAlerts() {
       <div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="${alert.id}" data-enabled="${alert.enabled ? "true" : "false"}">${alert.enabled ? "Pause" : "Resume"}</button><button class="button button-secondary" type="button" data-alert-delete="${alert.id}">Delete</button></div>
     </article>`).join("") : '<div class="empty-state"><strong>No price alerts yet</strong><p>Create a rule to watch a name in your selected league.</p></div>';
   events.innerHTML = state.alertEvents.length ? state.alertEvents.map((entry) => `
-    <article class="panel" style="padding:14px;margin-bottom:8px">
-      <div class="panel-head"><div><h3>${escapeHtml(entry.item_name)}</h3><p>${escapeHtml(entry.league)} · ${escapeHtml(titleCase(entry.price_kind))} · ${escapeHtml(entry.source)}</p></div><strong>${Number(entry.price_divine).toFixed(2)} DIV</strong></div>
+    <article class="panel" data-alert-event="${entry.id}" style="padding:14px;margin-bottom:8px">
+      <div class="panel-head"><div><h3>${escapeHtml(entry.item_name)}</h3><p>${escapeHtml(entry.league)} · ${escapeHtml(titleCase(entry.price_kind))} · ${escapeHtml(entry.source)}</p></div><strong>${escapeHtml(alertPriceLabel(entry))}</strong></div>
       <p class="settings-help">Target ${Number(entry.target_divine).toFixed(2)} DIV · observed ${escapeHtml(niceDate(entry.observed_at))} · ${entry.read ? "Read" : "New"}</p>
       ${entry.read ? "" : `<button class="button button-secondary" type="button" data-alert-read="${entry.id}">Mark as read</button>`}
     </article>`).join("") : '<div class="empty-state"><strong>No alert hits recorded</strong><p>Matches will appear here when a fresh eligible observation reaches your target.</p></div>';
@@ -419,25 +419,41 @@ function renderWatchlist() {
     return '<article class="panel" style="padding:14px;margin-bottom:8px"><div class="panel-head"><div><span class="optional-label">' + kind.toUpperCase() + '</span><h3>' + escapeHtml(entry.item_query) + '</h3><p>' + escapeHtml(entry.league) + ' · ' + escapeHtml(titleCase(entry.price_kind)) + '</p></div><strong>' + Number(entry.target_divine).toFixed(3) + ' DIV</strong></div><p class="settings-help">Last price: <b>' + price + '</b> · ' + freshness + source + '</p><p class="settings-help">' + status + ' · max age ' + entry.max_age_hours + 'h' + medianRule + '</p><div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="' + entry.id + '" data-enabled="' + (entry.enabled ? "true" : "false") + '">' + (entry.enabled ? "Pause" : "Resume") + '</button><button class="button button-secondary" type="button" data-alert-delete="' + entry.id + '">Remove</button></div></article>';
   }).join("");
 }
+let alertAudioContext = null;
 function playAlertSound() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) return;
-    const context = new AudioContextClass();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 880;
-    gain.gain.value = 0.045;
-    oscillator.connect(gain); gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.16);
-    oscillator.onended = () => context.close();
-  } catch { /* Audio may be unavailable or blocked by the host. */ }
+    if (!AudioContextClass) return false;
+    if (!alertAudioContext || alertAudioContext.state === "closed") alertAudioContext = new AudioContextClass();
+    const context = alertAudioContext;
+    const playTone = () => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.045;
+      oscillator.connect(gain); gain.connect(context.destination);
+      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.16);
+    };
+    if (context.state === "suspended") context.resume().then(playTone).catch(() => {});
+    else playTone();
+    return true;
+  } catch { return false; }
 }
 function notifyAlertHit(entry) {
-  toast(`Price alert: ${entry.item_name} at ${Number(entry.price_divine).toFixed(2)} DIV.`);
+  const price = alertPriceLabel(entry);
+  toast(`Price alert: ${entry.item_name} at ${price}.`);
   if (state.settings?.notifications_enabled && "Notification" in window && Notification.permission === "granted") {
-    try { new Notification("PoE 2 Market Terminal · Price alert", { body: `${entry.item_name} · ${Number(entry.price_divine).toFixed(2)} DIV · ${entry.league}` }); } catch { /* Host may block desktop notifications. */ }
+    try {
+      const notification = new Notification("PoE 2 Market Terminal · Price alert", { body: `${entry.item_name} · ${price} · ${entry.league}` });
+      notification.onclick = () => {
+        window.focus();
+        setView("alerts");
+        window.requestAnimationFrame(() => document.querySelector(`[data-alert-event="${entry.id}"]`)?.scrollIntoView({block:"center"}));
+        notification.close();
+      };
+    } catch { /* Host may block desktop notifications. */ }
   }
   if (state.settings?.sound_enabled) playAlertSound();
 }
@@ -1233,17 +1249,34 @@ $("#price-alert-form")?.addEventListener("submit", async (event) => {
   } catch (error) { feedback.textContent = String(error.message || "Could not save alert."); }
 });
 $("#alerts-enable-notifications")?.addEventListener("click", async () => {
-  if (!("Notification" in window)) { toast("Desktop notifications are not supported by this app host."); return; }
-  const permission = await Notification.requestPermission();
-  $("#alerts-notification-status").textContent = permission === "granted" ? "Desktop notifications enabled for this app session." : "Notification permission was not granted.";
+  if (!("Notification" in window)) {
+    $("#alerts-notification-status").textContent = "This desktop host does not expose the browser notification API.";
+    toast("Desktop notifications are unavailable in this app host.");
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    $("#alerts-notification-status").textContent = permission === "granted" ? "Notifications are allowed for this app."
+      : permission === "denied" ? "Notifications are blocked in Windows/app permissions." : "Notification permission was not granted.";
+  } catch {
+    $("#alerts-notification-status").textContent = "Could not request notification permission from this app host.";
+  }
 });
 $("#alerts-test")?.addEventListener("click", () => {
-  const sample = {item_name:"Notification test",price_divine:1,league:state.settings?.active_league || "Current league"};
-  if ("Notification" in window && Notification.permission === "granted" && state.settings?.notifications_enabled) {
-    try { new Notification("PoE 2 Market Terminal · Test", {body:"Notifications are working while the app is running."}); } catch {}
-  }
-  if (state.settings?.sound_enabled) playAlertSound();
-  toast("Alert test triggered. Check notification and sound permissions.");
+  const results = [];
+  if (state.settings?.notifications_enabled) {
+    if (!("Notification" in window)) results.push("desktop notifications unavailable in this host");
+    else if (Notification.permission === "granted") {
+      try {
+        const notification = new Notification("PoE 2 Market Terminal · Test", {body:"Notifications are working while the app is running."});
+        notification.onclick = () => { window.focus(); setView("alerts"); notification.close(); };
+        results.push("notification sent");
+      } catch { results.push("notification delivery blocked by host"); }
+    } else results.push("allow notifications first");
+  } else results.push("notifications are switched off in Settings");
+  if (state.settings?.sound_enabled) results.push(playAlertSound() ? "sound test started" : "sound unavailable in this host");
+  else results.push("sound is switched off in Settings");
+  toast("Alert test: " + results.join(" · ") + ".");
 });
 $("#app-settings-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
