@@ -190,7 +190,9 @@ class MarketStore:
                 ("mods_match", "TEXT NOT NULL DEFAULT 'contains'"),
             ):
                 if column not in alert_columns:
-                    connection.execute(f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}")
+                    connection.execute(
+                        f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}"
+                    )
 
             connection.execute(
                 """
