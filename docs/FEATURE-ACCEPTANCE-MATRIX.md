@@ -2,7 +2,7 @@
 
 Last source audit: 2027-01-01  
 Branch: `main`  
-Current source audit commit: `9c62c3b44c296738529a9904b2be20fbe67ed1a8`
+Current source audit commit: `59a02068e01ca1eddf474d06071975fd6700a28a`
 
 This is a source-level acceptance inventory, not a claim that every feature has been manually verified in the packaged Windows application. Statuses distinguish code wiring, automated evidence and desktop acceptance.
 
@@ -28,7 +28,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 | Crafting EV | Form → `/api/crafting/ev`; dynamic outcome editor supports 2–10 mutually exclusive outcomes; strategies save/load/compare/delete through `/api/crafting/recipes` and SQLite. | Calculation uses user-entered outcome probabilities and expected sale values. It does **not** discover true affix odds or guarantee sale prices. Exact market context is reference-only. Batch-size helper uses manually entered inventory dimensions. | Partially connected — probability source remains manual |
 | Farm run economics | Manual sample form → `/api/farm-research/runs` → validated calculator → SQLite history; edit/delete API; shared database backup/restore. | Stores original assumptions and calculated result, supports list/edit/delete, migrates existing databases to schema v4, and includes farm samples in backups. Does not infer future yield/drop odds. | Implemented + connected; automated coverage added, packaged Windows acceptance pending |
 | Watchlist | Form and controls use `/api/alerts` CRUD; worker evaluates watch targets against fresh observations and persists events; UI reads `/api/alerts/events`. | Watchlist and alert tests exist. Must verify actual refresh cycle, edit/delete, event read state and deduplication in Windows. | Implemented; desktop verification open |
-| Alerts / notifications | Alert rules/events use API + SQLite. `notifyAlertHit()` sends a desktop notification when permission and preference allow it, and calls `playAlertSound()` when sound is enabled; the test button exercises both paths. | Sound is synthesized locally with Web Audio. Browser/host permission and audio autoplay policy can still block delivery; real packaged Windows delivery and background/minimized behavior remain unverified. One settings description is stale: it says notifications are an upcoming system although the code already sends them. | Implemented; desktop verification open |
+| Alerts / notifications | Alert rules/events use API + SQLite. `notifyAlertHit()` sends a notification when host permission and the saved preference allow it, reuses an AudioContext for later sound playback, and focuses the app / opens Alerts / scrolls to the matching history event when a notification is clicked. The test button reports which channels actually ran or why they did not. | Notification and alert history now format the observed quote safely; unnormalized native currencies are never labelled as Divine. Browser/host permission and audio autoplay policy can still block delivery; real packaged Windows delivery and background/minimized behavior remain unverified. | Implemented; desktop verification open |
 | Paper portfolio | Profile/stash → `/api/profile`; initialize/trades → `/api/paper/initialize`, `/api/paper/trades`; risk settings → `/api/paper/risk-settings`; portfolio reads `/api/paper`. SQLite stores wallet, ledger and settings. | Portfolio, risk, FX and frontend guardrail tests exist. This is simulated paper trading only. Recent guardrail wiring is in commit `7e529a8`; desktop check remains open. | Implemented; desktop verification open |
 | Data sources | League lookup → `/api/sources/poe-ninja/leagues`; manual sync → `/api/sources/poe-ninja/sync`; worker periodically calls poe.ninja economy API and stores observations. | Provider is `https://poe.ninja/poe2/api/economy`; primary exchange category failure stops a sync, secondary category failures are reported as partial. Exchange overview rows are stored as aggregate `completed_trade` observations; unique-item stash overviews are `estimate` observations. The public feed does not expose individual item-sale records, so the source card now names that narrower gap explicitly. User-reported HTTP 500 / invalid JSON still requires diagnosis on the affected Windows environment. | Partially connected — completed trades placeholder and provider issue |
 | Settings | UI GET/PUT `/api/settings`; league/game mode, hotkey, notification/sound preferences, experience mode and guide flag are persisted. Desktop process starts the Win32 global-hotkey listener; sound/notification delivery is implemented in the frontend. Guided/Pro mode now changes help density, and the optional League-start guide is rendered on Overview when enabled. | Hotkey normalization/listener and frontend utility tests exist. The new guide/mode behavior has source-level regression coverage but still needs this commit's CI and packaged Windows acceptance. | Implemented; desktop verification open |
@@ -46,7 +46,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 | Save verified listing / evaluate candidate | Stores only a user-verified ask; candidate evaluation keeps evidence types and fees explicit. | Confirm estimate or completed-trade reference is never silently written as an ask. |
 | Scanner threshold / refresh | Reloads opportunities using selected deviation threshold. | Confirm threshold changes request results and empty states explain insufficient history. |
 | Crafting strategy save/load/compare/delete | Persists named assumptions and restores/compares selected strategies. | Confirm loaded values match saved inputs; compare requires 2–4 selected strategies. |
-| Alerts enable / test | Requests notification permission and sends a test notification if permitted and enabled; the same test invokes the local tone when sound is enabled. | Verify actual audible output and notification behavior in the packaged app, including while minimized. |
+| Alerts enable / test | Requests notification permission; Test alert reports notification support/permission and the saved notification/sound toggles, sends permitted test notifications and primes the reusable local audio context. | Verify actual audible output, notification click-through to the matching event and minimized behavior in the packaged app. |
 | Settings save | Persists selected league, mode, hotkey, notification/sound and experience options. | Runtime effects of each setting still need individual tracing. |
 | Restore backup | Validates file, asks confirmation, makes safety copy and replaces database. | Verify actual file picker, restart and preserved/restored records on Windows. |
 
@@ -61,18 +61,17 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 - Mod intelligence: `tests/test_mod_valuation.py`, `tests/test_mod_api.py`, `tests/test_mod_storage.py`.
 - Crafting: `tests/test_crafting_ev.py`, `tests/test_research_queue.py`.
 - Farm sample economics and history: `tests/test_farm_research.py`, `tests/test_farm_research_persistence.py`, `tests/test_storage.py`, `tests/test_database_backup_api.py`.
-- Alerts: `tests/test_price_alerts.py`, `tests/test_price_alerts_api.py`.
+- Alerts: `tests/test_price_alerts.py`, `tests/test_price_alerts_api.py`, `tests/frontend-ui.test.cjs` (including native-quote formatting).
 - Portfolio and risk: `tests/test_paper_trading.py`, `tests/test_paper_api.py`.
 - Settings and desktop: `tests/test_settings.py`, `tests/test_desktop_app.py`, `tests/test_launcher.py`.
 
 ## Next implementation order
 
-1. Verify the newly wired Guided/Pro mode and League-start guide in the packaged app; correct any remaining notification/sound delivery issues found on Windows.
+1. Verify alert notifications, audio, click-through and minimized behavior in the packaged Windows app; CI verifies code paths but cannot prove host delivery.
 2. Diagnose the reported poe.ninja HTTP 500 using the exact endpoint, query, headers, response body and Windows environment; improve diagnostics without masking provider errors.
-3. Extend Farm Research with persisted run history and backup/restore coverage; only add reward-source integrations when supported by documented, reliable data. Keep probabilities and expected sale prices explicitly evidence-based.
-4. Verify alerts/watchlists, league/settings propagation and portfolio guardrails across the full worker → storage → API → UI path.
-5. Complete migration/backup/restore and real packaged Windows startup/update acceptance.
-6. Only after the above is closed, perform the final visual UX overhaul and guided user review.
+3. Verify alerts/watchlists, league/settings propagation and portfolio guardrails across the full worker → storage → API → UI path.
+4. Complete historical migration fixtures, backup/restore and real packaged Windows startup/update acceptance.
+5. Only after the above is closed, perform the final visual UX overhaul and guided user review.
 
 ## Manual acceptance is not a substitute for tests
 
