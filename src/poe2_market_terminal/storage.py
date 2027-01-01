@@ -414,7 +414,9 @@ class MarketStore:
             raise ValueError("Tier must be between 1 and 20.")
         if mods_match not in {"contains", "exact"}:
             raise ValueError("Modifier matching must be contains or exact.")
-        clean_mods = list(dict.fromkeys(str(mod).strip() for mod in (mods or []) if str(mod).strip()))
+        clean_mods = list(
+            dict.fromkeys(str(mod).strip() for mod in (mods or []) if str(mod).strip())
+        )
         if len(clean_mods) > 12 or any(len(mod) > 200 for mod in clean_mods):
             raise ValueError("Use up to 12 modifier lines, each no longer than 200 characters.")
         if expires_in_days is not None and not 1 <= expires_in_days <= 365:
