@@ -22,6 +22,7 @@ class PriceListingRequest(BaseModel):
     price_currency: str = Field(min_length=1, max_length=40)
     source_id: str | None = Field(default=None, max_length=200)
     mods: list[str] = Field(default_factory=list, max_length=12)
+    item_family: str | None = Field(default=None, pattern="^(equipment|tablet|waystone)$")
     tier: int | None = Field(default=None, ge=1, le=20)
 
 
@@ -43,11 +44,12 @@ def listing_observation(request: PriceListingRequest) -> MarketObservation:
     """Create a timestamped listing observation from a user-verified trade result."""
     lowered = request.item_name.casefold()
     base = request.item_base.casefold()
+    family = request.item_family or ("waystone" if "waystone" in base else "tablet" if "tablet" in base else "equipment")
     category = (
         MarketCategory.WAYSTONE
-        if "waystone" in base
+        if family == "waystone"
         else MarketCategory.TABLET
-        if "tablet" in base
+        if family == "tablet"
         else MarketCategory.UNIQUE
         if request.item_base.casefold() in lowered
         else MarketCategory.RARE
@@ -60,5 +62,9 @@ def listing_observation(request: PriceListingRequest) -> MarketObservation:
         category=category,
         price_amount=request.price_amount,
         price_currency=request.price_currency.strip(),
+        item_base=request.item_base.strip(),
+        item_family=family,
+        tier=request.tier,
+        mods=[mod.strip() for mod in request.mods if mod.strip()],
         price_kind=PriceKind.LISTING,
     )
