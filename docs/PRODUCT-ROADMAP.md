@@ -716,7 +716,8 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [x] Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API integration; workflow #486 passed.
 - [x] Release detector tests compare all unreleased changes since the latest published stable tag; workflow #486 verified that pending app changes still trigger a release after a test-only follow-up commit.
 - [x] SQLite close/reopen preservation across player stash, app settings/hotkey, risk settings, paper wallet/transactions, alerts/events, market/mod history, research queue and crafting recipes; workflow #486 passed (186 Python tests, 85% coverage).
-- [ ] Broader historical database migrations, backup/restore and cross-version upgrade preservation remain open.
+- [x] Legacy price-alert schema upgrade preserves existing alert rows and linked event history, including read/unread behavior; workflow #488 passed (187 Python tests, 85% coverage).
+- [ ] Broader historical migrations for profiles, settings, paper wallet/ledger, market/mod history, backup/restore and cross-version upgrade preservation remain open.
 - [x] Revalidate Windows release publication after the HTTP 403 in run #471; workflow #486 successfully built, smoke-tested and published v0.1.44 with portable ZIP and installer EXE.
 
 **Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.

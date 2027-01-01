@@ -8,11 +8,11 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Latest verified quality run **#486**, commit `de90cc2dcc05e80174fcba36c8ea078d42c1ac07`: **186 Python tests passed**, 5 warnings.
-- Total measured Python coverage: **85%** (1,793 statements; 203 missed; 542 branches; 116 partial branches).
-- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #486 confirms the overall total).
+- Latest verified quality run **#488**, commit `4554aec17a7916ef4ed7b2d15d43a11bb8c3a6de`: **187 Python tests passed**, 5 warnings.
+- Total measured Python coverage: **85%** (1,802 statements; 205 missed; 546 branches; 118 partial branches).
+- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #488 confirms the overall total).
 - Frontend utility behavior tests, including complete vs partial sync-result summaries, passed; the workflow does not currently publish a separate Node test count.
-- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #486.
+- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #488.
 - Run #486 verified the worker → SQLite → scanner → Mod Intelligence → Market Regime API integration, selected-league filtering for Scanner and Mod Intelligence, and release-detector behavior across the unreleased diff since the latest stable tag.
 - Windows native build, portable/installer assembly, package smoke and release publication all passed in run #486. Both v0.1.44 assets were published after smoke tests; this also revalidated release publishing after the HTTP 403 seen in run #471.
 - Latest published release is **v0.1.44** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.44)), with the required portable ZIP and installer EXE. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
@@ -49,8 +49,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 - Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API is covered by `test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api`; run #476 passed the complete quality gate.
 - Release selection is covered by `tests/test_release_detection.py`: application/installer inputs trigger a release, while docs/tests/CI-only changes do not; the GitHub Actions output newline is tested. Run #476 logged no application files and skipped Windows packaging.
-- `test_store_reopen_preserves_trading_settings_history_and_research` closes and reopens the SQLite database and verifies persisted player stash, settings/hotkey state, risk settings, paper wallet and ledger, alert/event, market/mod history, research queue and crafting recipe. Run #486 passed this test. A new regression test covers migration of a legacy alert schema while preserving pre-existing alert-event history and read/unread behavior; its CI result is pending.
-- Current verified suite: **186 Python tests, 85% coverage** (run #486). Windows build, portable/installer smoke tests and release publication all succeeded; v0.1.44 is published.
+- `test_store_reopen_preserves_trading_settings_history_and_research` closes and reopens the SQLite database and verifies persisted player stash, settings/hotkey state, risk settings, paper wallet and ledger, alert/event, market/mod history, research queue and crafting recipe. Run #486 passed this test. `test_store_migrates_legacy_alerts_and_preserves_existing_events` verifies that upgrading a legacy alert schema preserves existing alert-event rows, defaults new modifier fields, and retains read/unread behavior after reopening; workflow #488 passed.
+- Current verified suite: **187 Python tests, 85% coverage** (run #488). The legacy alert/event migration regression test passed. The run was docs/tests-only and correctly skipped Windows packaging.
 
 - Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs. Workflow #465 verified these additions.
 
