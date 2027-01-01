@@ -2,20 +2,20 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `1e9eb0908628f68964f7e0c477b3d77290309cb4`
+Audit baseline commit: `cc34baa18d429da4b0fdd1acf3ee9a8083795e68`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality run **#488**, commit `4554aec17a7916ef4ed7b2d15d43a11bb8c3a6de`: **187 Python tests passed**, 5 warnings.
-- Total measured Python coverage: **85%** (1,802 statements; 205 missed; 546 branches; 118 partial branches).
+- Latest verified quality/release run **#497**, commit `cc34baa18d429da4b0fdd1acf3ee9a8083795e68`: **195 Python tests passed**.
+- Total measured Python coverage: **85%**. The workflow reports the aggregate percentage; detailed statement/branch counts from earlier runs are not carried forward as current counts.
 - `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #488 confirms the overall total).
 - Frontend utility behavior tests, including complete vs partial sync-result summaries, passed; the workflow does not currently publish a separate Node test count.
-- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #488.
+- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #497.
 - Run #486 verified the worker → SQLite → scanner → Mod Intelligence → Market Regime API integration, selected-league filtering for Scanner and Mod Intelligence, and release-detector behavior across the unreleased diff since the latest stable tag.
-- Windows native build, portable/installer assembly, package smoke and release publication all passed in run #486. Both v0.1.44 assets were published after smoke tests; this also revalidated release publishing after the HTTP 403 seen in run #471.
-- Latest published release is **v0.1.44** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.44)), with the required portable ZIP and installer EXE. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
+- Windows native build, portable/installer assembly, package smoke and release publication all passed in run #497. Both v0.1.45 assets were published after smoke tests.
+- Latest published release is **v0.1.45** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.45)), with portable ZIP and installer EXE. Portable SHA-256: `ef4dcd9c95d2ef1d2e5989d33dee659b91faf65d92aebe764c60ae05f0b99fd1`; installer SHA-256: `842f77ddf7774738a4221172abce4b97628af619af3862aa1308d0db659ab8bb`. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
 
 ## Backend modules and test mapping
 
@@ -29,7 +29,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Scanner | `test_scanner.py`, `test_scanner_api.py`; add source/league/price-kind isolation and portfolio/alerts consumer interactions. |
 | Price alerts | `test_price_alerts.py`; storage lifecycle, deduplication/rearming, modifier filters, matcher branches and worker-to-alert interaction are covered. `alerts.py` reached 100% in run #433. Frontend notification/audio acceptance remains open. |
 | Paper trading / portfolio | `test_paper_trading.py`, `test_paper_api.py`; FX unknown/stale data, risk-settings interaction and restart/ledger scenarios remain open. |
-| SQLite storage | `test_storage.py`, `test_mod_storage.py`; legacy `price_alerts` schema migration is covered. Workflow #478 adds a close/reopen preservation test across profile, settings/hotkey, risk, paper wallet/transactions, alerts/events, market/mod observations, research queue and crafting recipes. Other historical schema variants, backup/restore and broader migration audit remain open. |
+| SQLite storage | `test_storage.py`, `test_mod_storage.py`, `test_database_backup_api.py`; schema versioning, refusal of newer unsupported schemas, historical v0.1.6 migration, broad data preservation, backup/restore round-trip, invalid-backup safety and automatic pre-restore safety copy are covered. Other intermediate historical schemas and live user-machine recovery remain open. |
 | Background worker | `test_worker.py`; lifecycle/restart, overlap protection, league selection, recovery/backoff, rate-limit cooldown and worker-to-alert integration are covered. Coverage: 84%. New API tests verify partial-sync category errors, worker status propagation, provider HTTP 500 mapping and `Retry-After` preservation. Partial persistence failure and loop-stop behavior remain open. |
 | poe.ninja client | `test_poe_ninja.py`; HTTP cache/304, 429, network/JSON failures, league parsing and all supported collection categories are covered. Coverage: 86%. More provider edge cases remain open. |
 | Currency Pulse | `test_currency_pulse.py`, `test_currency_pulse_api.py`; cross-workspace integration with exchange matrix/opportunity display remains open. |
@@ -41,16 +41,16 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
 | Frontend | `test_ui.py` plus Node utility behavior tests; complete/partial sync summaries and category-level error details are covered. Navigation, full rendered loading/error states, clipboard handoff and broader API-failure interactions remain open. |
-| Windows installer / portable | `.github/workflows/ci.yml`; run #471 passed portable contents, silent install/uninstall and user-data preservation. Release publication then failed with HTTP 403; run #478 correctly skipped packaging because it changed tests only. Real interactive startup and successful next release publication remain open. |
+| Windows installer / portable | `.github/workflows/ci.yml`; run #497 built both packages, smoke-tested portable and installer packages, and successfully published v0.1.45. Real interactive startup, installed in-place update and user-data preservation on the user's PC remain open. |
 
 ## Work completed in this audit pass
 
-## Latest verified increments — workflow #486
+## Latest verified increments — workflow #497
 
 - Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API is covered by `test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api`; run #476 passed the complete quality gate.
 - Release selection is covered by `tests/test_release_detection.py`: application/installer inputs trigger a release, while docs/tests/CI-only changes do not; the GitHub Actions output newline is tested. Run #476 logged no application files and skipped Windows packaging.
 - `test_store_reopen_preserves_trading_settings_history_and_research` closes and reopens the SQLite database and verifies persisted player stash, settings/hotkey state, risk settings, paper wallet and ledger, alert/event, market/mod history, research queue and crafting recipe. Run #486 passed this test. `test_store_migrates_legacy_alerts_and_preserves_existing_events` verifies that upgrading a legacy alert schema preserves existing alert-event rows, defaults new modifier fields, and retains read/unread behavior after reopening; workflow #488 passed.
-- Current verified suite: **187 Python tests, 85% coverage** (run #488). The legacy alert/event migration regression test passed. The run was docs/tests-only and correctly skipped Windows packaging.
+- Current verified suite: **195 Python tests, 85% coverage** (run #497).
 
 - Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs. Workflow #465 verified these additions.
 
@@ -63,6 +63,10 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Added direct alert matcher tests, worker lifecycle/cross-feature tests, poe.ninja HTTP/client tests and a legacy SQLite alert migration test.
 - Added Windows CI smoke automation for the portable archive and installer, including a sentinel that must survive uninstall.
 - Release `v0.1.34` was published from commit `34a8e85a8dba8afccc5f4f17977c8c9f1c671618`. It includes the pointer-safe clipboard fix, but predates the later desktop/updater/coverage additions.
+
+
+- Workflow #497 added schema versioning (PRAGMA user_version), migration on open, refusal to open a database from a newer unsupported schema, and backup/restore support. Tests include a real historical v0.1.6 schema fixture, preservation of profile/settings/wallet/ledger/market/mod data, creation of newer tables/defaults, backup/restore round-trip, invalid backup rejection without data loss, API backup download/restore, and safety-copy creation before replacement.
+- Workflow #497 passed the full quality gate and Windows release pipeline: 195 Python tests, 85% coverage, Ruff/JS checks and dependency audit; native build, portable/installer assembly and package smoke tests passed. Release v0.1.45 was published with both required assets.
 
 ## Immediate priorities
 

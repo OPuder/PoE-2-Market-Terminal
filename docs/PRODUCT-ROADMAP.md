@@ -717,7 +717,13 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 - [x] Release detector tests compare all unreleased changes since the latest published stable tag; workflow #486 verified that pending app changes still trigger a release after a test-only follow-up commit.
 - [x] SQLite close/reopen preservation across player stash, app settings/hotkey, risk settings, paper wallet/transactions, alerts/events, market/mod history, research queue and crafting recipes; workflow #486 passed (186 Python tests, 85% coverage).
 - [x] Legacy price-alert schema upgrade preserves existing alert rows and linked event history, including read/unread behavior; workflow #488 passed (187 Python tests, 85% coverage).
-- [ ] Broader historical migrations for profiles, settings, paper wallet/ledger, market/mod history, backup/restore and cross-version upgrade preservation remain open.
+
+- [x] SQLite schema versioning and upgrade on open, including refusal to open a newer unsupported schema; workflow #497 passed.
+- [x] Historical v0.1.6 database migration fixture preserves profile, settings, wallet/ledger and market/mod history while creating newer tables/defaults; workflow #497 passed.
+- [x] SQLite backup/restore round-trip, invalid-backup protection, API download/restore and automatic safety copy before replacement; workflow #497 passed.
+- [x] Windows installer and portable packages rebuilt and smoke-tested; v0.1.45 published successfully in workflow #497 (195 Python tests, 85% coverage).
+- [ ] Remaining DB acceptance: intermediate historical release schemas and an actual restore/update exercise on a user's Windows installation.
+
 - [x] Revalidate Windows release publication after the HTTP 403 in run #471; workflow #486 successfully built, smoke-tested and published v0.1.44 with portable ZIP and installer EXE.
 
 **Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.
