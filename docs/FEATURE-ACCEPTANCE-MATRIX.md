@@ -86,3 +86,11 @@ The final user checklist will be a short guided walkthrough with exact workspace
 - This prevents the selected league from being updated in the header while the scanner, portfolio mark-to-market, market regime, currency pulse, exchange matrix or alert history still show stale data from the previous selection.
 - The settings submit handler is covered by a frontend source-contract regression test. The worker continues to collect the newly selected league on its next scheduled run; saving settings does not silently trigger an extra provider request.
 - Game mode remains a user profile/display preference because supported poe.ninja feeds do not consistently split Softcore and Hardcore; it is not presented as a market-data filter.
+
+
+## Farm Research valuation-basis isolation — 2027-01-01
+
+- Repeated-sample statistics are now grouped by activity, league and the exact non-zero reward-name → valuation-basis signature.
+- A completed-trade sample can no longer be pooled with listing or manual-estimate samples for the same activity and league. Mixed reward-basis combinations also remain distinct.
+- The summary displays the valuation basis used by each group. Existing samples without reward-basis detail are isolated under an explicit no-basis label rather than silently mixed with classified samples.
+- Unit and persisted-API regression tests cover completed-trade, listing and manual-estimate separation; CI verification pending.
