@@ -81,6 +81,7 @@ def install_shell_mocks(
 
     monkeypatch.setattr(desktop_app.uvicorn, "Server", FakeServer)
     monkeypatch.setattr(desktop_app.threading, "Thread", FakeThread)
+
     def fake_urlopen(*_args, **_kwargs):
         if not health_ok:
             raise OSError("not ready")
