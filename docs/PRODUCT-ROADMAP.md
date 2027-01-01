@@ -928,7 +928,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [x] Preserve each reward valuation basis (asking listing, completed trade, manual estimate, unknown) and withhold net result when a non-zero reward is unpriced.
 - [x] Persist farm sample history with edit/delete and backup/restore coverage.
 - [ ] Add evidence-backed reward catalog only if a documented, reliable public source exists; do not scrape undocumented trade endpoints.
-- [~] Build confidence intervals / yield forecasts only from sufficient user-recorded samples with explicit sample sizes and uncertainty; do not imply sample average is a guaranteed future result. Implemented the first evidence-safe repeated-sample summary: groups by activity + league, excludes unpriced samples, reports mean/median/range and a 95% Student-t interval across saved batch means only when at least five fully priced batches exist. This is descriptive historical uncertainty, not a future-yield forecast. Unit, API and UI regression tests added; CI verification pending.
+- [~] Build confidence intervals / yield forecasts only from sufficient user-recorded samples with explicit sample sizes and uncertainty; do not imply sample average is a guaranteed future result. Implemented the first evidence-safe repeated-sample summary: groups by activity + league + exact reward valuation-basis signature, excludes unpriced samples, reports mean/median/range and a 95% Student-t interval across saved batch means only when at least five fully priced batches exist. This is descriptive historical uncertainty, not a future-yield forecast. Unit, API and UI regression tests added; CI verification pending.
 
 
 - Farm Research history is stored in the main SQLite database (schema v4), so existing backup/restore and safety-copy flows carry it automatically. Automated coverage verifies create/list/edit/delete, database reopen, and backup/restore preservation. A dedicated schema-v3-to-v4 upgrade fixture also verifies that existing profile and market observations survive creation of the new table.
@@ -938,10 +938,13 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 ### Farm Research repeated-sample analysis — implementation pending CI (2027-01-01)
 
 - Added `GET /api/farm-research/summary`, reusing the existing SQLite history without a schema migration.
-- Aggregates separately by activity name and league; it never pools different activities or leagues.
+- Aggregates separately by activity name, league and the exact non-zero reward-name → valuation-basis signature; it never pools different activities, leagues or price evidence types.
 - Only fully priced samples with finite net-per-run values enter the statistics. Unpriced/incomplete samples remain visible in the excluded count.
 - Reports the mean, median, observed min/max, sample standard deviation and number of batches/runs represented.
 - Shows a 95% Student-t interval for the mean of saved batch-level net-per-run results only after at least five fully priced batches.
 - The interval is explicitly not a prediction of individual future runs, a drop-rate estimate or a guaranteed outcome. No reward/drop probability is inferred.
 - Added deterministic tests for interval thresholds, incomplete/non-finite samples, activity/league isolation, API persistence and frontend wiring.
 - CI and packaged Windows verification: pending.
+
+
+- **Valuation-basis correction:** repeated-sample groups now also require the same reward-name → price-basis signature. Completed trades, asking listings and manual estimates cannot be pooled. The summary shows the basis for each group, and regression tests cover service and persisted API behavior. CI verification pending.
