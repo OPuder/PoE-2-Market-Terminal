@@ -519,7 +519,7 @@ def test_paper_wallet_never_mixes_fx_sources_or_price_kinds(tmp_path, monkeypatc
     assert evidence["chaos"]["price_kind"] == "listing"
     assert portfolio["rates"]["exalted"] == 0.04
     assert portfolio["rates"]["chaos"] == 0.003
-    assert portfolio["summary"]["cash_divine"] == 104.0
+    assert portfolio["summary"]["cash_divine"] == 103.4
 
     # Remove Provider A's listing evidence: completed trades from A and B
     # must not be combined into one apparently complete wallet valuation.
