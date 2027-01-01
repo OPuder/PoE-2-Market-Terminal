@@ -147,3 +147,27 @@ def test_currency_pulse_does_not_mix_sources_for_the_same_item():
     result = scan_currency_pulse(rows, league="Standard", now=now)
 
     assert result == []
+
+
+
+def test_currency_pulse_ignores_non_finite_latest_prices():
+    now = datetime.now(UTC)
+    rows = [
+        MarketObservation(
+            source="test-exchange-feed",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=10,
+            price_currency="Divine",
+            observed_at=now - timedelta(hours=hour),
+        )
+        for hour in range(6, 0, -1)
+    ]
+    rows.append(
+        rows[-1].model_copy(
+            update={"price_amount": float("inf"), "observed_at": now}
+        )
+    )
+
+    assert scan_currency_pulse(rows, league="Standard", now=now) == []
