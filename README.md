@@ -2,6 +2,8 @@
 
 A local-first market intelligence and paper-trading terminal for Path of Exile 2.
 
+> **Product design:** See [docs/PRODUCT-DESIGN-BRIEF.md](docs/PRODUCT-DESIGN-BRIEF.md) for the consolidated product vision, UI/UX direction, League Start Coach concept, portfolio/project workflows, and user-approved design decisions. This is a concept brief, not an implementation-status report.
+>
 > **Product roadmap:** See [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md) for the consolidated feature requirements, current baseline, limitations, open decisions, acceptance criteria, and delivery plan.
 
 ## Goals
@@ -47,7 +49,6 @@ See [Windows desktop release instructions](docs/WINDOWS_UPDATES.md). Each succes
 
 The Windows launcher and release packaging have been implemented and previously published. Each new main-branch change must still pass its own quality gate and Windows packaging job before it is treated as release-verified. Data-source coverage, rate limits, and the availability of reliable sold-price data must be verified before treating any metric as realized market value.
 
-
 ## User interface
 
 The dashboard is displayed inside the native Windows desktop window (the local service listens on `http://127.0.0.1:8765`). It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk and the local Tablet/Waystone research queue are implemented. Price-alert rules and event history are persisted; in-app notifications and sound are available while the application is running, but packaged Windows notification behavior and minimized-state delivery still require acceptance testing.
@@ -68,13 +69,11 @@ Exact Tablet/Waystone combinations can be added to a local research queue, dedup
 
 The Crafting EV panel calculates batch cost, expected net profit, ROI, loss probability, target-profit probability, expected valuable hits and break-even hit chance. Users enter their own probability distribution and expected realizable sale prices; the distribution must total 100%. The inventory fill helper uses manually entered free slots and item dimensions. Strategies can be saved, loaded and compared (2–4 at a time). No official modifier odds are invented, and no crafting/trading actions are automated. Verified game-mechanics odds, sensitivity analysis and fully sourced market-price integration remain future work.
 
-
 ## Live PoE 2 market ingestion
 
 The app can sync all 15 currently documented public poe.ninja PoE 2 exchange overview categories (including Currency, Fragments and Breach/Catalysts), plus supported unique equipment and tablet feeds. The current active challenge league is selected automatically by default; Standard and other leagues returned by poe.ninja can be selected in Settings. The selected league is applied to supported background refreshes and Price Checker searches. Current-league lookup is cached for one hour. An explicit `POE2_LEAGUE` environment setting remains an override. A backend background worker starts with the local app and refreshes the supported feeds on the configured cadence (one hour by default and as the enforced minimum). It stores timestamped listing snapshots and exact item-base/modifier combinations in SQLite, exposes its state in Data Sources, and uses conditional ETag/Last-Modified requests. HTTP 429 responses honour Retry-After (with a conservative minimum cooldown); transient failures use exponential backoff up to six hours. The browser no longer runs a second competing hourly sync loop. poe.ninja's API has no stability guarantee.
 
 The documented public poe.ninja economy API does **not** expose rare-item affix market listings. Rare-item support therefore includes a Ctrl+C item-text importer that pre-fills the base and candidate modifiers for review; the user records a visible asking price. The app does not scrape undocumented trade endpoints, claim those prices are completed sales, or infer standalone affix prices from whole-item listings.
-
 
 ## Ingame-style price check
 
@@ -82,16 +81,13 @@ The Windows application starts an optional global hotkey companion. Hover an ite
 
 This first integration is a clipboard-driven price-check workflow, not an embedded trade-site scraper: it does not yet fetch or rank live trade listings automatically. Trade-site offers remain subject to user review, and saved asking prices are not represented as completed sales. The companion uses a Windows global hotkey and is only started by the packaged Windows entry point. The Exiled Exchange 2 project is MIT-licensed; this implementation is an independent integration and does not copy its Electron overlay or parser source.
 
-
 ### Category artwork
 
 The Market categories use Path of Exile 2 item artwork served by PoE2DB: Divine Orb, Temporalis, Silk Robe base art (gold-framed to represent rare gear), and Essence of the Abyss. Existing local SVGs remain as fallbacks if the remote artwork is unavailable. Artwork source pages: https://poe2db.tw/us/Divine_Orb, https://poe2db.tw/us/Temporalis, https://poe2db.tw/Silk_Robe, and https://poe2db.wiki/db/currency/essence-of-the-abyss. Please review the respective source terms before redistributing artwork outside personal/non-commercial use.
 
-
 ## Background market worker and rate-limit policy
 
 The worker only requests the documented public poe.ninja economy endpoints: all 15 documented PoE 2 exchange categories, supported unique equipment and supported tablet feeds. It does not send automated requests to the official PoE trade website, attempt to disguise traffic, or rotate requests to evade limits. Waystones and rare-item/mod-combination checks remain user-initiated: the app can parse copied item text and prepare the official search workflow, while the user reviews offers and saves verified observations. The worker status endpoint is `/api/worker/status`; it reports the configured interval, next run, last successful sync, failures and current cooldown.
-
 
 ## Hideout Warrior intelligence
 
@@ -104,4 +100,4 @@ The background worker now ingests all 15 exchange overview categories documented
 
 These are market-research signals, not executable trades. Aggregate listing snapshots do not provide a complete bid/ask order book, guaranteed fills, fees, liquidity depth or sale proceeds. The exchange matrix does not claim triangular arbitrage. It adds no additional background requests and reads the existing local SQLite history.
 
-The current implementation sequence and acceptance criteria are tracked in [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md). That file is the project source of truth and is updated as features, tests, limitations and release verification change.
+The current implementation sequence and acceptance criteria are tracked in [docs/PRODUCT-ROADMAP.md](docs/PRODUCT-ROADMAP.md). The user-approved product vision and design decisions are recorded separately in [docs/PRODUCT-DESIGN-BRIEF.md](docs/PRODUCT-DESIGN-BRIEF.md).
