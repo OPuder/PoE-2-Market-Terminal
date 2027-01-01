@@ -301,5 +301,6 @@ def summarize_farm_research_history(
         key=lambda item: (
             str(item["activity_name"]).casefold(),
             str(item["league"]).casefold(),
+            str(item["valuation_basis"]).casefold(),
         ),
     )
