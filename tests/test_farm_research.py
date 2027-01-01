@@ -119,3 +119,80 @@ def test_farm_sample_api_returns_explicitly_measured_result():
     payload = response.json()
     assert payload["sample_basis"] == "observed_sample"
     assert "No drop rates" in payload["limitations"][1]
+
+
+
+def test_farm_history_summary_requires_five_fully_priced_batches_for_interval():
+    from poe2_market_terminal.farm_research import summarize_farm_research_history
+
+    samples = [
+        {
+            "request": {"activity_name": "Breach", "league": "Current", "runs_completed": 10},
+            "result": {"valuation_complete": True, "net_per_run_divine": value},
+        }
+        for value in (-0.2, 0.1, 0.0, 0.3, 0.2)
+    ]
+    samples.append(
+        {
+            "request": {"activity_name": "Breach", "league": "Current", "runs_completed": 5},
+            "result": {"valuation_complete": False, "net_per_run_divine": None},
+        }
+    )
+
+    result = summarize_farm_research_history(samples)
+    assert len(result) == 1
+    group = result[0]
+    assert group["sample_count"] == 6
+    assert group["priced_sample_count"] == 5
+    assert group["unpriced_sample_count"] == 1
+    assert group["total_runs_recorded"] == 55
+    assert group["priced_runs"] == 50
+    assert group["mean_net_per_run_divine"] == pytest.approx(0.08)
+    assert group["median_net_per_run_divine"] == pytest.approx(0.1)
+    assert group["min_net_per_run_divine"] == pytest.approx(-0.2)
+    assert group["max_net_per_run_divine"] == pytest.approx(0.3)
+    interval = group["confidence_interval_95"]
+    assert interval["lower"] < 0.08 < interval["upper"]
+    assert interval["confidence_level"] == 0.95
+    assert "saved batch means" in interval["method"]
+    assert "not a forecast" in group["interpretation"]
+
+
+def test_farm_history_summary_separates_activity_and_league_and_withholds_small_sample_interval():
+    from poe2_market_terminal.farm_research import summarize_farm_research_history
+
+    samples = [
+        {
+            "request": {"activity_name": "Breach", "league": "Current", "runs_completed": 1},
+            "result": {"valuation_complete": True, "net_per_run_divine": 0.5},
+        },
+        {
+            "request": {"activity_name": "Breach", "league": "Standard", "runs_completed": 1},
+            "result": {"valuation_complete": True, "net_per_run_divine": 0.9},
+        },
+        {
+            "request": {"activity_name": "Expedition", "league": "Current", "runs_completed": 1},
+            "result": {"valuation_complete": True, "net_per_run_divine": 0.2},
+        },
+        {
+            "request": {"activity_name": "Breach", "league": "Current", "runs_completed": 1},
+            "result": {"valuation_complete": True, "net_per_run_divine": float("nan")},
+        },
+    ]
+
+    result = summarize_farm_research_history(samples)
+    assert [(row["activity_name"], row["league"]) for row in result] == [
+        ("Breach", "Current"),
+        ("Expedition", "Current"),
+        ("Breach", "Standard"),
+    ]
+    assert result[0]["priced_sample_count"] == 1
+    assert result[0]["confidence_interval_95"] is None
+    assert result[0]["status"] == "insufficient_samples"
+
+
+def test_farm_history_summary_rejects_invalid_minimum_sample_setting():
+    from poe2_market_terminal.farm_research import summarize_farm_research_history
+
+    with pytest.raises(ValueError, match="at least 2"):
+        summarize_farm_research_history([], minimum_samples=1)
