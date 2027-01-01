@@ -16,10 +16,7 @@ def matches_watch_target(alert: dict[str, object], observation: MarketObservatio
         and observation.category.value != "currency"
     ):
         return False
-    if (
-        str(alert.get("watch_type", "item")) == "item"
-        and observation.category.value == "currency"
-    ):
+    if str(alert.get("watch_type", "item")) == "item" and observation.category.value == "currency":
         return False
     if str(alert.get("league", "")).casefold() != observation.league.casefold():
         return False

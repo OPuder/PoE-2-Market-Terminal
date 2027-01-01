@@ -346,10 +346,9 @@ def test_currency_watch_only_matches_currency_observations_and_persists_type(tmp
 
 def test_currency_watch_rejects_item_specific_filters(tmp_path):
     import pytest
+
     store = MarketStore(tmp_path / "currency-watch-invalid.db")
-    with pytest.raises(
-        ValueError, match="Currency watches cannot include item-specific filters"
-    ):
+    with pytest.raises(ValueError, match="Currency watches cannot include item-specific filters"):
         store.create_price_alert(
             item_query="Divine Orb",
             league="Standard",
