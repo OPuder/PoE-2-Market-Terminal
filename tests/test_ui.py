@@ -95,4 +95,7 @@ def test_settings_expose_guided_pro_and_optional_league_start_guide():
     script = client.get("/assets/app.js")
     assert script.status_code == 200
     assert 'experience_mode: String(data.get("experience_mode") || "guided")' in script.text
-    assert "league_start_guide_enabled: form.elements.league_start_guide_enabled.checked" in script.text
+    assert (
+        "league_start_guide_enabled: form.elements.league_start_guide_enabled.checked"
+        in script.text
+    )
