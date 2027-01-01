@@ -68,19 +68,25 @@ def scan_price_deviations(
         if observed_at.tzinfo is None:
             observed_at = observed_at.replace(tzinfo=UTC)
         age_hours = max(0.0, (now - observed_at.astimezone(UTC)).total_seconds() / 3600)
-        freshness_score = (
-            25.0 if age_hours <= 1 else
-            20.0 if age_hours <= 6 else
-            14.0 if age_hours <= 24 else
-            7.0 if age_hours <= 72 else
-            0.0
-        )
-        stability_score = (
-            25.0 if dispersion_ratio <= 0.10 else
-            18.0 if dispersion_ratio <= 0.25 else
-            10.0 if dispersion_ratio <= 0.50 else
-            3.0
-        )
+        if age_hours <= 1:
+            freshness_score = 25.0
+        elif age_hours <= 6:
+            freshness_score = 20.0
+        elif age_hours <= 24:
+            freshness_score = 14.0
+        elif age_hours <= 72:
+            freshness_score = 7.0
+        else:
+            freshness_score = 0.0
+
+        if dispersion_ratio <= 0.10:
+            stability_score = 25.0
+        elif dispersion_ratio <= 0.25:
+            stability_score = 18.0
+        elif dispersion_ratio <= 0.50:
+            stability_score = 10.0
+        else:
+            stability_score = 3.0
         volume = latest.volume_primary_value
         volume_score = (
             min(20.0, 5.0 + math.log10(volume + 1) * 2.5) if volume is not None else 0.0
