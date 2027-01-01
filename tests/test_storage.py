@@ -124,7 +124,7 @@ def test_store_reopen_preserves_trading_settings_history_and_research(tmp_path):
         quantity=1,
         unit_price=8,
         price_currency="Divine",
-        rates={"divine": 1},
+        rates={"divine": 1, "exalted": 0.1, "chaos": 0.01},
     )
     alert = store.create_price_alert(
         item_query="Expert Crossbow",
@@ -425,3 +425,157 @@ def test_restore_rejects_invalid_backup_without_changing_live_database(tmp_path)
         store.restore_from(invalid)
     assert MarketStore(database).get_player_profile()["divine_orbs"] == 77
     assert not list(tmp_path.glob("live.db.pre-restore-*.bak"))
+
+
+def test_store_upgrades_v016_database_without_losing_existing_trading_data(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "v0.1.6-market.db"
+    observation = MarketObservation(
+        source="legacy v0.1.6",
+        league="Standard",
+        item_name="Divine Orb",
+        price_amount=1,
+        price_currency="Divine",
+    )
+    with sqlite3.connect(database) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE player_profile (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                divine_orbs REAL NOT NULL DEFAULT 0,
+                exalted_orbs REAL NOT NULL DEFAULT 0,
+                chaos_orbs REAL NOT NULL DEFAULT 0,
+                configured INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE app_settings (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                league_selection TEXT NOT NULL DEFAULT 'current',
+                game_mode TEXT NOT NULL DEFAULT 'softcore',
+                hotkey TEXT NOT NULL DEFAULT 'CTRL+SHIFT+D',
+                notifications_enabled INTEGER NOT NULL DEFAULT 1,
+                sound_enabled INTEGER NOT NULL DEFAULT 1,
+                hotkey_status TEXT NOT NULL DEFAULT 'not_started',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE paper_wallet (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                initial_divine REAL NOT NULL,
+                initial_exalted REAL NOT NULL,
+                initial_chaos REAL NOT NULL,
+                divine_balance REAL NOT NULL,
+                exalted_balance REAL NOT NULL,
+                chaos_balance REAL NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE paper_transactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                action TEXT NOT NULL CHECK (action IN ('buy', 'sell')),
+                item_name TEXT NOT NULL,
+                quantity REAL NOT NULL,
+                unit_price REAL NOT NULL,
+                price_currency TEXT NOT NULL,
+                divine_rate REAL NOT NULL,
+                total_divine REAL NOT NULL,
+                realized_pnl_divine REAL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE market_observations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,
+                source_id TEXT,
+                league TEXT NOT NULL,
+                item_name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                price_amount REAL NOT NULL,
+                price_currency TEXT NOT NULL,
+                divine_value REAL,
+                price_kind TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX idx_market_item_time
+                ON market_observations (league, item_name, observed_at);
+            CREATE TABLE mod_combo_observations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_base TEXT NOT NULL,
+                league TEXT NOT NULL,
+                source TEXT NOT NULL,
+                price_amount REAL NOT NULL,
+                price_currency TEXT NOT NULL,
+                divine_value REAL,
+                price_kind TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX idx_mod_combo_base_league_time
+                ON mod_combo_observations (item_base, league, observed_at);
+            INSERT INTO player_profile (id, divine_orbs, exalted_orbs, chaos_orbs, configured)
+                VALUES (1, 21, 34, 567, 1);
+            INSERT INTO app_settings (id, league_selection, game_mode, hotkey)
+                VALUES (1, 'Standard', 'hardcore', 'ALT+Q');
+            INSERT INTO paper_wallet (
+                id, initial_divine, initial_exalted, initial_chaos,
+                divine_balance, exalted_balance, chaos_balance
+            ) VALUES (1, 21, 34, 567, 19, 34, 567);
+            INSERT INTO paper_transactions (
+                action, item_name, quantity, unit_price, price_currency,
+                divine_rate, total_divine, realized_pnl_divine
+            ) VALUES ('buy', 'Legacy item', 1, 2, 'Divine', 1, 2, NULL);
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO market_observations (
+                source, source_id, league, item_name, category, price_amount,
+                price_currency, divine_value, price_kind, observed_at, payload
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                observation.source,
+                observation.source_id,
+                observation.league,
+                observation.item_name,
+                observation.category.value,
+                observation.price_amount,
+                observation.price_currency,
+                observation.divine_value,
+                observation.price_kind.value,
+                observation.observed_at.isoformat(),
+                observation.model_dump_json(),
+            ),
+        )
+        connection.execute(
+            """
+            INSERT INTO mod_combo_observations (
+                item_base, league, source, price_amount, price_currency,
+                divine_value, price_kind, observed_at, payload
+            ) VALUES ('Expert Regalia', 'Standard', 'legacy', 2, 'Divine',
+                      2, 'listing', '2026-12-01T00:00:00+00:00', '{}')
+            """
+        )
+
+    upgraded = MarketStore(database)
+
+    assert upgraded.get_player_profile()["divine_orbs"] == 21
+    assert upgraded.get_player_profile()["chaos_orbs"] == 567
+    assert upgraded.get_app_settings()["league_selection"] == "Standard"
+    assert upgraded.get_app_settings()["hotkey"] == "ALT+Q"
+    assert upgraded.get_paper_wallet()["divine_balance"] == 19
+    assert upgraded.paper_transactions()[0]["item_name"] == "Legacy item"
+    assert upgraded.recent_observations()[0].source == "legacy v0.1.6"
+    assert upgraded.mod_observation_count() == 1
+    assert upgraded.list_research_tasks() == []
+    assert upgraded.list_crafting_recipes() == []
+    assert upgraded.get_paper_risk_settings()["preset"] == "balanced"
+    assert upgraded.list_price_alerts() == []
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+    assert {"mod_research_queue", "crafting_recipes", "paper_risk_settings", "price_alerts"} <= tables
