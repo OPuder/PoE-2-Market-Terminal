@@ -15,8 +15,8 @@ from . import __version__
 from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .currency_pulse import scan_currency_pulse
-from .market_regime import summarize_market_regime
 from .exchange_matrix import build_exchange_matrix
+from .market_regime import summarize_market_regime
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .mod_valuation import (
