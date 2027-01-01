@@ -103,9 +103,7 @@ def test_profit_calculator_rejects_invalid_numeric_inputs(field, value):
 
 
 def test_profit_calculator_warns_when_sale_price_is_only_a_listing():
-    result = calculate_profit(
-        make_request(sale_price_basis="listing"), {"divine": 1.0}
-    )
+    result = calculate_profit(make_request(sale_price_basis="listing"), {"divine": 1.0})
     assert "asking listing" in result["sale_price_warning"]
     assert "not a completed sale" in result["sale_price_warning"]
 

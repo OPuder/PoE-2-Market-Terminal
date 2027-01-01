@@ -81,5 +81,5 @@ def test_opportunity_workspace_exposes_manual_fee_aware_profit_calculator():
     assert 'name="sale_price_basis"' in dashboard.text
     script = client.get("/assets/app.js")
     assert script.status_code == 200
-    assert '/api/profit/calculate' in script.text
-    assert 'fee_assumptions_missing' in script.text or 'net_profit_total_divine' in script.text
+    assert "/api/profit/calculate" in script.text
+    assert "fee_assumptions_missing" in script.text or "net_profit_total_divine" in script.text

@@ -79,8 +79,7 @@ def calculate_profit(
     break_even_sale_divine = None
     if fees_complete:
         fee_per_item = (
-            sale_per_item * request.fee_pct / 100
-            + request.fixed_fee_sale_currency * sale_rate
+            sale_per_item * request.fee_pct / 100 + request.fixed_fee_sale_currency * sale_rate
         )
         net_per_item = gross_per_item - fee_per_item
         net_total = net_per_item * request.quantity
@@ -119,9 +118,7 @@ def calculate_profit(
         "net_profit_total_divine": round(net_total, 6) if net_total is not None else None,
         "net_roi_pct": round(net_roi, 3) if net_roi is not None else None,
         "break_even_sale_price_divine": (
-            round(break_even_sale_divine, 6)
-            if break_even_sale_divine is not None
-            else None
+            round(break_even_sale_divine, 6) if break_even_sale_divine is not None else None
         ),
         "fee_assumption": (
             {
