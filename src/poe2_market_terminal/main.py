@@ -35,7 +35,7 @@ from .price_check import (
     listing_observation,
     prepare_price_check,
 )
-from .scanner import scan_price_deviations
+from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
 from .worker import MarketBackgroundWorker
 
@@ -482,6 +482,46 @@ def scanner_opportunities(
             min_deviation_pct=min_deviation_pct,
             limit=limit,
         )
+        now = datetime.now(UTC)
+        mod_observations = [
+            item
+            for item in store.recent_mod_observations(limit=10000)
+            if item.league.casefold() == active_league.casefold()
+            and item.price_kind.value in SUPPORTED_KINDS
+            and (now - (item.observed_at.replace(tzinfo=UTC) if item.observed_at.tzinfo is None else item.observed_at.astimezone(UTC))).total_seconds() <= 36 * 3600
+            and (now - (item.observed_at.replace(tzinfo=UTC) if item.observed_at.tzinfo is None else item.observed_at.astimezone(UTC))).total_seconds() >= -300
+        ]
+        mod_valuations = summarize_mod_observations(mod_observations)
+        for opportunity in opportunities:
+            mods = tuple(sorted(str(mod).casefold() for mod in opportunity["mods"]))
+            matches = [
+                valuation
+                for valuation in mod_valuations
+                if str(valuation["item_base"]).casefold() == str(opportunity["item_base"] or "").casefold()
+                and str(valuation["league"]).casefold() == active_league.casefold()
+                and str(valuation["item_family"]).casefold() == str(opportunity["item_family"] or "").casefold()
+                and valuation["tier"] == opportunity["tier"]
+                and tuple(sorted(str(mod).casefold() for mod in valuation["mods"])) == mods
+                and valuation["price_kind"] == opportunity["price_kind"]
+                and str(valuation["price_currency"]).casefold() == str(opportunity["price_currency"]).casefold()
+            ]
+            opportunity["mod_market_context"] = (
+                {
+                    "price_kind": matches[0]["price_kind"],
+                    "price_currency": matches[0]["price_currency"],
+                    "sample_count": matches[0]["sample_count"],
+                    "priced_sample_count": matches[0]["priced_sample_count"],
+                    "median_divine": matches[0]["median_divine"],
+                    "min_divine": matches[0]["min_divine"],
+                    "max_divine": matches[0]["max_divine"],
+                    "premium_vs_base_divine": matches[0]["premium_vs_base_divine"],
+                    "source": matches[0]["latest_source"],
+                    "observed_at": matches[0]["latest_observed_at"],
+                    "interpretation": "Exact base/mod/league/price-kind quote history; context only, not a guaranteed sale price or crafting probability.",
+                }
+                if matches
+                else None
+            )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {

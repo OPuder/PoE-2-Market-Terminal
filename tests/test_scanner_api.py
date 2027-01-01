@@ -56,3 +56,72 @@ def test_scanner_api_rejects_invalid_threshold(tmp_path, monkeypatch):
     response = TestClient(main.app).get("/api/scanner/opportunities?min_deviation_pct=120")
 
     assert response.status_code == 422
+
+
+
+def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leagues(
+    tmp_path, monkeypatch
+):
+    from poe2_market_terminal.market import PriceKind
+    from poe2_market_terminal.mod_valuation import ModComboObservation
+
+    store = MarketStore(tmp_path / "scanner-mod-context.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+    now = datetime.now(UTC)
+    for index, price in enumerate([10, 11, 9, 6]):
+        store.add_observation(
+            MarketObservation(
+                source="verified-listing",
+                league="Standard",
+                item_name="Expert Bow",
+                category=MarketCategory.RARE,
+                price_amount=price,
+                price_currency="Divine",
+                item_base="Expert Bow",
+                item_family="equipment",
+                mods=["Attack Speed"],
+                observed_at=now - timedelta(hours=3 - index),
+            )
+        )
+
+    for league, kind, price in (
+        ("Standard", PriceKind.LISTING, 6),
+        ("Standard", PriceKind.COMPLETED_TRADE, 5),
+        ("Standard", PriceKind.ESTIMATE, 999),
+        ("Hardcore", PriceKind.LISTING, 100),
+    ):
+        store.add_mod_observation(
+            ModComboObservation(
+                source=f"{league}-{kind.value}",
+                league=league,
+                item_base="Expert Bow",
+                item_family="equipment",
+                mods=["Attack Speed"],
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=kind,
+                observed_at=now,
+            )
+        )
+
+    response = client.get("/api/scanner/opportunities?league=Standard&min_deviation_pct=15")
+
+    assert response.status_code == 200
+    opportunities = response.json()["opportunities"]
+    assert len(opportunities) == 1
+    opportunity = opportunities[0]
+    assert opportunity["price_kind"] == "listing"
+    context = opportunity["mod_market_context"]
+    assert context["sample_count"] == 1
+    assert context["median_divine"] == 6
+    assert context["price_kind"] == "listing"
+    assert context["source"] == "Standard-listing"
+    assert "not a guaranteed sale price" in context["interpretation"]

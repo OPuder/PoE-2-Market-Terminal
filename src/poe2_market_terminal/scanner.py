@@ -116,6 +116,7 @@ def scan_price_deviations(
                 "category": latest.category.value,
                 "league": latest.league,
                 "price_kind": latest.price_kind.value,
+                "price_currency": latest.price_currency,
                 "current_price_divine": current_price,
                 "historical_median_divine": baseline,
                 "potential_discount_divine": max(0.0, baseline - current_price),
