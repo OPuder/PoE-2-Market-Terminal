@@ -464,7 +464,10 @@ def test_poe_ninja_retries_transient_500_without_stale_conditional_headers(monke
 
 
 
-@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "invalid",
+    [float("nan"), float("inf"), float("-inf")],
+)
 def test_overview_parsers_reject_non_finite_market_values(invalid):
     from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
 
