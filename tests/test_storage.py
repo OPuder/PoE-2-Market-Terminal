@@ -657,3 +657,47 @@ def test_store_upgrades_v3_database_without_losing_existing_market_data(tmp_path
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
     assert "farm_research_runs" in tables
+
+
+def test_paper_risk_settings_survive_store_restart_and_reject_invalid_values(tmp_path):
+    database = tmp_path / "paper-risk-settings.db"
+    store = MarketStore(database)
+    saved = store.save_paper_risk_settings(
+        preset="custom",
+        reserve_mode="percent",
+        reserve_value=32.5,
+        max_position_divine=12.0,
+        max_invested_divine=64.0,
+        max_loss_per_position_divine=2.25,
+        max_open_positions=6,
+    )
+
+    reopened = MarketStore(database)
+    assert reopened.get_paper_risk_settings() == saved
+
+    invalid_settings = (
+        {"reserve_value": 101.0},
+        {"max_position_divine": 65.0},
+        {"max_invested_divine": 0.0},
+        {"max_loss_per_position_divine": -0.1},
+        {"max_open_positions": 0},
+    )
+    baseline = reopened.get_paper_risk_settings()
+    for override in invalid_settings:
+        values = {
+            "preset": "custom",
+            "reserve_mode": "percent",
+            "reserve_value": 32.5,
+            "max_position_divine": 12.0,
+            "max_invested_divine": 64.0,
+            "max_loss_per_position_divine": 2.25,
+            "max_open_positions": 6,
+            **override,
+        }
+        try:
+            reopened.save_paper_risk_settings(**values)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Invalid risk settings were accepted: {override}")
+        assert reopened.get_paper_risk_settings() == baseline
