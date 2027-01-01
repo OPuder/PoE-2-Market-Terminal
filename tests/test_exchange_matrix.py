@@ -142,3 +142,16 @@ def test_exchange_matrix_compares_currency_and_catalyst_types():
         if pair["from_currency"] == "Catalyst of Quality" and pair["to_currency"] == "Divine Orb"
     )
     assert primary_rate["rate"] == pytest.approx(0.02)
+
+
+
+def test_exchange_matrix_ignores_non_finite_quotes():
+    now = datetime.now(UTC)
+    rows = [
+        observation("Chaos Orb", 0.01, now=now),
+        observation("Exalted Orb", float("inf"), now=now),
+    ]
+
+    result = build_exchange_matrix(rows, league="Standard", now=now)
+
+    assert result["pairs"] == []
