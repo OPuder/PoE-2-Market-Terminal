@@ -189,8 +189,6 @@ def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, m
 
     valuations_response = client.get("/api/mods/valuations")
     assert valuations_response.status_code == 200
-    valuation = next(
-        row for row in valuations_response.json() if row["item_base"] == item_base
-    )
+    valuation = next(row for row in valuations_response.json() if row["item_base"] == item_base)
     assert valuation["sample_count"] == 1
     assert valuation["median_divine"] == 6
