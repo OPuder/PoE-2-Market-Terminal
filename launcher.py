@@ -110,10 +110,7 @@ def _download_latest_release(install_root: Path) -> bool:
 
 
 def _error(title: str, message: str) -> None:
-    try:
-        messagebox.showerror(title, message)
-    except Exception:
-        pass
+    messagebox.showerror(title, message)
 
 
 def main() -> int:
