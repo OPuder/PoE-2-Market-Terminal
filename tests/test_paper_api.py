@@ -321,7 +321,6 @@ def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path,
     assert bought.json()["portfolio"]["summary"]["cash_divine"] == 101.35
 
 
-
 def test_paper_position_mark_uses_only_fresh_active_league_observations(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-league-freshness.db")
     monkeypatch.setattr(main, "store", store)
