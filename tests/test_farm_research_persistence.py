@@ -52,9 +52,9 @@ def test_farm_research_history_api_create_edit_delete_and_validation(tmp_path, m
     assert invalid.status_code == 422
 
 
-
 def test_farm_research_summary_api_aggregates_persisted_samples_by_activity_and_league(
-    tmp_path, monkeypatch
+    tmp_path,
+    monkeypatch,
 ):
     store = MarketStore(tmp_path / "farm-summary.db")
     monkeypatch.setattr(main, "store", store)
