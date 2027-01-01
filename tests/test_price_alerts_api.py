@@ -7,9 +7,7 @@ from poe2_market_terminal.market import MarketCategory, MarketObservation, Price
 from poe2_market_terminal.storage import MarketStore
 
 
-def test_alert_watchlist_exposes_latest_matching_observation_and_freshness(
-    tmp_path, monkeypatch
-):
+def test_alert_watchlist_exposes_latest_matching_observation_and_freshness(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "watchlist-api.db")
     monkeypatch.setattr(main, "store", store)
     alert = store.create_price_alert(
