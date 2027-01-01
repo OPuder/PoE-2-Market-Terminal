@@ -926,6 +926,9 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 ### Farm Research — next acceptance steps
 - [x] Add measured sample economics for completed runs: run count, duration, entry costs, extra costs and reward quantities.
 - [x] Preserve each reward valuation basis (asking listing, completed trade, manual estimate, unknown) and withhold net result when a non-zero reward is unpriced.
-- [ ] Persist farm sample history with edit/delete and backup/restore coverage.
+- [x] Persist farm sample history with edit/delete and backup/restore coverage.
 - [ ] Add evidence-backed reward catalog only if a documented, reliable public source exists; do not scrape undocumented trade endpoints.
 - [ ] Build confidence intervals / yield forecasts only from sufficient user-recorded samples with explicit sample sizes and uncertainty; do not imply sample average is a guaranteed future result.
+
+
+- Farm Research history is stored in the main SQLite database (schema v4), so existing backup/restore and safety-copy flows carry it automatically. Automated coverage verifies create/list/edit/delete, database reopen, and backup/restore preservation.

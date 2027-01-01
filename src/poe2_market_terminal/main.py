@@ -20,7 +20,10 @@ from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .currency_pulse import scan_currency_pulse
 from .exchange_matrix import build_exchange_matrix
-from .farm_research import FarmRunEconomicsRequest, calculate_farm_run_economics
+from .farm_research import (
+    FarmRunEconomicsRequest,
+    calculate_farm_run_economics,
+)
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .market_regime import summarize_market_regime
@@ -856,6 +859,38 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
     result = calculate_crafting_ev(request)
     result["market_context"] = _crafting_market_context(request)
     return result
+
+
+@app.get("/api/farm-research/runs")
+def list_farm_research_runs(limit: int = 100) -> list[dict[str, object]]:
+    try:
+        return store.list_farm_research_runs(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/farm-research/runs", status_code=201)
+def create_farm_research_run(request: FarmRunEconomicsRequest) -> dict[str, object]:
+    result = calculate_farm_run_economics(request)
+    return store.create_farm_research_run(request.model_dump(), result)
+
+
+@app.put("/api/farm-research/runs/{run_id}")
+def update_farm_research_run(
+    run_id: int, request: FarmRunEconomicsRequest
+) -> dict[str, object]:
+    result = calculate_farm_run_economics(request)
+    saved = store.update_farm_research_run(run_id, request.model_dump(), result)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Farm research sample not found.")
+    return saved
+
+
+@app.delete("/api/farm-research/runs/{run_id}")
+def delete_farm_research_run(run_id: int) -> dict[str, bool]:
+    if not store.delete_farm_research_run(run_id):
+        raise HTTPException(status_code=404, detail="Farm research sample not found.")
+    return {"deleted": True}
 
 
 @app.post("/api/farm-research/calculate")

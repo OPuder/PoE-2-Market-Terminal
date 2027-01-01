@@ -21,6 +21,24 @@ def _configure_backup_api(tmp_path, monkeypatch):
 def test_backup_download_and_restore_api_round_trip_with_safety_copy(tmp_path, monkeypatch):
     store, client = _configure_backup_api(tmp_path, monkeypatch)
     store.save_player_profile(50, 20, 300)
+    farm_request = {
+        "activity_name": "Breachstone",
+        "league": "Standard",
+        "runs_completed": 5,
+        "duration_minutes": 30,
+        "entry_cost_per_run_divine": 0.1,
+        "additional_cost_total_divine": 0,
+        "rewards": [
+            {
+                "name": "Splinter",
+                "quantity": 50,
+                "unit_value_divine": 0.02,
+                "value_basis": "completed_trade",
+                "source_note": "",
+            }
+        ],
+    }
+    store.create_farm_research_run(farm_request, {"net_result_divine": 0.5})
 
     backup = client.get("/api/data/backup")
     assert backup.status_code == 200
@@ -42,6 +60,10 @@ def test_backup_download_and_restore_api_round_trip_with_safety_copy(tmp_path, m
     assert (tmp_path / result["safety_backup"]).is_file()
     assert store.get_player_profile()["divine_orbs"] == 50
     assert store.get_player_profile()["chaos_orbs"] == 300
+    restored_runs = store.list_farm_research_runs()
+    assert len(restored_runs) == 1
+    assert restored_runs[0]["activity_name"] == "Breachstone"
+    assert restored_runs[0]["request"]["runs_completed"] == 5
 
 
 def test_restore_api_rejects_invalid_file_without_changing_live_data(tmp_path, monkeypatch):

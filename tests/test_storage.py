@@ -582,3 +582,42 @@ def test_store_upgrades_v016_database_without_losing_existing_trading_data(tmp_p
         "paper_risk_settings",
         "price_alerts",
     } <= tables
+
+
+def test_farm_research_runs_persist_update_and_delete(tmp_path):
+    store = MarketStore(tmp_path / "market.db")
+    request = {
+        "activity_name": "Breachstone",
+        "league": "Standard",
+        "runs_completed": 10,
+        "duration_minutes": 60,
+        "entry_cost_per_run_divine": 0.1,
+        "additional_cost_total_divine": 0,
+        "rewards": [
+            {
+                "name": "Splinter",
+                "quantity": 100,
+                "unit_value_divine": 0.01,
+                "value_basis": "completed_trade",
+                "source_note": "",
+            }
+        ],
+    }
+    result = {"total_cost_divine": 1.0, "net_result_divine": 0.0, "roi_pct": 0.0}
+    created = store.create_farm_research_run(request, result)
+    assert created["id"] > 0
+    assert created["request"] == request
+    assert store.list_farm_research_runs()[0]["result"] == result
+
+    changed = {**request, "runs_completed": 12}
+    changed_result = {**result, "net_result_divine": 0.2}
+    updated = store.update_farm_research_run(created["id"], changed, changed_result)
+    assert updated is not None
+    assert updated["request"]["runs_completed"] == 12
+    assert updated["net_result_divine"] == 0.2
+
+    reopened = MarketStore(tmp_path / "market.db")
+    assert reopened.list_farm_research_runs()[0]["request"]["runs_completed"] == 12
+    assert reopened.delete_farm_research_run(created["id"]) is True
+    assert reopened.delete_farm_research_run(created["id"]) is False
+    assert reopened.list_farm_research_runs() == []

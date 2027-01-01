@@ -16,7 +16,7 @@ from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
-    SCHEMA_VERSION = 3
+    SCHEMA_VERSION = 4
 
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
@@ -278,8 +278,29 @@ class MarketStore:
                 """
             )
 
-            # Version 3 adds guided/pro experience settings and the optional league-start guide.
-            # Older databases are upgraded in place by the idempotent CREATE/ALTER statements above.
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS farm_research_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    activity_name TEXT NOT NULL,
+                    league TEXT NOT NULL,
+                    runs_completed INTEGER NOT NULL,
+                    net_result_divine REAL,
+                    request_json TEXT NOT NULL,
+                    result_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_farm_research_runs_updated
+                ON farm_research_runs (updated_at DESC, id DESC)
+                """
+            )
+
+            # Version 4 adds persistent, backup-compatible farm research samples.
             connection.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
 
     def backup_to(self, destination: str | Path) -> Path:
@@ -1084,6 +1105,99 @@ class MarketStore:
     def delete_research_task(self, task_id: int) -> bool:
         with self._connect() as connection:
             cursor = connection.execute("DELETE FROM mod_research_queue WHERE id = ?", (task_id,))
+            return cursor.rowcount > 0
+
+    @staticmethod
+    def _farm_research_run_dict(row: sqlite3.Row) -> dict[str, object]:
+        return {
+            "id": int(row["id"]),
+            "activity_name": str(row["activity_name"]),
+            "league": str(row["league"]),
+            "runs_completed": int(row["runs_completed"]),
+            "net_result_divine": (
+                float(row["net_result_divine"])
+                if row["net_result_divine"] is not None
+                else None
+            ),
+            "request": json.loads(row["request_json"]),
+            "result": json.loads(row["result_json"]),
+            "created_at": str(row["created_at"]),
+            "updated_at": str(row["updated_at"]),
+        }
+
+    def list_farm_research_runs(self, *, limit: int = 100) -> list[dict[str, object]]:
+        if not 1 <= limit <= 500:
+            raise ValueError("limit must be between 1 and 500")
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM farm_research_runs ORDER BY updated_at DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [self._farm_research_run_dict(row) for row in rows]
+
+    def create_farm_research_run(
+        self, request: dict[str, object], result: dict[str, object]
+    ) -> dict[str, object]:
+        request_json = json.dumps(request, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        result_json = json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO farm_research_runs (
+                    activity_name, league, runs_completed, net_result_divine,
+                    request_json, result_json
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(request["activity_name"]),
+                    str(request["league"]),
+                    int(request["runs_completed"]),
+                    result.get("net_result_divine"),
+                    request_json,
+                    result_json,
+                ),
+            )
+            row = connection.execute(
+                "SELECT * FROM farm_research_runs WHERE id = ?", (cursor.lastrowid,)
+            ).fetchone()
+        return self._farm_research_run_dict(row)
+
+    def update_farm_research_run(
+        self, run_id: int, request: dict[str, object], result: dict[str, object]
+    ) -> dict[str, object] | None:
+        request_json = json.dumps(request, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        result_json = json.dumps(result, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE farm_research_runs
+                SET activity_name = ?, league = ?, runs_completed = ?,
+                    net_result_divine = ?, request_json = ?, result_json = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (
+                    str(request["activity_name"]),
+                    str(request["league"]),
+                    int(request["runs_completed"]),
+                    result.get("net_result_divine"),
+                    request_json,
+                    result_json,
+                    run_id,
+                ),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM farm_research_runs WHERE id = ?", (run_id,)
+            ).fetchone()
+        return self._farm_research_run_dict(row)
+
+    def delete_farm_research_run(self, run_id: int) -> bool:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM farm_research_runs WHERE id = ?", (run_id,)
+            )
             return cursor.rowcount > 0
 
     def list_crafting_recipes(self) -> list[dict[str, object]]:
