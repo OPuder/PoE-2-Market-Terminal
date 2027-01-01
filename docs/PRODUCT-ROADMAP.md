@@ -935,7 +935,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 
 
 
-### Farm Research repeated-sample analysis — implementation pending CI (2027-01-01)
+### Farm Research repeated-sample analysis — verified workflow 53198389159 / release v0.1.87 (2027-01-01)
 
 - Added `GET /api/farm-research/summary`, reusing the existing SQLite history without a schema migration.
 - Aggregates separately by activity name, league and the exact non-zero reward-name → valuation-basis signature; it never pools different activities, leagues or price evidence types.
@@ -944,8 +944,17 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Shows a 95% Student-t interval for the mean of saved batch-level net-per-run results only after at least five fully priced batches.
 - The interval is explicitly not a prediction of individual future runs, a drop-rate estimate or a guaranteed outcome. No reward/drop probability is inferred.
 - Added deterministic tests for interval thresholds, incomplete/non-finite samples, activity/league isolation, API persistence and frontend wiring.
-- CI and packaged Windows verification: pending.
+- Workflow `53198389159` passed 297 Python tests at 87% coverage and published v0.1.87 after native build and portable/installer smoke tests.
 
 
-- **Valuation-basis correction:** repeated-sample groups now also require the same reward-name → price-basis signature. Completed trades, asking listings and manual estimates cannot be pooled. The summary shows the basis for each group, and regression tests cover service and persisted API behavior. CI verification pending.
-\n\n### Implementation status — evidence-driven Tablet/Waystone research queue (2027-01-01)\n\n- Background snapshot collection now reconciles saved research tasks against the exact Mod Intelligence combinations collected in that sync.\n- Match identity is family + base + tier + league + complete modifier set; order/case differences do not matter.\n- Fresh listing/completed-trade evidence advances queued or stale tasks to `ready_for_review`. Estimates, stale/future observations and mismatched combinations cannot advance a task.\n- A ready task moves to `stale` when a subsequent sync no longer contains fresh matching evidence. Explicit `observed` and `failed` states remain user-controlled.\n- Queue status/notes persist across database reopen. This does not automate official trade-site searches or any trade execution; Waystone tasks remain manual where no supported feed exists.\n- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53203082961` passed 303 Python tests at 87% coverage. Latest Windows packaging pending.\n\n\n- **Verification update — 2027-01-01:** workflow `53203082961` passed the full quality gate with 303 Python tests, 87% coverage, Ruff, frontend checks, dependency audit and distribution validation. The latest Windows package job is still pending.\n
+- **Valuation-basis correction:** repeated-sample groups require the same reward-name → price-basis signature. Completed trades, asking listings and manual estimates cannot be pooled. The summary shows the basis for each group. Workflow `53198389159` verified the service and persisted API regressions.
+
+
+### Implementation status — evidence-driven Tablet/Waystone research queue (2027-01-01)
+
+- Background snapshot collection now reconciles saved research tasks against the exact Mod Intelligence combinations collected in that sync.
+- Match identity is family + base + tier + league + complete modifier set; order/case differences do not matter.
+- Fresh listing/completed-trade evidence advances queued or stale tasks to `ready_for_review`. Estimates, stale/future observations and mismatched combinations cannot advance a task.
+- A ready task moves to `stale` when a subsequent complete sync no longer contains fresh matching evidence. Partial category failures do not falsely stale tasks. Explicit `observed` and `failed` states remain user-controlled.
+- Queue status/notes persist across database reopen. This does not automate official trade-site searches or any trade execution; Waystone tasks remain manual where no supported feed exists.
+- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53203082961` passed 303 Python tests at 87% coverage. The latest Windows package build is pending.
