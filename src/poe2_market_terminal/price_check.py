@@ -83,7 +83,9 @@ class CandidateReviewRequest(PriceSniperRequest):
 
     sale_price: float | None = Field(default=None, gt=0, le=1_000_000_000)
     sale_currency: str = Field(default="divine", pattern="^(divine|exalted|chaos)$")
-    sale_price_basis: str = Field(default="completed_trade", pattern="^(listing|completed_trade|manual_estimate)$")
+    sale_price_basis: str = Field(
+        default="completed_trade", pattern="^(listing|completed_trade|manual_estimate)$"
+    )
     additional_cost_divine: float = Field(default=0, ge=0, le=1_000_000_000)
     fee_pct: float | None = Field(default=None, ge=0, le=100)
     fixed_fee_sale_currency: float | None = Field(default=None, ge=0, le=1_000_000_000)

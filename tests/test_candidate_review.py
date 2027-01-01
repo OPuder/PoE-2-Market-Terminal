@@ -69,8 +69,13 @@ def test_candidate_review_joins_sniper_exact_mod_evidence_and_profit_scenario():
     ]
 
     result = review_candidate(
-        _request(sale_price=10, sale_currency="divine", sale_price_basis="completed_trade",
-                 fee_pct=10, fixed_fee_sale_currency=0),
+        _request(
+            sale_price=10,
+            sale_currency="divine",
+            sale_price_basis="completed_trade",
+            fee_pct=10,
+            fixed_fee_sale_currency=0,
+        ),
         market,
         mods,
         {"divine": 1.0},
