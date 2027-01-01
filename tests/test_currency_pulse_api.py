@@ -25,13 +25,14 @@ def test_currency_pulse_api_returns_source_backed_signal(tmp_path, monkeypatch):
             )
         )
 
-    response = client.get("/api/market/currency-pulse?league=Standard")
+    response = client.get("/api/market/currency-pulse?league=%20Standard%20")
 
     assert response.status_code == 200
     payload = response.json()
     assert payload["count"] == 1
     assert payload["signals"][0]["signal"] == "buy_watch"
     assert payload["signals"][0]["item_name"] == "Example Catalyst"
+    assert payload["signals"][0]["source"] == "test-exchange-feed"
     assert "not executable" in " ".join(payload["limitations"]).lower()
 
 
@@ -41,3 +42,38 @@ def test_currency_pulse_api_rejects_invalid_threshold(tmp_path, monkeypatch):
         "/api/market/currency-pulse?league=Standard&min_change_pct=120"
     )
     assert response.status_code == 422
+
+
+
+def test_currency_pulse_api_does_not_merge_sources_into_a_false_signal(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "currency-pulse-source-isolation.db")
+    monkeypatch.setattr(main, "store", store)
+    now = datetime.now(UTC)
+    for hour in range(7, 0, -1):
+        store.add_observation(
+            MarketObservation(
+                source="poe.ninja economy API",
+                league="Standard",
+                item_name="Chaos Orb",
+                category=MarketCategory.CURRENCY,
+                price_amount=10,
+                price_currency="Divine",
+                observed_at=now - timedelta(hours=hour),
+            )
+        )
+    store.add_observation(
+        MarketObservation(
+            source="manual listing",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=8,
+            price_currency="Divine",
+            observed_at=now,
+        )
+    )
+
+    response = TestClient(main.app).get("/api/market/currency-pulse?league=Standard")
+
+    assert response.status_code == 200
+    assert response.json()["signals"] == []
