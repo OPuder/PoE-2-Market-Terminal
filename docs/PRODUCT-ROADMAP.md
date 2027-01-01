@@ -970,3 +970,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.93 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
 - **Limits remain explicit:** aggregate listing snapshots are not executable bids/asks, do not guarantee sale proceeds, and do not establish arbitrage or profit.
 
+
+
+### Verified increment — Source-scoped Mod Intelligence valuation (2027-01-01)
+
+- Exact combo statistics now partition by base, league, source, price kind, quote currency, family, tier and the full modifier set.
+- The base-only median is taken from the same source as the target modifier combo. Asking listings from separate providers are never pooled into one premium.
+- Scanner Mod Intelligence context must match the candidate's source as well as exact item identity, league, family, tier, modifier set, price kind and quote currency. No same-source match means no context is attached.
+- Crafting EV returns source-specific market observations and calculates a base premium only when the matching base reference comes from the same source.
+- Validation: workflow `53206475519` passed 314 Python tests at 87% coverage, Ruff, frontend checks, dependency audit and Python distribution validation. Windows package build is pending.
+- This remains market context only; it does not infer crafting probabilities or guaranteed sale proceeds.
+
