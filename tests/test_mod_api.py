@@ -101,7 +101,6 @@ def test_mod_observations_flow_into_league_scoped_combo_valuation_api(tmp_path, 
     assert all(row["sample_count"] == 1 for row in combo_rows)
 
 
-
 def test_mod_valuation_api_keeps_exact_combo_statistics_separate_by_source(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "mod-source-isolation.db")
     monkeypatch.setattr(main, "store", store)
