@@ -411,7 +411,9 @@ def test_poe_ninja_retries_transient_500_without_stale_conditional_headers(monke
 
     class Response:
         status = 200
-        headers = {"Content-Type": "application/json", "ETag": "fresh-etag"}
+
+        def __init__(self):
+            self.headers = {"Content-Type": "application/json", "ETag": "fresh-etag"}
 
         def __enter__(self):
             return self
