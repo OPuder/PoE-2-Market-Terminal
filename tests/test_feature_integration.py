@@ -372,4 +372,3 @@ def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end
     assert opportunity["current_price_divine"] == 6
     assert opportunity["historical_median_divine"] == 10
     assert opportunity["deviation_pct"] == -40
-
