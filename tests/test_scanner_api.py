@@ -117,6 +117,20 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
             )
         )
 
+    store.add_mod_observation(
+        ModComboObservation(
+            source="unrelated source",
+            league="Standard",
+            item_base="Expert Bow",
+            item_family="equipment",
+            mods=["Attack Speed"],
+            price_amount=999,
+            price_currency="Divine",
+            price_kind=PriceKind.LISTING,
+            observed_at=now,
+        )
+    )
+
     response = client.get("/api/scanner/opportunities?league=Standard&min_deviation_pct=15")
 
     assert response.status_code == 200
