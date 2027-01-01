@@ -49,3 +49,46 @@ def test_player_profile_can_be_updated(tmp_path):
     assert updated["divine_orbs"] == 4
     assert updated["exalted_orbs"] == 5
     assert updated["chaos_orbs"] == 6
+
+
+def test_store_migrates_legacy_price_alerts_without_losing_existing_alerts(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy-market.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TABLE price_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_query TEXT NOT NULL,
+                league TEXT NOT NULL,
+                target_divine REAL NOT NULL,
+                max_age_hours INTEGER NOT NULL DEFAULT 24,
+                price_kind TEXT NOT NULL DEFAULT 'any',
+                enabled INTEGER NOT NULL DEFAULT 1,
+                armed INTEGER NOT NULL DEFAULT 1,
+                expires_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            "INSERT INTO price_alerts (item_query, league, target_divine) VALUES (?, ?, ?)",
+            ("Temporalis", "Standard", 12),
+        )
+
+    store = MarketStore(database)
+    alerts = store.list_price_alerts()
+
+    assert len(alerts) == 1
+    assert alerts[0]["item_query"] == "Temporalis"
+    assert alerts[0]["target_divine"] == 12
+    assert alerts[0]["item_base"] == ""
+    assert alerts[0]["item_family"] == ""
+    assert alerts[0]["tier"] is None
+    assert alerts[0]["mods"] == []
+    assert alerts[0]["mods_match"] == "contains"
+
+    reopened = MarketStore(database)
+    assert reopened.list_price_alerts() == alerts
