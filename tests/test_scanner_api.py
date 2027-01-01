@@ -101,7 +101,11 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
     ):
         store.add_mod_observation(
             ModComboObservation(
-                source=f"{league}-{kind.value}",
+                source=(
+                    "verified-listing"
+                    if league == "Standard" and kind == PriceKind.LISTING
+                    else f"{league}-{kind.value}"
+                ),
                 league=league,
                 item_base="Expert Bow",
                 item_family="equipment",
@@ -126,7 +130,7 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
     assert context["sample_count"] == 1
     assert context["median_divine"] == 6
     assert context["price_kind"] == "listing"
-    assert context["source"] == "Standard-listing"
+    assert context["source"] == "verified-listing"
     assert "not a guaranteed sale price" in context["interpretation"]
 
 
