@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -37,6 +38,8 @@ from .price_check import (
 from .scanner import scan_price_deviations
 from .storage import MarketStore
 from .worker import MarketBackgroundWorker
+
+logger = logging.getLogger(__name__)
 
 settings = Settings.from_env()
 store = MarketStore(settings.database_path)
@@ -746,9 +749,14 @@ def sync_poe_ninja() -> dict[str, object]:
         ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Unexpected error while syncing poe.ninja market data")
+        raise HTTPException(
+            status_code=502,
+            detail=f"poe.ninja sync failed unexpectedly: {exc}",
+        ) from exc
     return {
         **result,
-        "price_kind": "listing",
         "rare_items": "Not supplied by the documented public poe.ninja economy API. Paste item text and record a verified asking price in Mod Intelligence.",
     }
 

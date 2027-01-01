@@ -3,7 +3,7 @@ import pytest
 from poe2_market_terminal.poe_ninja import observations_from_overview
 
 
-def test_tablet_overview_creates_listing_and_complete_mod_combo():
+def test_tablet_overview_creates_estimated_value_and_complete_mod_combo():
     payload = {
         "lines": [
             {
@@ -23,7 +23,8 @@ def test_tablet_overview_creates_listing_and_complete_mod_combo():
         primary_currency="divine",
     )
     assert len(market) == 1
-    assert market[0].price_kind.value == "listing"
+    assert market[0].price_kind.value == "estimate"
+    assert combos[0].price_kind.value == "estimate"
     assert market[0].divine_value == 2.5
     assert combos[0].item_base == "Precursor Tablet"
     assert combos[0].mods == ["Area contains an additional Expedition"]
@@ -73,7 +74,7 @@ def test_currency_exchange_overview_creates_currency_listing_observations():
     assert rows[0].price_amount == 0.18
     assert rows[0].price_currency == "Divine Orb"
     assert rows[0].divine_value == 0.18
-    assert rows[0].price_kind.value == "listing"
+    assert rows[0].price_kind.value == "completed_trade"
 
 
 def test_tablet_rows_are_classified_as_tablets_not_uniques():
@@ -334,6 +335,35 @@ def test_poe_ninja_collect_fails_when_exchange_primary_currency_is_unknown():
     with pytest.raises(RuntimeError, match="price currency"):
         MissingPrimaryClient().collect("Standard")
 
+
+def test_poe_ninja_http_500_includes_exact_league_and_category(monkeypatch):
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    from poe2_market_terminal import poe_ninja
+
+    def server_error(request, timeout):
+        raise HTTPError(
+            request.full_url,
+            500,
+            "Internal Server Error",
+            {"Content-Type": "text/plain; charset=utf-8"},
+            BytesIO(b"Internal Server"),
+        )
+
+    monkeypatch.setattr(poe_ninja, "urlopen", server_error)
+
+    with pytest.raises(RuntimeError) as error:
+        poe_ninja.PoeNinjaClient()._get_json(
+            "exchange/current/overview",
+            {"league": "Conquerors of Wraeclast", "type": "Currency"},
+        )
+
+    message = str(error.value)
+    assert "HTTP 500" in message
+    assert "league=Conquerors+of+Wraeclast" in message
+    assert "type=Currency" in message
+    assert "Internal Server" in message
 
 def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monkeypatch):
     from poe2_market_terminal import poe_ninja

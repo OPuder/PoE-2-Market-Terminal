@@ -58,11 +58,57 @@ def test_worker_persists_supported_market_snapshot(tmp_path):
 
     assert result["market_observations_added"] == 1
     assert result["mod_combinations_added"] == 1
+    assert result["price_kind_counts"] == {"listing": 1}
     assert store.count() == 1
     assert store.mod_observation_count() == 1
     assert worker.status()["state"] == "idle"
     assert worker.status()["consecutive_failures"] == 0
 
+
+
+def test_worker_reports_mixed_price_kinds_without_collapsing_estimates(tmp_path):
+    from poe2_market_terminal.market import PriceKind
+
+    class MixedClient:
+        def collect(self, league):
+            return [
+                MarketObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_name="Listed item",
+                    price_amount=2,
+                    price_currency="Divine",
+                    price_kind=PriceKind.LISTING,
+                ),
+                MarketObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_name="Estimated unique",
+                    price_amount=3,
+                    price_currency="Divine",
+                    price_kind=PriceKind.ESTIMATE,
+                ),
+                MarketObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_name="Currency exchange",
+                    price_amount=0.1,
+                    price_currency="Divine",
+                    price_kind=PriceKind.COMPLETED_TRADE,
+                ),
+            ], [], {"Currency": 1, "UniqueWeapons": 1}
+
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "price-kinds.db"),
+        make_settings(tmp_path),
+        MixedClient,
+    )
+    result = worker.run_once()
+    assert result["price_kind_counts"] == {
+        "listing": 1,
+        "estimate": 1,
+        "completed_trade": 1,
+    }
 
 def test_worker_honours_rate_limit_cooldown(tmp_path):
     class LimitedClient:
@@ -322,6 +368,7 @@ def test_partial_sync_api_returns_category_errors_and_worker_status(monkeypatch)
         "league": "Standard",
         "market_observations_added": 12,
         "mod_combinations_added": 3,
+        "price_kind_counts": {},
         "categories": {"Currency": 12, "PrecursorTablets": 3},
         "category_errors": {"Breach": "HTTP 500 Internal Server Error"},
         "partial": True,
@@ -347,7 +394,8 @@ def test_partial_sync_api_returns_category_errors_and_worker_status(monkeypatch)
     assert sync.status_code == 200
     assert sync.json()["partial"] is True
     assert sync.json()["category_errors"] == partial_result["category_errors"]
-    assert sync.json()["price_kind"] == "listing"
+    assert "price_kind" not in sync.json()
+    assert sync.json()["price_kind_counts"] == {}
 
     status = client.get("/api/worker/status")
     assert status.status_code == 200
@@ -365,6 +413,19 @@ def test_sync_api_maps_provider_failure_to_gateway_error(monkeypatch):
     assert response.status_code == 502
     assert "HTTP 500" in response.json()["detail"]
 
+
+
+def test_sync_api_returns_json_gateway_error_for_unexpected_worker_exception(monkeypatch):
+    class BrokenWorker:
+        def run_once(self):
+            raise ValueError("database serialization failed")
+
+    monkeypatch.setattr(main, "market_worker", BrokenWorker())
+    response = TestClient(main.app).post("/api/sources/poe-ninja/sync")
+
+    assert response.status_code == 502
+    assert response.headers["content-type"].startswith("application/json")
+    assert "database serialization failed" in response.json()["detail"]
 
 def test_sync_api_preserves_rate_limit_retry_after(monkeypatch):
     class LimitedWorker:

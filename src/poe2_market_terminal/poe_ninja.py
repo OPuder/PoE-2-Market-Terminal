@@ -129,7 +129,7 @@ def observations_from_overview(
                 price_amount=price,
                 price_currency=currency,
                 divine_value=price if divine else None,
-                price_kind=PriceKind.LISTING,
+                price_kind=PriceKind.ESTIMATE,
             )
         )
         combos.append(
@@ -143,7 +143,7 @@ def observations_from_overview(
                 price_amount=price,
                 price_currency=currency,
                 divine_value=price if divine else None,
-                price_kind=PriceKind.LISTING,
+                price_kind=PriceKind.ESTIMATE,
             )
         )
     return market, combos
@@ -261,7 +261,7 @@ def exchange_observations_from_overview(
                 max_volume_currency=max_volume_name,
                 max_volume_rate=_optional_float(line.get("maxVolumeRate")),
                 sparkline=line.get("sparkline"),
-                price_kind=PriceKind.LISTING,
+                price_kind=PriceKind.COMPLETED_TRADE,
             )
         )
     return result
@@ -300,6 +300,9 @@ class PoeNinjaClient:
             if cached.get("last_modified"):
                 headers["If-Modified-Since"] = str(cached["last_modified"])
         request = Request(url, headers=headers)
+        request_target = path.lstrip("/")
+        if params:
+            request_target = f"{request_target}?{urlencode(params)}"
         try:
             with urlopen(request, timeout=25) as response:
                 raw_body = response.read()
@@ -311,7 +314,7 @@ class PoeNinjaClient:
                     preview = " ".join(preview.split())[:160] or "<empty response>"
                     status = getattr(response, "status", 200)
                     raise RuntimeError(
-                        f"poe.ninja returned invalid JSON for {path} "
+                        f"poe.ninja returned invalid JSON for {request_target} "
                         f"(HTTP {status}, content-type {content_type}); response: {preview}"
                     ) from exc
                 _HTTP_CACHE[url] = {
@@ -325,14 +328,14 @@ class PoeNinjaClient:
                 return cached["payload"]
             if exc.code == 429:
                 raise PoeNinjaRateLimitError(
-                    path, _retry_after_seconds(exc.headers.get("Retry-After"))
+                    request_target, _retry_after_seconds(exc.headers.get("Retry-After"))
                 ) from exc
             raw_body = exc.read()
             content_type = exc.headers.get("Content-Type", "unknown content type")
             preview = raw_body.decode("utf-8", errors="replace").strip()
             preview = " ".join(preview.split())[:160] or "<empty response>"
             raise RuntimeError(
-                f"poe.ninja request failed for {path} "
+                f"poe.ninja request failed for {request_target} "
                 f"(HTTP {exc.code}, content-type {content_type}); response: {preview}"
             ) from exc
         except (URLError, TimeoutError) as exc:

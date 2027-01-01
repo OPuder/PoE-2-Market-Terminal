@@ -109,11 +109,16 @@ class MarketBackgroundWorker:
             for combination in combinations:
                 self.store.add_mod_observation(combination)
             category_errors = dict(getattr(client, "last_collection_errors", {}))
+            price_kind_counts: dict[str, int] = {}
+            for observation in observations:
+                kind = observation.price_kind.value
+                price_kind_counts[kind] = price_kind_counts.get(kind, 0) + 1
             result: dict[str, object] = {
                 "source": "poe.ninja economy API",
                 "league": league,
                 "market_observations_added": len(observations),
                 "mod_combinations_added": len(combinations),
+                "price_kind_counts": price_kind_counts,
                 "categories": category_counts,
                 "category_errors": category_errors,
                 "partial": bool(category_errors),

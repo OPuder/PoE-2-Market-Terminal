@@ -68,7 +68,7 @@
     const details = failedCategories.map((category) => `${category}: ${errors[category]}`);
     const message = failedCategories.length
       ? `Imported ${count} snapshots; failed categories: ${failedCategories.join(", ")}.`
-      : `Imported ${count} poe.ninja listing snapshots.`;
+      : `Imported ${count} poe.ninja market observations.`;
     return { status, details, message, partial: failedCategories.length > 0 };
   };
 

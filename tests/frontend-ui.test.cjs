@@ -111,6 +111,8 @@ test("syncResultSummary distinguishes complete and partial imports and preserves
   assert.equal(complete.partial, false);
   assert.equal(complete.status, "SYNCED · Standard · 17 ITEMS");
   assert.match(complete.message, /Imported 17/);
+  assert.match(complete.message, /market observations/);
+  assert.doesNotMatch(complete.message, /listing snapshots/);
 
   const partial = syncResultSummary({
     league: "Conquerors of Wraeclast",
