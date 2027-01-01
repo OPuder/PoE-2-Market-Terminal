@@ -608,7 +608,7 @@ The following milestones are implemented on `main` and included in release `v0.1
 ## 12. Next delivery sequence — Market Regime to Hideout Warrior cockpit
 
 1. [x] **Market Regime Dashboard v1** — compact dedicated workspace with tracked-market breadth, up/down/flat counts, category median movement, volatility, sample depth and age; uses stored observations only and isolates source, league and quote currency. Remaining: validate against real stored observations and refine thresholds.
-2. [ ] **Currency and item watchlists** — persistent user-selected targets, configurable thresholds and clear last-observed status; reuse existing alert infrastructure rather than duplicate it.
+2. [x] **Currency and item watchlists** — persistent user-selected targets, absolute Divine target and optional additional discount vs a 7-day same-kind median (minimum three comparable observations); clear native quote, Divine conversion, source and freshness. Reuses existing alert infrastructure and does not add polling.
 3. [x] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; signal-family filters, evidence explanations and one-click manual Price Checker navigation. Uses existing stored API results and adds no polling loop.
 4. [ ] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status.
 5. [ ] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
@@ -851,7 +851,9 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [x] Show target in Divine-equivalent units, latest matching observed price, source, timestamp, freshness, active/paused/triggered state and allow pause/resume/remove.
 - [x] Add storage migration for watch type while preserving existing alerts as item watches.
 - [x] Add storage regression tests for currency-vs-item isolation, persistence and invalid currency filters.
-- [ ] Percentage-deviation thresholds, richer currency quote display and packaged Windows interactive acceptance remain follow-up work.
+- [x] Optional historical discount threshold (7-day median, same league/category/item identity and same price kind; at least three prior comparable observations).
+- [x] Preserve and display native currency quote alongside Divine conversion when available.
+- [ ] Packaged Windows interactive acceptance remains follow-up work.
 - [ ] CI quality gate and Windows packaging for this increment pending.
 
 ## 16. UX/UI overhaul — final roadmap workstream

@@ -117,3 +117,31 @@ def test_currency_watch_api_isolates_currency_observations(tmp_path, monkeypatch
     )
     events = client.get("/api/alerts/events").json()
     assert len(events) == 1 and events[0]["source"] == "currency-feed"
+
+ 
+def test_currency_watch_exposes_native_quote_and_optional_divine_conversion(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "currency-watch-quote.db")
+    monkeypatch.setattr(main, "store", store)
+    alert = store.create_price_alert(
+        item_query="Exalted Orb", league="Standard", target_divine=0.1, watch_type="currency"
+    )
+    store.add_observation(
+        MarketObservation(
+            source="currency-feed",
+            league="Standard",
+            item_name="Exalted Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=150,
+            price_currency="Chaos",
+            divine_value=0.08,
+            price_kind=PriceKind.LISTING,
+        )
+    )
+    result = next(
+        item for item in TestClient(main.app).get("/api/alerts").json()
+        if item["id"] == alert["id"]
+    )
+    assert result["last_observed"]["price_amount"] == 150
+    assert result["last_observed"]["price_currency"] == "Chaos"
+    assert result["last_observed"]["price_divine"] == 0.08
+    assert result["last_observed"]["category"] == "currency"

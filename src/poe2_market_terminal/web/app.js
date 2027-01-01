@@ -391,11 +391,13 @@ function renderWatchlist() {
   container.innerHTML = entries.map((entry) => {
     const kind = entry.watch_type === "currency" ? "Currency" : "Item";
     const last = entry.last_observed;
-    const price = !last ? "No observation yet" : (last.price_divine == null ? Number(last.price_amount).toLocaleString() + " " + escapeHtml(last.price_currency) : Number(last.price_divine).toFixed(3) + " DIV");
+    const nativePrice = last ? Number(last.price_amount).toLocaleString(undefined, {maximumFractionDigits: 4}) + " " + escapeHtml(last.price_currency) : "";
+    const price = !last ? "No observation yet" : (last.price_divine == null ? nativePrice + " · not normalized" : (last.price_currency.toLowerCase().includes("divine") ? nativePrice : nativePrice + " (≈ " + Number(last.price_divine).toFixed(3) + " DIV)"));
     const freshness = last ? titleCase(last.freshness) : "Unavailable";
     const source = last ? " · " + escapeHtml(last.source) + " · " + escapeHtml(niceDate(last.observed_at)) : "";
     const status = !entry.enabled ? "Paused" : (entry.armed ? "Active · waiting for target" : "Triggered · re-arms after price rises above target");
-    return '<article class="panel" style="padding:14px;margin-bottom:8px"><div class="panel-head"><div><span class="optional-label">' + kind.toUpperCase() + '</span><h3>' + escapeHtml(entry.item_query) + '</h3><p>' + escapeHtml(entry.league) + ' · ' + escapeHtml(titleCase(entry.price_kind)) + '</p></div><strong>' + Number(entry.target_divine).toFixed(3) + ' DIV</strong></div><p class="settings-help">Last price: <b>' + price + '</b> · ' + freshness + source + '</p><p class="settings-help">' + status + ' · max age ' + entry.max_age_hours + 'h</p><div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="' + entry.id + '" data-enabled="' + (entry.enabled ? "true" : "false") + '">' + (entry.enabled ? "Pause" : "Resume") + '</button><button class="button button-secondary" type="button" data-alert-delete="' + entry.id + '">Remove</button></div></article>';
+    const medianRule = entry.min_discount_pct == null ? "" : " · additionally ≥" + Number(entry.min_discount_pct).toFixed(1) + "% below the 7-day median (3+ comparable samples)";
+    return '<article class="panel" style="padding:14px;margin-bottom:8px"><div class="panel-head"><div><span class="optional-label">' + kind.toUpperCase() + '</span><h3>' + escapeHtml(entry.item_query) + '</h3><p>' + escapeHtml(entry.league) + ' · ' + escapeHtml(titleCase(entry.price_kind)) + '</p></div><strong>' + Number(entry.target_divine).toFixed(3) + ' DIV</strong></div><p class="settings-help">Last price: <b>' + price + '</b> · ' + freshness + source + '</p><p class="settings-help">' + status + ' · max age ' + entry.max_age_hours + 'h' + medianRule + '</p><div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="' + entry.id + '" data-enabled="' + (entry.enabled ? "true" : "false") + '">' + (entry.enabled ? "Pause" : "Resume") + '</button><button class="button button-secondary" type="button" data-alert-delete="' + entry.id + '">Remove</button></div></article>';
   }).join("");
 }
 function playAlertSound() {
@@ -1087,12 +1089,13 @@ $("#crafting-delete-strategies")?.addEventListener("click", async () => {
 $("#watchlist-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget; const data = new FormData(form);
-  const payload = {watch_type:String(data.get("watch_type") || "item"),item_query:String(data.get("item_query") || "").trim(),league:String(data.get("league") || "").trim(),target_divine:Number(data.get("target_divine")),max_age_hours:Number(data.get("max_age_hours") || 24),price_kind:String(data.get("price_kind") || "any")};
+  const discountValue = String(data.get("min_discount_pct") || "").trim();
+  const payload = {watch_type:String(data.get("watch_type") || "item"),item_query:String(data.get("item_query") || "").trim(),league:String(data.get("league") || "").trim(),target_divine:Number(data.get("target_divine")),min_discount_pct:discountValue ? Number(discountValue) : null,max_age_hours:Number(data.get("max_age_hours") || 24),price_kind:String(data.get("price_kind") || "any")};
   const feedback = $("#watchlist-feedback"); feedback.textContent = "Saving watch…";
   try {
     const response = await fetch("/api/alerts", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not save watch.");
-    form.elements.item_query.value = ""; form.elements.target_divine.value = "";
+    form.elements.item_query.value = ""; form.elements.target_divine.value = ""; form.elements.min_discount_pct.value = "";
     feedback.textContent = "Watch saved. It will use the next qualifying observation; no extra polling was started.";
     await reloadAlerts(); toast("Watchlist entry saved.");
   } catch (error) { feedback.textContent = String(error.message || "Could not save watch."); }

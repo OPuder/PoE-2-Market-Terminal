@@ -356,3 +356,48 @@ def test_currency_watch_rejects_item_specific_filters(tmp_path):
             watch_type="currency",
             item_base="Expert Ring",
         )
+
+ 
+def test_watchlist_historical_discount_requires_three_same_kind_comparables(tmp_path):
+    store = MarketStore(tmp_path / "watch-discount.db")
+    alert = store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=20,
+        min_discount_pct=20,
+    )
+    for price in (10, 11, 12):
+        store.add_observation(make_observation(price=price))
+    store.add_observation(make_observation(price=8.5))
+    events = store.list_price_alert_events()
+    assert len(events) == 1
+    assert events[0]["alert_id"] == alert["id"]
+    assert events[0]["historical_median_divine"] == 11
+    assert round(events[0]["discount_pct"], 1) == 22.7
+
+
+def test_watchlist_historical_discount_ignores_other_price_kind_and_estimates(tmp_path):
+    store = MarketStore(tmp_path / "watch-discount-kind.db")
+    store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=20,
+        min_discount_pct=20,
+    )
+    for price in (10, 11, 12):
+        store.add_observation(make_observation(price=price, kind=PriceKind.COMPLETED_TRADE))
+    store.add_observation(make_observation(price=5))
+    assert store.list_price_alert_events() == []
+
+
+def test_watchlist_discount_threshold_waits_for_three_historical_samples(tmp_path):
+    store = MarketStore(tmp_path / "watch-discount-thin.db")
+    store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=20,
+        min_discount_pct=20,
+    )
+    store.add_observation(make_observation(price=10))
+    store.add_observation(make_observation(price=8))
+    assert store.list_price_alert_events() == []

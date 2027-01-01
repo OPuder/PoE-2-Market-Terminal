@@ -219,6 +219,7 @@ class PriceAlertCreateRequest(BaseModel):
     mods: list[str] = Field(default_factory=list, max_length=12)
     mods_match: str = Field(default="contains", pattern="^(contains|exact)$")
     watch_type: str = Field(default="item", pattern="^(item|currency)$")
+    min_discount_pct: float | None = Field(default=None, gt=0, le=95)
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 
@@ -888,6 +889,7 @@ def list_price_alerts() -> list[dict[str, object]]:
             "price_divine": latest.normalized_divine(),
             "price_amount": latest.price_amount,
             "price_currency": latest.price_currency,
+            "category": latest.category.value,
             "price_kind": latest.price_kind.value,
             "source": latest.source,
             "observed_at": observed_at.isoformat(),
