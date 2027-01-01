@@ -166,6 +166,11 @@ class MarketStore:
                     target_divine REAL NOT NULL,
                     max_age_hours INTEGER NOT NULL DEFAULT 24,
                     price_kind TEXT NOT NULL DEFAULT 'any',
+                    item_base TEXT NOT NULL DEFAULT '',
+                    item_family TEXT NOT NULL DEFAULT '',
+                    tier INTEGER,
+                    mods_json TEXT NOT NULL DEFAULT '[]',
+                    mods_match TEXT NOT NULL DEFAULT 'contains',
                     enabled INTEGER NOT NULL DEFAULT 1,
                     armed INTEGER NOT NULL DEFAULT 1,
                     expires_at TEXT,
@@ -174,6 +179,11 @@ class MarketStore:
                 )
                 """
             )
+            alert_columns = {row["name"] for row in connection.execute("PRAGMA table_info(price_alerts)")}
+            for column, definition in (("item_base", "TEXT NOT NULL DEFAULT ''"), ("item_family", "TEXT NOT NULL DEFAULT ''"), ("tier", "INTEGER"), ("mods_json", "TEXT NOT NULL DEFAULT '[]'"), ("mods_match", "TEXT NOT NULL DEFAULT 'contains'")):
+                if column not in alert_columns:
+                    connection.execute(f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}")
+
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS price_alert_events (
@@ -289,6 +299,16 @@ class MarketStore:
                 continue
             if str(alert["item_query"]).casefold() not in observation.item_name.casefold():
                 continue
+            if alert["item_base"] and str(alert["item_base"]).casefold() != str(observation.item_base or "").casefold():
+                continue
+            if alert["item_family"] and str(alert["item_family"]).casefold() != str(observation.item_family or "").casefold():
+                continue
+            if alert["tier"] is not None and int(alert["tier"]) != observation.tier:
+                continue
+            required_mods = {str(mod).strip().casefold() for mod in json.loads(alert["mods_json"])}
+            observed_mods = {str(mod).strip().casefold() for mod in observation.mods}
+            if required_mods and (observed_mods != required_mods if alert["mods_match"] == "exact" else not required_mods.issubset(observed_mods)):
+                continue
             if alert["price_kind"] != "any" and alert["price_kind"] != observation.price_kind.value:
                 continue
             if age_hours > int(alert["max_age_hours"]):
@@ -338,6 +358,11 @@ class MarketStore:
             "target_divine": float(row["target_divine"]),
             "max_age_hours": int(row["max_age_hours"]),
             "price_kind": str(row["price_kind"]),
+            "item_base": str(row["item_base"]),
+            "item_family": str(row["item_family"]),
+            "tier": row["tier"],
+            "mods": json.loads(row["mods_json"]),
+            "mods_match": str(row["mods_match"]),
             "enabled": bool(row["enabled"]),
             "armed": bool(row["armed"]),
             "expires_at": row["expires_at"],
@@ -353,6 +378,11 @@ class MarketStore:
         target_divine: float,
         max_age_hours: int = 24,
         price_kind: str = "any",
+        item_base: str = "",
+        item_family: str = "",
+        tier: int | None = None,
+        mods: list[str] | None = None,
+        mods_match: str = "contains",
         expires_in_days: int | None = None,
     ) -> dict[str, object]:
         clean_query = item_query.strip()
@@ -363,6 +393,13 @@ class MarketStore:
             raise ValueError("Target must be positive and maximum data age must be 1–720 hours.")
         if price_kind not in {"any", "listing", "completed_trade"}:
             raise ValueError("Unsupported alert price type.")
+        if item_family not in {"", "equipment", "tablet", "waystone"} or (tier is not None and not 1 <= tier <= 20):
+            raise ValueError("Invalid item family or tier.")
+        if mods_match not in {"contains", "exact"}:
+            raise ValueError("Modifier matching must be contains or exact.")
+        clean_mods = list(dict.fromkeys(str(mod).strip() for mod in (mods or []) if str(mod).strip()))
+        if len(clean_mods) > 12 or any(len(mod) > 200 for mod in clean_mods):
+            raise ValueError("Use up to 12 modifier lines, each no longer than 200 characters.")
         if expires_in_days is not None and not 1 <= expires_in_days <= 365:
             raise ValueError("Alert expiry must be between 1 and 365 days.")
         expires_at = (
@@ -375,10 +412,11 @@ class MarketStore:
                 """
                 INSERT INTO price_alerts (
                     item_query, league, target_divine, max_age_hours,
-                    price_kind, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    price_kind, item_base, item_family, tier, mods_json, mods_match, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (clean_query, clean_league, target_divine, max_age_hours, price_kind, expires_at),
+                (clean_query, clean_league, target_divine, max_age_hours, price_kind,
+                 item_base.strip(), item_family, tier, json.dumps(clean_mods), mods_match, expires_at),
             )
             row = connection.execute(
                 "SELECT * FROM price_alerts WHERE id = ?", (cursor.lastrowid,)
