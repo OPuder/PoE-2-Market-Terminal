@@ -876,9 +876,7 @@ def create_farm_research_run(request: FarmRunEconomicsRequest) -> dict[str, obje
 
 
 @app.put("/api/farm-research/runs/{run_id}")
-def update_farm_research_run(
-    run_id: int, request: FarmRunEconomicsRequest
-) -> dict[str, object]:
+def update_farm_research_run(run_id: int, request: FarmRunEconomicsRequest) -> dict[str, object]:
     result = calculate_farm_run_economics(request)
     saved = store.update_farm_research_run(run_id, request.model_dump(), result)
     if saved is None:
