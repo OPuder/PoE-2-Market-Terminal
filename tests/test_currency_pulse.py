@@ -145,7 +145,9 @@ def test_currency_pulse_does_not_mix_sources_for_the_same_item():
 
     result = scan_currency_pulse(rows, league="Standard", now=now)
 
-    assert result == []
+    assert len(result) == 1
+    assert result[0]["source"] == "poe.ninja economy API"
+    assert result[0]["signal"] == "neutral"
 
 
 def test_currency_pulse_ignores_non_finite_latest_prices():
@@ -164,4 +166,8 @@ def test_currency_pulse_ignores_non_finite_latest_prices():
     ]
     rows.append(rows[-1].model_copy(update={"price_amount": float("inf"), "observed_at": now}))
 
-    assert scan_currency_pulse(rows, league="Standard", now=now) == []
+    result = scan_currency_pulse(rows, league="Standard", now=now)
+    assert len(result) == 1
+    assert result[0]["price"] == 10
+    assert result[0]["signal"] == "neutral"
+    assert result[0]["sample_count"] == 6
