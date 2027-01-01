@@ -26,6 +26,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 | Market scanner | UI loads `/api/scanner/opportunities`; backend compares fresh listings with per-asset historical baselines and league-scoped FX. | Scanner tests and end-to-end worker/price-check integration tests exist. Estimates are excluded from actionable listing signals. | Implemented; desktop verification open |
 | Mod intelligence | `mod-lab.js` loads `/api/mods/valuations`; item parsing uses `/api/mods/parse-item`; manual observations and regex use `/api/mods/observations` and `/api/mods/regex`. Tablet/Waystone combinations can enter research queue. | Tests cover exact combination matching, persistence, API and scanner integration. Sample counts and exact identity matter; thin samples are not reliable market prices. | Implemented; desktop verification open |
 | Crafting EV | Form → `/api/crafting/ev`; dynamic outcome editor supports 2–10 mutually exclusive outcomes; strategies save/load/compare/delete through `/api/crafting/recipes` and SQLite. | Calculation uses user-entered outcome probabilities and expected sale values. It does **not** discover true affix odds or guarantee sale prices. Exact market context is reference-only. Batch-size helper uses manually entered inventory dimensions. | Partially connected — probability source remains manual |
+| Farm run economics | Manual completed-run sample form → `/api/farm-research/calculate` → pure calculator. No persistence or external drop feed. | Calculates total cost, known reward subtotal, net/ROI only when every non-zero reward is valued, and per-hour only when duration is supplied. Every reward carries its valuation basis. Does not infer future yield/drop odds. | Partially connected — manual sample only |
 | Watchlist | Form and controls use `/api/alerts` CRUD; worker evaluates watch targets against fresh observations and persists events; UI reads `/api/alerts/events`. | Watchlist and alert tests exist. Must verify actual refresh cycle, edit/delete, event read state and deduplication in Windows. | Implemented; desktop verification open |
 | Alerts / notifications | Alert rules/events use API + SQLite. `notifyAlertHit()` sends a desktop notification when permission and preference allow it, and calls `playAlertSound()` when sound is enabled; the test button exercises both paths. | Sound is synthesized locally with Web Audio. Browser/host permission and audio autoplay policy can still block delivery; real packaged Windows delivery and background/minimized behavior remain unverified. One settings description is stale: it says notifications are an upcoming system although the code already sends them. | Implemented; desktop verification open |
 | Paper portfolio | Profile/stash → `/api/profile`; initialize/trades → `/api/paper/initialize`, `/api/paper/trades`; risk settings → `/api/paper/risk-settings`; portfolio reads `/api/paper`. SQLite stores wallet, ledger and settings. | Portfolio, risk, FX and frontend guardrail tests exist. This is simulated paper trading only. Recent guardrail wiring is in commit `7e529a8`; desktop check remains open. | Implemented; desktop verification open |
@@ -59,6 +60,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 - Scanner and regime: `tests/test_scanner.py`, `tests/test_scanner_api.py`, `tests/test_market_regime.py`, `tests/test_market_regime_api.py`.
 - Mod intelligence: `tests/test_mod_valuation.py`, `tests/test_mod_api.py`, `tests/test_mod_storage.py`.
 - Crafting: `tests/test_crafting_ev.py`, `tests/test_research_queue.py`.
+- Farm sample economics: `tests/test_farm_research.py`.
 - Alerts: `tests/test_price_alerts.py`, `tests/test_price_alerts_api.py`.
 - Portfolio and risk: `tests/test_paper_trading.py`, `tests/test_paper_api.py`.
 - Settings and desktop: `tests/test_settings.py`, `tests/test_desktop_app.py`, `tests/test_launcher.py`.
@@ -67,7 +69,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 
 1. Verify the newly wired Guided/Pro mode and League-start guide in the packaged app; correct any remaining notification/sound delivery issues found on Windows.
 2. Diagnose the reported poe.ninja HTTP 500 using the exact endpoint, query, headers, response body and Windows environment; improve diagnostics without masking provider errors.
-3. Close remaining crafting/research gaps while keeping probabilities and expected sale prices explicitly user-supplied until trustworthy source data exists.
+3. Extend Farm Research with persisted run history and backup/restore coverage; only add reward-source integrations when supported by documented, reliable data. Keep probabilities and expected sale prices explicitly evidence-based.
 4. Verify alerts/watchlists, league/settings propagation and portfolio guardrails across the full worker → storage → API → UI path.
 5. Complete migration/backup/restore and real packaged Windows startup/update acceptance.
 6. Only after the above is closed, perform the final visual UX overhaul and guided user review.
@@ -76,4 +78,3 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 
 The final user checklist will be a short guided walkthrough with exact workspace, action, required data, expected result and known automated coverage. It will be prepared after the functional gaps are closed so the user does not need to reverse-engineer the application.
 
-| Farm run economics | Manual completed-run sample form → `/api/farm-research/calculate` → pure calculator. No persistence or external drop feed. | Calculates total cost, known reward subtotal, net/ROI only when every non-zero reward is valued, and per-hour only when duration is supplied. Every reward carries its valuation basis. Does not infer future yield/drop odds. | Partially connected — manual sample only |
