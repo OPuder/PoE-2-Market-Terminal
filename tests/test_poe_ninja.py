@@ -531,3 +531,44 @@ def test_exchange_parser_drops_non_finite_optional_liquidity_values():
     assert rows[0].price_amount == 0.4
     assert rows[0].volume_primary_value is None
     assert rows[0].max_volume_rate is None
+
+
+
+def test_collect_reports_malformed_secondary_category_payloads_as_partial_errors():
+    from poe2_market_terminal.poe_ninja import EXCHANGE_TYPES, ITEM_TYPES, PoeNinjaClient
+
+    class MalformedClient(PoeNinjaClient):
+        def _get_json(self, path, params=None):
+            category = params["type"]
+            if category == "Currency":
+                return {
+                    "core": {
+                        "primary": "divine",
+                        "items": [{"id": "divine", "name": "Divine Orb"}],
+                    },
+                    "lines": [],
+                }
+            if category in {"Breach", "UniqueWeapons"}:
+                return {"lines": "not-an-array"}
+            return {"lines": []}
+
+    client = MalformedClient()
+    market, combos, counts = client.collect("Standard")
+
+    assert market == []
+    assert combos == []
+    assert set(counts) == (set(EXCHANGE_TYPES) | set(ITEM_TYPES)) - {"Breach", "UniqueWeapons"}
+    assert set(client.last_collection_errors) == {"Breach", "UniqueWeapons"}
+    assert "lines array" in client.last_collection_errors["Breach"]
+    assert "lines array" in client.last_collection_errors["UniqueWeapons"]
+
+
+def test_collect_fails_when_required_currency_payload_has_wrong_shape():
+    from poe2_market_terminal.poe_ninja import PoeNinjaClient
+
+    class MalformedCurrencyClient(PoeNinjaClient):
+        def _get_json(self, path, params=None):
+            return {"lines": "not-an-array"}
+
+    with pytest.raises(RuntimeError, match="Required poe.ninja Currency category failed"):
+        MalformedCurrencyClient().collect("Standard")
