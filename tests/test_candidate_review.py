@@ -116,7 +116,7 @@ def test_candidate_review_api_reads_both_histories_and_fresh_fx(tmp_path, monkey
     monkeypatch.setattr(main, "store", store)
     store.add_observation(_market_observation(10))
     store.add_mod_observation(_mod_observation(12))
-    monkeypatch.setattr(store, "get_currency_rates", lambda max_age_hours=24: {"divine": 1.0})
+    monkeypatch.setattr(store, "get_currency_rates", lambda max_age_hours=24, league=None: {"divine": 1.0})
 
     response = TestClient(main.app).post(
         "/api/price-check/review",

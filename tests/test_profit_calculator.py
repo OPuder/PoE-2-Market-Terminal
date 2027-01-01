@@ -115,7 +115,7 @@ def test_profit_calculator_api_uses_only_fresh_store_rates(monkeypatch):
     monkeypatch.setattr(
         main.store,
         "get_currency_rates",
-        lambda max_age_hours=24.0: {"divine": 1.0, "chaos": 0.02},
+        lambda max_age_hours=24.0, league=None: {"divine": 1.0, "chaos": 0.02},
     )
     response = TestClient(main.app).post(
         "/api/profit/calculate",
@@ -160,7 +160,7 @@ def test_profit_calculator_api_uses_market_fx_freshness_window(monkeypatch):
     monkeypatch.setattr(
         main.store,
         "get_currency_rates",
-        lambda max_age_hours=24.0: calls.append(max_age_hours) or {"divine": 1.0},
+        lambda max_age_hours=24.0, league=None: calls.append(max_age_hours) or {"divine": 1.0},
     )
     response = TestClient(main.app).post(
         "/api/profit/calculate",

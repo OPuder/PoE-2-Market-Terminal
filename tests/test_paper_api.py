@@ -10,6 +10,13 @@ from poe2_market_terminal.storage import MarketStore
 def test_paper_wallet_api_initializes_and_books_buy_sell(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-api.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Test League",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
 
     profile = client.put(
@@ -237,6 +244,13 @@ def test_paper_api_does_not_value_wallet_with_stale_fx_or_allow_currency_trade(
 ):
     store = MarketStore(tmp_path / "paper-stale-fx-api.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Test League",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
     client.put(
         "/api/profile",
