@@ -75,4 +75,7 @@ def test_currency_pulse_api_does_not_merge_sources_into_a_false_signal(tmp_path,
     response = TestClient(main.app).get("/api/market/currency-pulse?league=Standard")
 
     assert response.status_code == 200
-    assert response.json()["signals"] == []
+    signals = response.json()["signals"]
+    assert len(signals) == 1
+    assert signals[0]["source"] == "poe.ninja economy API"
+    assert signals[0]["signal"] == "neutral"
