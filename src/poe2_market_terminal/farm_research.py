@@ -6,6 +6,11 @@ economics only when all reward values are supplied and labels their price basis.
 
 from __future__ import annotations
 
+import math
+from collections import defaultdict
+from statistics import mean, median, stdev
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -120,3 +125,114 @@ def calculate_farm_run_economics(request: FarmRunEconomicsRequest) -> dict[str, 
         "sample_basis": seconds_basis,
         "automatic_farming_or_trading": False,
     }
+
+
+
+def summarize_farm_research_history(
+    samples: list[dict[str, Any]],
+    *,
+    minimum_samples: int = 5,
+) -> list[dict[str, object]]:
+    """Summarize repeated, fully priced batch samples without forecasting future drops.
+
+    Each saved record is one independent batch-level observation. The confidence
+    interval describes the mean of those recorded batch means, not individual
+    runs, future yield, or the probability of receiving a reward.
+    """
+    if minimum_samples < 2:
+        raise ValueError("minimum_samples must be at least 2")
+
+    groups: dict[tuple[str, str], dict[str, Any]] = {}
+    for sample in samples:
+        request = sample.get("request")
+        result = sample.get("result")
+        if not isinstance(request, dict) or not isinstance(result, dict):
+            continue
+        activity = str(request.get("activity_name") or "").strip()
+        league = str(request.get("league") or "").strip()
+        if not activity or not league:
+            continue
+        key = (activity.casefold(), league.casefold())
+        group = groups.setdefault(
+            key,
+            {
+                "activity_name": activity,
+                "league": league,
+                "sample_count": 0,
+                "priced_values": [],
+                "priced_runs": 0,
+                "unpriced_sample_count": 0,
+                "total_runs_recorded": 0,
+            },
+        )
+        group["sample_count"] += 1
+        runs = request.get("runs_completed")
+        if isinstance(runs, int) and not isinstance(runs, bool) and runs > 0:
+            group["total_runs_recorded"] += runs
+        value = result.get("net_per_run_divine")
+        complete = result.get("valuation_complete") is True
+        if (
+            complete
+            and isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(float(value))
+        ):
+            group["priced_values"].append(float(value))
+            if isinstance(runs, int) and not isinstance(runs, bool) and runs > 0:
+                group["priced_runs"] += runs
+        else:
+            group["unpriced_sample_count"] += 1
+
+    t_critical_95 = {
+        4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306,
+        9: 2.262, 10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160,
+        14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101,
+        19: 2.093, 20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069,
+        24: 2.064, 25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048,
+        29: 2.045,
+    }
+    summaries: list[dict[str, object]] = []
+    for group in groups.values():
+        values = group["priced_values"]
+        count = len(values)
+        average = mean(values) if values else None
+        spread = stdev(values) if count >= 2 else None
+        interval = None
+        if count >= minimum_samples and spread is not None and average is not None:
+            critical = t_critical_95.get(count - 1, 1.96)
+            margin = critical * spread / math.sqrt(count)
+            interval = {
+                "lower": round(average - margin, 6),
+                "upper": round(average + margin, 6),
+                "confidence_level": 0.95,
+                "method": "Student t interval across saved batch means",
+            }
+        summaries.append(
+            {
+                "activity_name": group["activity_name"],
+                "league": group["league"],
+                "sample_count": group["sample_count"],
+                "priced_sample_count": count,
+                "unpriced_sample_count": group["unpriced_sample_count"],
+                "total_runs_recorded": group["total_runs_recorded"],
+                "priced_runs": group["priced_runs"],
+                "mean_net_per_run_divine": round(average, 6) if average is not None else None,
+                "median_net_per_run_divine": round(median(values), 6) if values else None,
+                "min_net_per_run_divine": round(min(values), 6) if values else None,
+                "max_net_per_run_divine": round(max(values), 6) if values else None,
+                "sample_standard_deviation": round(spread, 6) if spread is not None else None,
+                "confidence_interval_95": interval,
+                "status": "sufficient_repeated_samples" if interval is not None else "insufficient_samples",
+                "interpretation": (
+                    "Interval describes the mean of saved, fully priced batch results only. "
+                    "It is not a forecast, drop-rate estimate, or guarantee for future runs."
+                ),
+            }
+        )
+    return sorted(
+        summaries,
+        key=lambda item: (
+            str(item["activity_name"]).casefold(),
+            str(item["league"]).casefold(),
+        ),
+    )
