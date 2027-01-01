@@ -712,11 +712,12 @@ Keep the quality gate running for code, tests and documentation, but publish a W
 
 ### Verified increments (2027-01-01)
 
-- [x] Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API integration; workflow #476 passed.
-- [x] Release detector unit tests for application vs. documentation/test/CI-only changes; workflow #476 confirmed a test-only push skipped Windows packaging.
-- [x] SQLite close/reopen preservation across player stash, app settings/hotkey, risk settings, paper wallet/transactions, alerts/events, market/mod history, research queue and crafting recipes; workflow #478 passed (182 Python tests, 85% coverage).
+- [x] Scanner and Mod Intelligence APIs default to the selected active league and support explicit league overrides; workflow #486 passed the cross-feature regression test.
+- [x] Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API integration; workflow #486 passed.
+- [x] Release detector tests compare all unreleased changes since the latest published stable tag; workflow #486 verified that pending app changes still trigger a release after a test-only follow-up commit.
+- [x] SQLite close/reopen preservation across player stash, app settings/hotkey, risk settings, paper wallet/transactions, alerts/events, market/mod history, research queue and crafting recipes; workflow #486 passed (186 Python tests, 85% coverage).
 - [ ] Broader historical database migrations, backup/restore and cross-version upgrade preservation remain open.
-- [ ] Resolve the HTTP 403 release-publishing failure observed after the successful Windows package smoke in run #471 before the next application release.
+- [x] Revalidate Windows release publication after the HTTP 403 in run #471; workflow #486 successfully built, smoke-tested and published v0.1.44 with portable ZIP and installer EXE.
 
 **Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.
 

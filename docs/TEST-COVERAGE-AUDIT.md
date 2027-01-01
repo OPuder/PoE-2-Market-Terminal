@@ -8,14 +8,14 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Latest verified quality run **#478**, commit `a235003ffc1d7289bc46f4ac4fc71fd837164122`: **182 Python tests passed**, 5 warnings.
+- Latest verified quality run **#486**, commit `de90cc2dcc05e80174fcba36c8ea078d42c1ac07`: **186 Python tests passed**, 5 warnings.
 - Total measured Python coverage: **85%** (1,793 statements; 203 missed; 542 branches; 116 partial branches).
-- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #478 confirms the overall total).
+- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%** (per-module figures remain from the detailed module report; run #486 confirms the overall total).
 - Frontend utility behavior tests, including complete vs partial sync-result summaries, passed; the workflow does not currently publish a separate Node test count.
-- Ruff check/format, frontend syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #478.
-- Run #476 verified the worker → SQLite → scanner → Mod Intelligence → Market Regime API integration and the release-detector tests. The release detector correctly skipped Windows packaging for test-only changes.
-- Windows native build, portable/installer assembly and package smoke passed in run #471, including silent install/uninstall and user-data preservation. The subsequent release-publish step failed with HTTP 403 (GitHub integration permission); no v0.1.44 was published. Revalidate release publishing before the next app release.
-- Latest published release remains **v0.1.43** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.43)), with the required portable ZIP and installer EXE. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
+- Ruff check/format, frontend utility behavior and syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed in #486.
+- Run #486 verified the worker → SQLite → scanner → Mod Intelligence → Market Regime API integration, selected-league filtering for Scanner and Mod Intelligence, and release-detector behavior across the unreleased diff since the latest stable tag.
+- Windows native build, portable/installer assembly, package smoke and release publication all passed in run #486. Both v0.1.44 assets were published after smoke tests; this also revalidated release publishing after the HTTP 403 seen in run #471.
+- Latest published release is **v0.1.44** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.44)), with the required portable ZIP and installer EXE. These CI checks do not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
 
 ## Backend modules and test mapping
 
@@ -45,12 +45,12 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Work completed in this audit pass
 
-## Latest verified increments — workflow #476 and #478
+## Latest verified increments — workflow #486
 
 - Worker snapshot → SQLite → scanner → Mod Intelligence → Market Regime API is covered by `test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api`; run #476 passed the complete quality gate.
 - Release selection is covered by `tests/test_release_detection.py`: application/installer inputs trigger a release, while docs/tests/CI-only changes do not; the GitHub Actions output newline is tested. Run #476 logged no application files and skipped Windows packaging.
-- `test_store_reopen_preserves_trading_settings_history_and_research` closes and reopens the SQLite database and verifies persisted player stash, settings/hotkey state, risk settings, paper wallet and ledger, alert/event, market/mod history, research queue and crafting recipe. Run #478 passed this test.
-- Current verified suite: **182 Python tests, 85% coverage** (run #478). The release-publish permission issue from #471 remains open; package assembly and smoke succeeded, publishing did not.
+- `test_store_reopen_preserves_trading_settings_history_and_research` closes and reopens the SQLite database and verifies persisted player stash, settings/hotkey state, risk settings, paper wallet and ledger, alert/event, market/mod history, research queue and crafting recipe. Run #486 passed this test.
+- Current verified suite: **186 Python tests, 85% coverage** (run #486). Windows build, portable/installer smoke tests and release publication all succeeded; v0.1.44 is published.
 
 - Added API/UI regression coverage for partial poe.ninja sync results: category errors survive the sync endpoint and worker-status response, provider HTTP 500 maps to a gateway error, `Retry-After` survives rate limiting, and the frontend distinguishes partial from complete syncs. Workflow #465 verified these additions.
 
@@ -66,13 +66,12 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Immediate priorities
 
-1. **P0 — Release publishing:** run #471 built and smoke-tested both Windows artifacts but failed to publish with HTTP 403. Resolve/revalidate GitHub release permissions on the next application change before claiming a new release.
-2. **P0 — In-game Price Checker:** parser/API/hotkey/clipboard regression tests pass. Still required: actual PoE item copy on Windows and verification that the correct league and official trade search open.
+1. **P0 — In-game Price Checker:** parser/API/hotkey/clipboard regression tests pass. Still required: actual PoE item copy on Windows and verification that the correct league and official trade search open.
 3. **P0 — Windows app startup and updater:** desktop/launcher tests pass. Still required: real interactive startup and an in-place update with user data preserved.
 4. **P1 — Feature interactions:** settings/league propagation; worker → storage → scanner/alerts/market regime/mod intelligence; paper wallet ↔ FX ↔ risk settings; saved crafting strategy ↔ exact mod valuation; sync partial-success API/UI propagation.
 5. **P1 — Database upgrades:** create databases from supported prior schemas, migrate, reopen and verify user data/settings/ledger/history remain intact.
 6. **P1 — Frontend behavior:** test actual user actions and API response states, not syntax alone.
-7. **P2 — Final Windows acceptance:** installer and portable CI smoke plus interactive acceptance on a real user machine.
+7. **P2 — Final Windows acceptance:** installer and portable CI smoke plus interactive acceptance on a real user machine. Release publication is revalidated by #486; real interactive startup/update acceptance remains open.
 
 ## Rules for audit status
 
