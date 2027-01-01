@@ -297,7 +297,8 @@ def test_worker_rate_limit_uses_refresh_interval_when_retry_hint_is_short(tmp_pa
 
 def test_worker_marks_partial_sync_without_hiding_category_errors(tmp_path):
     class PartialClient(SuccessfulClient):
-        last_collection_errors = {"Breach": "HTTP 500 Internal Server Error"}
+        def __init__(self):
+            self.last_collection_errors = {"Breach": "HTTP 500 Internal Server Error"}
 
     worker = MarketBackgroundWorker(
         MarketStore(tmp_path / "partial.db"), make_settings(tmp_path), PartialClient
