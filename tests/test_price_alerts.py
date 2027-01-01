@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from poe2_market_terminal.alerts import matches_price_alert
 from poe2_market_terminal.market import MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
@@ -184,3 +185,106 @@ def test_alert_exact_mod_mode_rejects_extra_modifiers_and_wrong_tier(tmp_path):
         )
     )
     assert store.list_price_alert_events() == []
+
+
+def test_price_alert_matcher_accepts_fresh_matching_listing_and_completed_trade():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+        "max_age_hours": 24,
+        "price_kind": "any",
+    }
+
+    assert matches_price_alert(alert, make_observation(price=9)) is True
+    assert (
+        matches_price_alert(
+            alert,
+            make_observation(price=8, kind=PriceKind.COMPLETED_TRADE),
+        )
+        is True
+    )
+
+
+def test_price_alert_matcher_rejects_estimates_wrong_league_and_wrong_item():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+        "price_kind": "any",
+    }
+
+    assert matches_price_alert(alert, make_observation(kind=PriceKind.ESTIMATE)) is False
+    assert matches_price_alert(alert, make_observation(league="Hardcore")) is False
+    assert matches_price_alert(alert, make_observation(name="Headhunter")) is False
+
+
+def test_price_alert_matcher_rejects_empty_query_and_wrong_price_kind():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    observation = make_observation(price=8)
+    base_alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+    }
+
+    assert matches_price_alert({**base_alert, "item_query": " "}, observation) is False
+    assert matches_price_alert({**base_alert, "price_kind": "completed_trade"}, observation) is False
+
+
+def test_price_alert_matcher_rejects_unpriced_and_over_target_observations():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+    }
+    unpriced = MarketObservation(
+        source="manual",
+        league="Standard",
+        item_name="Temporalis",
+        price_amount=500,
+        price_currency="Chaos",
+    )
+
+    assert matches_price_alert(alert, unpriced) is False
+    assert matches_price_alert(alert, make_observation(price=10.01)) is False
+
+
+def test_price_alert_matcher_rejects_stale_and_far_future_observations():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+        "max_age_hours": 2,
+    }
+    stale = make_observation(age_hours=3)
+    future = make_observation()
+    future = future.model_copy(update={"observed_at": datetime.now(UTC) + timedelta(minutes=10)})
+
+    assert matches_price_alert(alert, stale) is False
+    assert matches_price_alert(alert, future) is False
+
+
+def test_price_alert_matcher_accepts_naive_utc_timestamp():
+    from poe2_market_terminal.alerts import matches_price_alert
+
+    alert = {
+        "item_query": "temporalis",
+        "league": "Standard",
+        "target_divine": 10,
+        "max_age_hours": 24,
+    }
+    observation = make_observation().model_copy(
+        update={"observed_at": datetime.now(UTC).replace(tzinfo=None)}
+    )
+
+    assert matches_price_alert(alert, observation) is True
