@@ -662,7 +662,7 @@ def market_regime(
     max_age_hours: int = 36,
     min_samples: int = 4,
 ) -> dict[str, object]:
-    active_league = league or str(_settings_response()["active_league"])
+    active_league = (league or str(_settings_response()["active_league"])).strip()
     if not active_league or active_league == "Current league unavailable":
         return {
             "league": active_league,
