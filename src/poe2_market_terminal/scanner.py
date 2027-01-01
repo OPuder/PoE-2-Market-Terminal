@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from statistics import median
 
 from .market import MarketObservation
@@ -76,7 +76,7 @@ def scan_price_deviations(
         if observed_at.tzinfo is None:
             observed_at = observed_at.replace(tzinfo=UTC)
         observed_at = observed_at.astimezone(UTC)
-        if observed_at > now + __import__("datetime").timedelta(minutes=5):
+        if observed_at > now + timedelta(minutes=5):
             continue
         age_hours = max(0.0, (now - observed_at).total_seconds() / 3600)
         if age_hours <= 1:
