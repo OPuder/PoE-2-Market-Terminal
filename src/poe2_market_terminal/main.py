@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from . import __version__
+from .alerts import matches_watch_target
 from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .currency_pulse import scan_currency_pulse
@@ -820,7 +821,38 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
 
 @app.get("/api/alerts")
 def list_price_alerts() -> list[dict[str, object]]:
-    return store.list_price_alerts()
+    alerts = store.list_price_alerts()
+    observations = store.recent_observations(limit=10000)
+    now = datetime.now(UTC)
+    for alert in alerts:
+        latest = next(
+            (observation for observation in observations if matches_watch_target(alert, observation)),
+            None,
+        )
+        if latest is None:
+            alert["last_observed"] = None
+            continue
+        observed_at = (
+            latest.observed_at.replace(tzinfo=UTC)
+            if latest.observed_at.tzinfo is None
+            else latest.observed_at.astimezone(UTC)
+        )
+        age_hours = (now - observed_at).total_seconds() / 3600
+        freshness = "future" if age_hours < -0.05 else (
+            "fresh" if age_hours <= int(alert["max_age_hours"]) else "stale"
+        )
+        alert["last_observed"] = {
+            "item_name": latest.item_name,
+            "price_divine": latest.normalized_divine(),
+            "price_amount": latest.price_amount,
+            "price_currency": latest.price_currency,
+            "price_kind": latest.price_kind.value,
+            "source": latest.source,
+            "observed_at": observed_at.isoformat(),
+            "age_hours": round(max(0.0, age_hours), 2),
+            "freshness": freshness,
+        }
+    return alerts
 
 
 @app.post("/api/alerts", status_code=201)

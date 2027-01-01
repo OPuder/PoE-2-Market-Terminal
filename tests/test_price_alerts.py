@@ -278,3 +278,30 @@ def test_price_alert_matcher_accepts_naive_utc_timestamp():
     )
 
     assert matches_price_alert(alert, observation) is True
+
+
+def test_watch_target_matches_identity_without_applying_target_price():
+    from poe2_market_terminal.alerts import matches_watch_target
+
+    alert = {
+        "item_query": "doom grip",
+        "league": "Standard",
+        "price_kind": "any",
+        "item_base": "Expert Ring",
+        "item_family": "equipment",
+        "tier": 15,
+        "mods": ["+120 to maximum Life"],
+        "mods_match": "contains",
+    }
+    observation = make_observation(
+        name="Doom Grip",
+        price=25,
+        item_base="Expert Ring",
+        item_family="equipment",
+        tier=15,
+        mods=["+120 to maximum Life", "+35% to Fire Resistance"],
+    )
+    assert matches_watch_target(alert, observation) is True
+    assert matches_price_alert({**alert, "target_divine": 10}, observation) is False
+    assert matches_watch_target({**alert, "mods_match": "exact"}, observation) is False
+    assert matches_watch_target({**alert, "league": "Hardcore"}, observation) is False
