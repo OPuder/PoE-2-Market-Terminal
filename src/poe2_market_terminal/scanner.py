@@ -1,8 +1,10 @@
-"""Historical price-deviation scanner based on repeated observations."""
+"""Explainable opportunity ranking from historical market observations."""
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
+from datetime import UTC, datetime
 from statistics import median
 
 from .market import MarketObservation
@@ -17,7 +19,7 @@ def scan_price_deviations(
     min_history: int = 3,
     limit: int = 100,
 ) -> list[dict[str, object]]:
-    """Compare the latest quote with prior median in the same league and price kind."""
+    """Rank unusual quotes without claiming executable profit or arbitrage."""
     if not 0 <= min_deviation_pct <= 90:
         raise ValueError("min_deviation_pct must be between 0 and 90")
     if not 2 <= min_history <= 100:
@@ -25,7 +27,7 @@ def scan_price_deviations(
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
-    grouped: dict[tuple[str, str, str], list[tuple[MarketObservation, float]]] = defaultdict(list)
+    grouped: dict[tuple[object, ...], list[tuple[MarketObservation, float]]] = defaultdict(list)
     for observation in observations:
         if observation.price_kind.value not in SUPPORTED_KINDS:
             continue
@@ -35,10 +37,15 @@ def scan_price_deviations(
         key = (
             observation.league.casefold(),
             observation.item_name.casefold(),
+            (observation.item_base or "").casefold(),
+            (observation.item_family or "").casefold(),
+            observation.tier,
+            tuple(sorted(mod.casefold() for mod in observation.mods)),
             observation.price_kind.value,
         )
         grouped[key].append((observation, value))
 
+    now = datetime.now(UTC)
     opportunities: list[dict[str, object]] = []
     for history in grouped.values():
         history.sort(key=lambda entry: entry[0].observed_at, reverse=True)
@@ -52,35 +59,76 @@ def scan_price_deviations(
         deviation_pct = (current_price - baseline) / baseline * 100
         if abs(deviation_pct) < min_deviation_pct:
             continue
-        if len(prior_values) >= 13:
-            confidence = "high"
-        elif len(prior_values) >= 6:
-            confidence = "medium"
-        else:
-            confidence = "low"
+
+        samples = len(prior_values)
+        median_absolute_deviation = float(median(abs(value - baseline) for value in prior_values))
+        dispersion_ratio = median_absolute_deviation / baseline
+        history_score = min(30.0, 10.0 + max(0, samples - 3) * 2.0)
+        observed_at = latest.observed_at
+        if observed_at.tzinfo is None:
+            observed_at = observed_at.replace(tzinfo=UTC)
+        age_hours = max(0.0, (now - observed_at.astimezone(UTC)).total_seconds() / 3600)
+        freshness_score = (
+            25.0 if age_hours <= 1 else
+            20.0 if age_hours <= 6 else
+            14.0 if age_hours <= 24 else
+            7.0 if age_hours <= 72 else
+            0.0
+        )
+        stability_score = (
+            25.0 if dispersion_ratio <= 0.10 else
+            18.0 if dispersion_ratio <= 0.25 else
+            10.0 if dispersion_ratio <= 0.50 else
+            3.0
+        )
+        volume = latest.volume_primary_value
+        volume_score = (
+            min(20.0, 5.0 + math.log10(volume + 1) * 2.5) if volume is not None else 0.0
+        )
+        quality_score = round(history_score + freshness_score + stability_score + volume_score)
+        confidence = "high" if quality_score >= 75 else "medium" if quality_score >= 50 else "low"
+        signal = "below_baseline" if deviation_pct < 0 else "above_baseline"
+        action = (
+            "BUY WATCH" if signal == "below_baseline" and quality_score >= 65
+            else "SELL WATCH" if signal == "above_baseline" and quality_score >= 65
+            else "WATCH"
+        )
         opportunities.append(
             {
                 "item_name": latest.item_name,
+                "item_base": latest.item_base,
+                "item_family": latest.item_family,
+                "tier": latest.tier,
+                "mods": latest.mods,
                 "category": latest.category.value,
                 "league": latest.league,
                 "price_kind": latest.price_kind.value,
                 "current_price_divine": current_price,
                 "historical_median_divine": baseline,
+                "potential_discount_divine": max(0.0, baseline - current_price),
                 "deviation_pct": deviation_pct,
                 "discount_pct": max(0.0, -deviation_pct),
-                "history_samples": len(prior_values),
+                "history_samples": samples,
+                "median_absolute_deviation_pct": dispersion_ratio * 100,
+                "data_age_hours": age_hours,
+                "reported_volume_primary": volume,
+                "volume_currency": latest.max_volume_currency,
+                "max_volume_rate": latest.max_volume_rate,
+                "quality_score": quality_score,
                 "confidence": confidence,
+                "action": action,
                 "source": latest.source,
-                "observed_at": latest.observed_at.isoformat(),
-                "signal": "below_baseline" if deviation_pct < 0 else "above_baseline",
+                "observed_at": observed_at.isoformat(),
+                "signal": signal,
             }
         )
 
     opportunities.sort(
         key=lambda item: (
+            item["action"] == "WATCH",
+            -float(item["quality_score"]),
             item["signal"] != "below_baseline",
             -float(item["discount_pct"]),
-            -abs(float(item["deviation_pct"])),
         )
     )
     return opportunities[:limit]
