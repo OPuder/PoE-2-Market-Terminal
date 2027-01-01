@@ -195,3 +195,41 @@ def test_farm_history_summary_rejects_invalid_minimum_sample_setting():
 
     with pytest.raises(ValueError, match="at least 2"):
         summarize_farm_research_history([], minimum_samples=1)
+
+
+def test_farm_history_summary_separates_reward_price_bases():
+    from poe2_market_terminal.farm_research import summarize_farm_research_history
+
+    samples = []
+    for basis, value in (("completed_trade", 0.2), ("listing", 0.8), ("manual_estimate", 0.5)):
+        for _ in range(5):
+            samples.append(
+                {
+                    "request": {
+                        "activity_name": "Breach",
+                        "league": "Current",
+                        "runs_completed": 10,
+                    },
+                    "result": {
+                        "valuation_complete": True,
+                        "net_per_run_divine": value,
+                        "reward_rows": [
+                            {
+                                "name": "Splinter",
+                                "quantity": 10,
+                                "value_basis": basis,
+                            }
+                        ],
+                    },
+                }
+            )
+
+    result = summarize_farm_research_history(samples)
+    assert len(result) == 3
+    assert [row["valuation_basis"] for row in result] == [
+        "Splinter: completed_trade",
+        "Splinter: listing",
+        "Splinter: manual_estimate",
+    ]
+    assert all(row["priced_sample_count"] == 5 for row in result)
+    assert [row["mean_net_per_run_divine"] for row in result] == [0.2, 0.8, 0.5]
