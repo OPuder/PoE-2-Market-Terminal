@@ -623,3 +623,23 @@ The following milestones are implemented on `main` and included in release `v0.1
 - Add deterministic unit and API tests for rising/falling/mixed markets, insufficient history, stale observations, source/league separation and quote-currency isolation.
 - Update this roadmap with the actual implementation commit and CI/release result after delivery.
 
+
+
+## 13. Windows native desktop delivery — 2027-01-01
+
+Priority: deliver Windows without a terminal or manually opened browser, with both a portable package and a conventional installer.
+
+Implementation added to the release pipeline:
+- Native Windows desktop shell using pywebview/WebView2 around the existing FastAPI application.
+- Hidden-window PyInstaller builds for the application and updater.
+- Portable ZIP containing the launcher and replaceable app payload.
+- Per-user Inno Setup installer with Start Menu/Desktop shortcuts and uninstall registration.
+- Existing SHA-256 verified update payload retained; SQLite remains in Local AppData.
+
+Acceptance criteria:
+- [ ] Native desktop window starts the local API and opens the existing UI without a terminal or browser.
+- [ ] Portable ZIP launches from an extracted writable folder without installation.
+- [ ] Installer EXE installs per-user, creates shortcuts, and can be uninstalled.
+- [ ] Both launch paths check and apply verified app updates.
+- [ ] GitHub release publishes installer EXE, portable ZIP, and updater payload only after quality and Windows packaging succeed.
+- [ ] Windows build and package smoke checks pass; interactive acceptance on the user's PC remains a final check.
