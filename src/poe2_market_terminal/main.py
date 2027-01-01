@@ -20,6 +20,7 @@ from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .currency_pulse import scan_currency_pulse
 from .exchange_matrix import build_exchange_matrix
+from .farm_research import FarmRunEconomicsRequest, calculate_farm_run_economics
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .market_regime import summarize_market_regime
@@ -40,7 +41,6 @@ from .price_check import (
     prepare_price_check,
     review_candidate,
 )
-from .farm_research import FarmRunEconomicsRequest, calculate_farm_run_economics
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
