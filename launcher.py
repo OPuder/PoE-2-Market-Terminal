@@ -1,4 +1,5 @@
 """Windows bootstrap launcher with automatic GitHub Releases updates."""
+
 from __future__ import annotations
 
 import hashlib
@@ -23,7 +24,10 @@ USER_AGENT = "PoE-2-Market-Terminal-Updater"
 
 
 def _request(url: str, *, accept: str = "application/vnd.github+json") -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": accept},
+    )
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
@@ -64,7 +68,9 @@ def _download_latest_release(install_root: Path) -> bool:
     installed_version = "0.0.0"
     if version_file.exists():
         try:
-            installed_version = json.loads(version_file.read_text(encoding="utf-8")).get("version", "0.0.0")
+            installed_version = json.loads(
+                version_file.read_text(encoding="utf-8")
+            ).get("version", "0.0.0")
         except (OSError, json.JSONDecodeError):
             pass
     if _version_tuple(tag) <= _version_tuple(installed_version):
@@ -111,20 +117,46 @@ def _error(title: str, message: str) -> None:
 
 
 def main() -> int:
-    install_root = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+    if getattr(sys, "frozen", False):
+        install_root = Path(sys.executable).resolve().parent
+    else:
+        install_root = Path(__file__).resolve().parent
+
     try:
         _download_latest_release(install_root)
-    except (OSError, ValueError, TypeError, KeyError, TimeoutError, urllib.error.URLError, zipfile.BadZipFile) as exc:
-        _error("PoE 2 Market Terminal update", f"Update failed; the installed version will be started.\n\n{exc}")
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        TimeoutError,
+        urllib.error.URLError,
+        zipfile.BadZipFile,
+    ) as exc:
+        _error(
+            "PoE 2 Market Terminal update",
+            "Update failed; the installed version will be started.\n\n"
+            f"{exc}",
+        )
 
     executable = install_root / APP_DIRECTORY / APP_EXECUTABLE
     if not executable.is_file():
-        _error("PoE 2 Market Terminal", "Application files are missing. Please reinstall from the Windows setup package.")
+        _error(
+            "PoE 2 Market Terminal",
+            "Application files are missing. Please reinstall from the Windows setup package.",
+        )
         return 1
     try:
-        subprocess.Popen([str(executable)], cwd=str(executable.parent), close_fds=True)
+        subprocess.Popen(
+            [str(executable)],
+            cwd=str(executable.parent),
+            close_fds=True,
+        )
     except OSError as exc:
-        _error("PoE 2 Market Terminal", f"The application could not be started.\n\n{exc}")
+        _error(
+            "PoE 2 Market Terminal",
+            f"The application could not be started.\n\n{exc}",
+        )
         return 1
     return 0
 
