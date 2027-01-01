@@ -567,79 +567,55 @@ Remaining:
 - Changing one cost, probability, or market price updates the calculation consistently.
 - Tests cover zero/unknown probabilities, missing price data, low sample sizes, mutually exclusive affixes, and batch-size changes.
 
-## 11. Revised implementation order — Hideout Warrior
+## 11. Hideout Warrior implementation status — 2027-01-01
 
-The product north star in Section 1.1 supersedes earlier generic scanner priorities. Keep the sequence below current as delivery changes:
+The following milestones are implemented on `main` and included in release `v0.1.26`:
 
-1. [x] Currency Pulse: historical trend, median deviation, short-term momentum and confidence from stored currency snapshots.
-2. [x] Currency Exchange Matrix: comparable pairwise cross-rates, source/league/quote-currency isolation, freshness and explicit non-executable caveats.
-3. [ ] Exact item/base/family/tier/mod-aware alert matching, including currency-specific watch rules.
-4. [ ] Market regime dashboard: trend, momentum, volatility and breadth by currency/category.
-5. [ ] Opportunity ranking with supported costs, FX, sample quality, liquidity proxies and estimated net margin.
-6. [ ] Imported/manual listing sniper workflow: compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
-7. [ ] Evidence-based farm/craft research: compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
-8. [ ] Validate alert delivery, minimized behavior and sound in the packaged Windows app.
+1. [x] Currency Pulse — historical trend, median deviation, short-term momentum and confidence from stored currency/exchange snapshots.
+2. [x] Currency Exchange Matrix — comparable pairwise cross-rates, source/league/quote-currency isolation, freshness and explicit non-executable caveats.
+3. [x] Exact item alerts — optional exact base, family, tier and modifier matching; contains/all-required and exact-set modes; backward-compatible SQLite migration.
+4. [x] Opportunity Engine v1 — exact-identity grouping, historical baseline, evidence-quality score, confidence and cautious BUY WATCH / SELL WATCH / WATCH labels.
 
-## 12. Hideout Warrior milestone — Currency Pulse
+### Release verification — v0.1.26
 
-### First implementation slice (2027-01-01)
+- GitHub Actions run #366 completed successfully on 2027-01-01.
+- Quality gate passed: dependency consistency, Ruff style, frontend JavaScript syntax, tests with coverage, dependency vulnerability audit, Python distributions and metadata validation.
+- Windows package and launcher/update packages built successfully.
+- Release `v0.1.26` was published with:
+  - `poe2-market-terminal-win-x64.zip`
+  - `poe2-market-terminal-win-x64.zip.sha256`
+  - `PoE2MarketTerminal-Setup-win-x64.zip`
+- Workflow: https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53071386375
+- Release: https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.26
+- Installed-app interactive acceptance testing on the user's Windows machine remains outstanding.
 
-Added on `main`:
-- A dedicated exchange-market momentum engine reads only stored Currency and other exchangeable-item observations from the selected league.
-- It requires at least four fresh snapshots, uses a rolling seven-day historical median and (when enough samples exist) compares recent three-snapshot momentum.
-- Signals are deliberately cautious: `buy_watch`, `sell_watch`, `wait_for_stabilization`, `rally_watch`, `momentum_up`, `momentum_down`, or neutral.
-- Each result includes the original quote currency, baseline deviation, momentum, sample count, distinct-price count, confidence, source and observation time.
-- The Overview now has a Currency Pulse panel covering all ingested exchange categories. It uses existing stored data and does not add separate background requests.
-- Added unit and API tests for discount/stabilization, stalled rallies, falling prices, league separation, stale data and validation.
+### Signal interpretation and hard limitations
 
-Important interpretation:
-- A BUY WATCH means the latest observed currency quote is below its own recent baseline and the short-term move is no longer materially falling. It is not a guaranteed flip.
-- A SELL WATCH means the quote is above its recent baseline and the short-term rally has stalled. It is not a guaranteed buyer or sale.
-- Currency prices remain in the feed's native quote currency. This slice does not yet calculate cross-currency executable spreads, fees, liquidity or net profit.
-- CI and packaged Windows validation must pass before this slice is considered release-verified.
-- GitHub Actions run #334 passed the complete quality gate, including formatting, JavaScript syntax, tests, dependency audit and Python package build. The Windows package/release job is still running; no release is claimed until it completes.
+- Currency Pulse is a historical movement signal in the feed's native quote currency, not an executable buy/sell quote.
+- Exchange Matrix cross-rates are derived from aggregate listing snapshots. They are not fillable routes and do not prove arbitrage.
+- Opportunity Engine's 0–100 score measures evidence quality, not probability of profit.
+- Reported volume is an activity hint, not executable order-book depth.
+- Historical price gaps are not expected net profit. Do not rank a trade as profitable without defensible acquisition and realizable sale values plus known costs.
+- No automatic purchases, sales, crafting, undocumented trade endpoints, or hidden request rotation.
 
-### Next Hideout Warrior delivery sequence
+## 12. Next delivery sequence — Market Regime to Hideout Warrior cockpit
 
-1. Exact item/base/family/tier/mod-aware alert matching, including currency-specific watch rules.
-2. Currency exchange matrix and rotation candidates with normalized cross-rates, freshness and spread caveats.
-3. Market regime dashboard: trend, momentum, volatility and breadth by currency/category.
-4. Opportunity ranking with supported costs, FX, sample quality, liquidity proxies and estimated net margin.
-5. Imported/manual listing sniper workflow: compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
-6. Evidence-based farm/craft research: compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
-7. Validate alerts, minimized behavior and sound in the packaged Windows app.
+1. [ ] **Market Regime Dashboard** — category/currency breadth, trend direction, momentum, volatility, sample depth and freshness; distinguish market-wide movement from isolated item spikes.
+2. [ ] **Currency and item watchlists** — persistent user-selected targets, configurable thresholds and clear last-observed status; reuse existing alert infrastructure rather than duplicate it.
+3. [ ] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; filters, explanations and one-click manual Price Checker handoff.
+4. [ ] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status.
+5. [ ] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
+6. [ ] **Evidence-based farm/craft research** — compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
+7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
 
+### Market Regime Dashboard — acceptance criteria
 
-## 13. Hideout Warrior milestone — Currency Exchange Matrix
+- Use stored observations only; do not add a new polling loop or increase public API request volume.
+- Keep league, source, price kind and quote currency isolated where comparisons require it.
+- Show trend/momentum and volatility only when the minimum history requirement is met.
+- Show category breadth as the share of sufficiently sampled tracked assets moving up/down, with the denominator visible.
+- Expose sample count, data age and source coverage; label thin or stale coverage as insufficient.
+- Never treat aggregate listing movement as completed-trade demand, executable liquidity or guaranteed profit.
+- Add deterministic unit and API tests for rising/falling/mixed markets, insufficient history, stale observations, source/league separation and quote-currency isolation.
+- Update this roadmap with the actual implementation commit and CI/release result after delivery.
 
-### Implementation status (2027-01-01)
-
-Implemented on `main`:
-- Expanded the documented poe.ninja exchange ingestion to all 15 supported PoE 2 exchange categories, including Fragments and Breach/Catalysts. This includes items such as Fracturing Orbs where the source exposes them.
-- The parser resolves line IDs through `core.items`, normalizes primary reference-currency IDs, and stores `primaryValue`, `volumePrimaryValue`, `maxVolumeCurrency`, `maxVolumeRate`, and the provider sparkline payload.
-- Added `MarketCategory.EXCHANGE` so catalysts, fragments, essences and other exchangeable items remain distinguishable from ordinary Currency in Market Explorer.
-- Added `exchange_matrix.py` to calculate indicative cross-rates across exchange categories, not just Currency rows.
-- A rate is calculated only from fresh listing observations sharing the same source, selected league and primary quote currency. The matrix includes direct rates to/from the primary reference currency even if that currency is not itself present as a line.
-- Rate direction is explicit: **units of target currency per one unit of source currency**. Example: if one Exalted Orb is quoted at 0.18 Divine and one Chaos Orb at 0.01 Divine, the indicative rate is 18 Chaos per Exalted.
-- The matrix reports both directions, exchange category, quote basis, observation time, sample count, age, confidence and available volume metadata. Results are ordered using reported traded volume where available.
-- Added `GET /api/market/exchange-matrix` with league, freshness and result-limit controls.
-- Added the Overview Exchange Matrix panel and an Exchange Items filter in Market Explorer.
-- Added unit and API tests covering core item-name resolution, all documented exchange types, volume metadata, reciprocal and primary-reference rates, cross-category pairs, latest observation selection, league/source/quote isolation, unsupported price kinds, stale data and validation.
-- No additional polling loop or trade-site request was introduced; the existing hourly worker fetches documented exchange categories sequentially and stores the observations in SQLite.
-
-Interpretation and limitations:
-- This is a relative cross-rate derived from aggregate listing snapshots. It is not a live bid/ask quote, a fillable exchange route or proof of arbitrage.
-- The current calculation does not include fees, spread, stock/depth, trade limits, execution time or sale certainty.
-- A cross-rate derived from a shared quote basis is mathematically useful for comparing values but does not, by itself, create a profitable triangular route.
-- The current implementation does not yet rank the best route for the user's actual stash or calculate net Divine profit.
-- Confidence reflects observation count and freshness only; it is not a guarantee of liquidity or execution.
-
-Verification:
-- New unit and API tests are committed. The latest GitHub Actions run must complete successfully before this milestone is marked CI-verified.
-- Windows package and release must also complete before the feature is called release-verified.
-- Earlier CI runs exposed Ruff formatting differences while the new files were being iterated; these were corrected. GitHub Actions run #334 passed the full quality gate and tests. The Windows package/release job is still in progress; release verification is pending.
-- Installed-app acceptance testing remains outstanding until verified on the user's Windows machine.
-
-### Next milestone
-
-Build exact alert matching for currencies and item combinations, then use the exchange matrix as one input to a fee-aware opportunity engine. Do not mark an exchange as profitable unless both sides have defensible, sufficiently fresh prices and all known costs are included.
