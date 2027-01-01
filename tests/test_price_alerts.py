@@ -121,7 +121,6 @@ def test_alert_created_after_existing_observation_does_not_replay_old_data(tmp_p
     assert store.list_price_alert_events() == []
 
 
-
 def test_alert_requires_exact_base_family_tier_and_required_modifiers(tmp_path):
     store = MarketStore(tmp_path / "market.db")
     store.create_price_alert(
