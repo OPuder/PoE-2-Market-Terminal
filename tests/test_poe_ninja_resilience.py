@@ -44,8 +44,11 @@ def test_collect_still_fails_if_every_category_is_unavailable(monkeypatch):
 
     monkeypatch.setattr(client, "_get_json", unavailable)
 
-    with pytest.raises(RuntimeError, match="all .* categories failed"):
+    with pytest.raises(RuntimeError, match="Required poe.ninja Currency category failed"):
         client.collect("Standard")
+    assert client.last_collection_errors == {
+        "Currency": "provider unavailable for Currency"
+    }
 
 
 def test_collect_stops_immediately_on_rate_limit(monkeypatch):
