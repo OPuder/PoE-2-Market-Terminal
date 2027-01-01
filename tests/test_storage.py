@@ -1,4 +1,5 @@
-from poe2_market_terminal.market import MarketObservation
+from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
+from poe2_market_terminal.mod_valuation import ModComboObservation
 from poe2_market_terminal.storage import MarketStore
 
 
@@ -92,3 +93,114 @@ def test_store_migrates_legacy_price_alerts_without_losing_existing_alerts(tmp_p
 
     reopened = MarketStore(database)
     assert reopened.list_price_alerts() == alerts
+
+
+def test_store_reopen_preserves_trading_settings_history_and_research(tmp_path):
+    database = tmp_path / "restart-preservation.db"
+    store = MarketStore(database)
+
+    profile = store.save_player_profile(100, 25, 5000)
+    settings = store.save_app_settings(
+        league_selection="Standard",
+        game_mode="hardcore",
+        hotkey="CTRL+SHIFT+F",
+        notifications_enabled=True,
+        sound_enabled=False,
+    )
+    store.set_hotkey_status("registered")
+    risk = store.save_paper_risk_settings(
+        preset="aggressive",
+        reserve_mode="amount",
+        reserve_value=25,
+        max_position_divine=15,
+        max_invested_divine=75,
+        max_loss_per_position_divine=3,
+        max_open_positions=8,
+    )
+    wallet = store.initialize_paper_wallet()
+    store.execute_paper_trade(
+        action="buy",
+        item_name="Expert Crossbow",
+        quantity=1,
+        unit_price=8,
+        price_currency="Divine",
+        rates={"divine": 1},
+    )
+    alert = store.create_price_alert(
+        item_query="Expert Crossbow",
+        league="Standard",
+        target_divine=10,
+        price_kind="listing",
+    )
+    observation = MarketObservation(
+        source="user verified",
+        league="Standard",
+        item_name="Expert Crossbow",
+        category=MarketCategory.RARE,
+        price_amount=8,
+        price_currency="Divine",
+        item_base="Expert Crossbow",
+        item_family="equipment",
+        mods=["Attack Speed"],
+        price_kind=PriceKind.LISTING,
+    )
+    store.add_observation(observation)
+    store.add_mod_observation(
+        ModComboObservation(
+            source="user verified",
+            league="Standard",
+            item_base="Expert Crossbow",
+            item_name="Expert Crossbow",
+            item_family="equipment",
+            mods=["Attack Speed"],
+            price_amount=8,
+            price_currency="Divine",
+            divine_value=8,
+            price_kind=PriceKind.LISTING,
+        )
+    )
+    task = store.add_research_task(
+        item_family="equipment",
+        item_base="Expert Crossbow",
+        tier=1,
+        mods=["Attack Speed"],
+        league="Standard",
+        priority=80,
+        notes="Check exact mod combination",
+    )
+    recipe = store.save_crafting_recipe(
+        "Crossbow test",
+        {"item_base": "Expert Crossbow", "steps": ["essence", "check mods"]},
+    )
+
+    reopened = MarketStore(database)
+
+    assert reopened.get_player_profile()["divine_orbs"] == profile["divine_orbs"] == 100
+    reopened_settings = reopened.get_app_settings()
+    assert reopened_settings["league_selection"] == settings["league_selection"] == "Standard"
+    assert reopened_settings["hotkey"] == "CTRL+SHIFT+F"
+    assert reopened_settings["hotkey_status"] == "registered"
+    assert reopened_settings["sound_enabled"] is False
+    assert reopened.get_paper_risk_settings()["preset"] == risk["preset"] == "aggressive"
+    reopened_wallet = reopened.get_paper_wallet()
+    assert reopened_wallet is not None
+    assert reopened_wallet["initial_divine"] == wallet["initial_divine"] == 100
+    assert reopened_wallet["divine_balance"] == 92
+    assert len(reopened.paper_transactions()) == 1
+    assert reopened.paper_transactions()[0]["total_divine"] == 8
+    assert reopened.list_price_alerts()[0]["id"] == alert["id"]
+    events = reopened.list_price_alert_events(unread_only=True)
+    assert len(events) == 1
+    assert events[0]["item_name"] == "Expert Crossbow"
+    assert len(reopened.recent_observations()) == 1
+    assert reopened.recent_observations()[0].item_name == "Expert Crossbow"
+    assert reopened.mod_observation_count() == 1
+    assert reopened.recent_mod_observations()[0].mods == ["Attack Speed"]
+    reopened_tasks = reopened.list_research_tasks()
+    assert len(reopened_tasks) == 1
+    assert reopened_tasks[0]["id"] == task["id"]
+    assert reopened_tasks[0]["notes"] == "Check exact mod combination"
+    reopened_recipes = reopened.list_crafting_recipes()
+    assert len(reopened_recipes) == 1
+    assert reopened_recipes[0]["id"] == recipe["id"]
+    assert reopened_recipes[0]["request"]["steps"] == ["essence", "check mods"]
