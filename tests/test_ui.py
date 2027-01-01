@@ -54,3 +54,18 @@ def test_alert_watchlist_displays_last_observed_market_context():
     assert "alert.last_observed" in script.text
     assert "Last seen:" in script.text
     assert "No matching listing or completed-trade observation stored." in script.text
+
+
+def test_opportunity_cockpit_exposes_ranked_filters_and_manual_handoffs():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'data-view="opportunities"' in dashboard.text
+    assert 'id="view-opportunities"' in dashboard.text
+    assert 'id="opportunity-filter"' in dashboard.text
+    assert 'data-opportunity-price-check' in dashboard.text
+    assert "Research signals, not guaranteed profit" in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert "buildOpportunityFeed" in script.text
+    assert "loadOpportunityCockpit" in script.text
+    assert "data-opportunity-market" in script.text

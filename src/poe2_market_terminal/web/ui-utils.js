@@ -55,6 +55,65 @@
     }
   };
 
+
+  const buildOpportunityFeed = ({ scanner = [], currencyPulse = [], exchangeMatrix = {}, filter = "all" } = {}) => {
+    const opportunities = [];
+    for (const row of scanner) {
+      if (!["listing", "completed_trade"].includes(row.price_kind)) continue;
+      opportunities.push({
+        id: ["item", row.item_name, row.source, row.observed_at].join(":"),
+        kind: "item", title: String(row.item_name || "Unknown item"),
+        subtitle: [row.item_base, row.item_family, row.tier == null ? "" : "T" + row.tier, row.league].filter(Boolean).join(" · "),
+        action: String(row.action || "WATCH"), signal: String(row.signal || "neutral"),
+        price: Number(row.current_price_divine), reference: Number(row.historical_median_divine),
+        quote: "DIV", deltaPct: Number(row.deviation_pct), confidence: String(row.confidence || "low"),
+        quality: Number(row.quality_score || 0), samples: Number(row.history_samples || 0),
+        source: String(row.source || "Unknown source"), priceKind: String(row.price_kind),
+        ageHours: Number(row.data_age_hours), observedAt: row.observed_at || null,
+        mods: Array.isArray(row.mods) ? row.mods : [],
+      });
+    }
+    const pulseLabels = {
+      buy_watch: "BUY WATCH", sell_watch: "SELL WATCH",
+      wait_for_stabilization: "WAIT · FALLING", rally_watch: "RALLY · HOLD",
+      momentum_up: "MOMENTUM UP", momentum_down: "MOMENTUM DOWN",
+    };
+    for (const row of currencyPulse) {
+      if (!row || row.signal === "neutral" || !Number.isFinite(Number(row.price))) continue;
+      opportunities.push({
+        id: ["currency", row.item_name, row.observed_at].join(":"),
+        kind: "currency", title: String(row.item_name || "Unknown currency"),
+        subtitle: String(row.exchange_type || "Currency"), action: pulseLabels[row.signal] || "WATCH",
+        signal: String(row.signal), price: Number(row.price), reference: null,
+        quote: String(row.quote_currency || ""), deltaPct: Number(row.deviation_pct || 0),
+        momentumPct: row.momentum_pct == null ? null : Number(row.momentum_pct),
+        confidence: String(row.confidence || "low"), quality: 0, samples: Number(row.sample_count || 0),
+        source: "Stored exchange snapshots", priceKind: "completed_trade",
+        ageHours: Number(row.age_hours), observedAt: row.observed_at || null,
+      });
+    }
+    for (const pair of (exchangeMatrix?.pairs || [])) {
+      if (!Number.isFinite(Number(pair.rate)) || Number(pair.rate) <= 0) continue;
+      opportunities.push({
+        id: ["exchange", pair.from_currency, pair.to_currency, pair.observed_at].join(":"),
+        kind: "exchange", title: String(pair.from_currency) + " → " + String(pair.to_currency),
+        subtitle: "Indicative rate · quote basis " + String(pair.quote_currency || "unknown"),
+        action: "EXCHANGE WATCH", signal: "indicative", price: Number(pair.rate),
+        reference: null, quote: "per 1 " + String(pair.from_currency), deltaPct: null,
+        confidence: String(pair.confidence || "low"), quality: 0, samples: Number(pair.sample_count || 0),
+        source: "Aggregate listing snapshots", priceKind: "listing", ageHours: null,
+        observedAt: pair.observed_at || null,
+      });
+    }
+    const filtered = filter === "all" ? opportunities : opportunities.filter((item) => item.kind === filter);
+    const rank = { high: 3, medium: 2, low: 1 };
+    return filtered.sort((left, right) =>
+      (rank[right.confidence] || 0) - (rank[left.confidence] || 0)
+      || right.quality - left.quality || right.samples - left.samples
+      || String(left.title).localeCompare(String(right.title))
+    );
+  };
+
   const syncResultSummary = (result) => {
     const errors = result?.category_errors && typeof result.category_errors === "object"
       ? result.category_errors
@@ -72,7 +131,7 @@
     return { status, details, message, partial: failedCategories.length > 0 };
   };
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary });
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

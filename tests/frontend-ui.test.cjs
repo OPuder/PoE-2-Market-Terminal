@@ -130,3 +130,50 @@ test("syncResultSummary distinguishes complete and partial imports and preserves
   ]);
   assert.match(partial.message, /Breach, Runes/);
 });
+
+
+test("buildOpportunityFeed merges item, currency and exchange evidence without upgrading estimates", () => {
+  const { buildOpportunityFeed } = require("../src/poe2_market_terminal/web/ui-utils.js");
+  const feed = buildOpportunityFeed({
+    scanner: [
+      { item_name: "Doom Grip", price_kind: "listing", source: "poe.ninja", current_price_divine: 8,
+        historical_median_divine: 10, deviation_pct: -20, action: "BUY WATCH", signal: "below_baseline",
+        confidence: "high", quality_score: 82, history_samples: 8, observed_at: "2027-01-01T00:00:00Z" },
+      { item_name: "Estimated Ring", price_kind: "estimate", source: "manual", current_price_divine: 2,
+        historical_median_divine: 4, deviation_pct: -50, action: "BUY WATCH", signal: "below_baseline", confidence: "high" },
+    ],
+    currencyPulse: [
+      { item_name: "Exalted Orb", signal: "momentum_up", price: 4.2, quote_currency: "Chaos",
+        deviation_pct: 8, momentum_pct: 3, confidence: "medium", sample_count: 6 },
+      { item_name: "No Signal", signal: "neutral", price: 1, quote_currency: "Chaos" },
+    ],
+    exchangeMatrix: { pairs: [
+      { from_currency: "Divine", to_currency: "Exalted", rate: 42, quote_currency: "Chaos", confidence: "low", sample_count: 4 },
+      { from_currency: "Broken", to_currency: "Rate", rate: 0, quote_currency: "Chaos" },
+    ] },
+  });
+  assert.deepEqual(feed.map((entry) => entry.kind), ["item", "currency", "exchange"]);
+  assert.equal(feed[0].title, "Doom Grip");
+  assert.equal(feed[0].priceKind, "listing");
+  assert.equal(feed[1].action, "MOMENTUM UP");
+  assert.equal(feed[2].signal, "indicative");
+  assert.match(feed[2].quote, /per 1 Divine/);
+});
+
+test("buildOpportunityFeed filters each signal family and sorts by evidence confidence", () => {
+  const { buildOpportunityFeed } = require("../src/poe2_market_terminal/web/ui-utils.js");
+  const input = {
+    scanner: [
+      { item_name: "Low quality", price_kind: "completed_trade", source: "a", current_price_divine: 1,
+        historical_median_divine: 2, action: "WATCH", confidence: "low", history_samples: 4 },
+      { item_name: "High quality", price_kind: "listing", source: "b", current_price_divine: 1,
+        historical_median_divine: 2, action: "BUY WATCH", confidence: "high", history_samples: 5 },
+    ],
+    currencyPulse: [{ item_name: "Exalted", signal: "buy_watch", price: 4, confidence: "medium", sample_count: 5 }],
+    exchangeMatrix: { pairs: [{ from_currency: "Chaos", to_currency: "Exalted", rate: 0.1, confidence: "low" }] },
+  };
+  assert.deepEqual(buildOpportunityFeed({ ...input, filter: "currency" }).map((entry) => entry.kind), ["currency"]);
+  assert.deepEqual(buildOpportunityFeed({ ...input, filter: "exchange" }).map((entry) => entry.kind), ["exchange"]);
+  assert.deepEqual(buildOpportunityFeed({ ...input, filter: "item" }).map((entry) => entry.title), ["High quality", "Low quality"]);
+  assert.equal(buildOpportunityFeed({ ...input, filter: "unknown" }).length, 0);
+});

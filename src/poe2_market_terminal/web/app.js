@@ -110,6 +110,57 @@ function renderCompare() {
   const rows = fields.map(([label, getter]) => `<tr><th>${escapeHtml(label)}</th>${state.comparison.map((entry) => `<td>${escapeHtml(getter(entry))}</td>`).join("")}</tr>`).join("");
   $("#market-compare-content").innerHTML = `<table class="comparison-table"><thead><tr><th>DETAIL</th>${headings}</tr></thead><tbody>${rows}</tbody></table>`;
 }
+
+function renderOpportunityCockpit() {
+  const filter = $("#opportunity-filter")?.value || "all";
+  const all = buildOpportunityFeed({ scanner: state.scanner, currencyPulse: state.currencyPulse, exchangeMatrix: state.exchangeMatrix });
+  const feed = filter === "all" ? all : all.filter((entry) => entry.kind === filter);
+  const counts = {
+    item: all.filter((entry) => entry.kind === "item").length,
+    currency: all.filter((entry) => entry.kind === "currency").length,
+    exchange: all.filter((entry) => entry.kind === "exchange").length,
+  };
+  $("#opportunity-item-count").textContent = String(counts.item);
+  $("#opportunity-currency-count").textContent = String(counts.currency);
+  $("#opportunity-exchange-count").textContent = String(counts.exchange);
+  $("#opportunity-summary").textContent = feed.length + " research candidates · " + all.length + " total signals";
+  const regime = state.marketRegime || {};
+  const labels = { broad_uptrend: "Broad upward market", broad_downtrend: "Broad downward market", mixed: "Mixed / sideways market", insufficient: "Insufficient reliable history" };
+  $("#opportunity-regime").textContent = "Market context: " + (labels[regime.status] || "Unavailable") + " · " + (regime.tracked_assets || 0) + " tracked series";
+  $("#opportunity-status").textContent = feed.length
+    ? "Showing " + feed.length + " ranked candidates · sorted by confidence, evidence quality and sample count."
+    : "No candidates match this filter. Collect more comparable observations or choose another signal type.";
+  $("#opportunity-cards").innerHTML = feed.length ? feed.slice(0, 60).map((entry) => {
+    const kindLabel = { item: "ITEM DEVIATION", currency: "CURRENCY MOMENTUM", exchange: "EXCHANGE CROSS-RATE" }[entry.kind];
+    const price = Number.isFinite(entry.price) ? entry.price.toLocaleString(undefined, {maximumFractionDigits: 4}) + " " + escapeHtml(entry.quote) : "Unavailable";
+    const delta = entry.deltaPct == null ? "No comparable baseline" : (entry.deltaPct > 0 ? "+" : "") + entry.deltaPct.toFixed(1) + "% vs baseline";
+    const age = Number.isFinite(entry.ageHours) ? entry.ageHours.toFixed(1) + "h old" : "Age unavailable";
+    const secondary = entry.kind === "item" && Number.isFinite(entry.reference)
+      ? "Median " + entry.reference.toFixed(2) + " DIV · " + entry.samples + " samples"
+      : entry.kind === "currency" && entry.momentumPct != null
+        ? "Momentum " + (entry.momentumPct > 0 ? "+" : "") + entry.momentumPct.toFixed(1) + "% · " + entry.samples + " snapshots"
+        : entry.samples + " snapshots · " + entry.confidence + " confidence";
+    const action = entry.kind === "item"
+      ? '<button class="button button-secondary" type="button" data-opportunity-market="' + escapeHtml(entry.title) + '">Inspect market</button>'
+      : '<button class="button button-secondary" type="button" data-open-view="market">Explore market</button>';
+    return '<article class="opportunity-card opportunity-' + entry.kind + '">' +
+      '<div class="opportunity-card-top"><span>' + kindLabel + '</span><b>' + escapeHtml(entry.action) + '</b></div>' +
+      '<h3>' + escapeHtml(entry.title) + '</h3><p class="opportunity-subtitle">' + escapeHtml(entry.subtitle) + '</p>' +
+      '<div class="opportunity-price">' + price + '</div><div class="opportunity-delta">' + escapeHtml(delta) + '</div>' +
+      '<div class="opportunity-evidence"><span>' + escapeHtml(secondary) + '</span><span>' + escapeHtml(entry.priceKind.replaceAll("_", " ")) + ' · ' + escapeHtml(entry.source) + '</span><span>' + escapeHtml(age) + ' · ' + escapeHtml(entry.observedAt ? niceDate(entry.observedAt) : "timestamp unavailable") + '</span></div>' +
+      '<div class="opportunity-card-actions">' + action + '<button class="text-button" type="button" data-opportunity-price-check>Manual price check ↗</button></div></article>';
+  }).join("") : '<div class="empty-state"><strong>No matching research candidates</strong><p>Signals need comparable stored history. No price, trade or profit is inferred when evidence is missing.</p></div>';
+}
+async function loadOpportunityCockpit() {
+  $("#opportunity-status").textContent = "Refreshing scanner candidates…";
+  try {
+    await loadScanner();
+    renderOpportunityCockpit();
+  } catch (error) {
+    $("#opportunity-status").textContent = String(error.message || "Opportunity feed unavailable.");
+  }
+}
+
 function renderScanner() {
   const rows = state.scanner || [];
   const below = rows.filter((row) => row.signal === "below_baseline").length;
@@ -461,7 +512,7 @@ function renderData() {
   $("#connection-label").textContent = state.health?.status === "ok" ? "Engine connected" : "Local terminal";
   $("#connection-detail").textContent = state.health?.status === "ok" ? "API responding normally" : "Waiting for backend";
   $("#recent-observations").innerHTML = state.observations.length ? state.observations.slice(0,5).map(renderObservationRow).join("") : '<div class="empty-state"><div class="empty-glyph">⌕</div><strong>Your market feed is waiting</strong><p>Sync a supported source to collect real listing observations.</p><button class="button button-secondary" data-open-view="sources">Configure data sources</button></div>';
-  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderCurrencyPulse(); renderExchangeMatrix(); renderMarketRegime(); renderSettings();
+  renderMarket(); renderMods(); renderPaper(); renderScanner(); renderOpportunityCockpit(); renderCurrencyPulse(); renderExchangeMatrix(); renderMarketRegime(); renderSettings();
   if (state.profile) {
     $("#stash-divine").textContent = Number(state.profile.divine_orbs).toLocaleString();
     $("#stash-exalted").textContent = Number(state.profile.exalted_orbs).toLocaleString();
@@ -482,7 +533,7 @@ async function refreshData() {
     state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json(); renderData();
     await reloadAlerts();
     await loadLeagueChoices();
-    if (state.activeView === "scanner") await loadScanner();
+    if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
   } catch (error) {
     $("#connection-detail").textContent = "Could not reach local API";
@@ -594,11 +645,27 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("#market-compare-clear")) { state.comparison = []; renderCompare(); return; }
   const removeCompare = event.target.closest("[data-remove-compare]");
   if (removeCompare) { state.comparison.splice(Number(removeCompare.dataset.removeCompare), 1); renderCompare(); return; }
-  const nav = event.target.closest("[data-view]"); if (nav) { setView(nav.dataset.view); if (nav.dataset.view === "scanner") await loadScanner(); }
+  const nav = event.target.closest("[data-view]"); if (nav) { setView(nav.dataset.view); if (["scanner", "opportunities"].includes(nav.dataset.view)) await loadOpportunityCockpit(); }
   const open = event.target.closest("[data-open-view]"); if (open) setView(open.dataset.openView);
   const category = event.target.closest("[data-category]"); if (category) { $("#category-filter").value = category.dataset.category; setView("market"); renderMarket(); }
   if (event.target.closest("#poe-ninja-sync")) await syncPoeNinja();
   if (event.target.closest("#scanner-refresh")) await loadScanner();
+  if (event.target.closest("#opportunity-refresh")) await loadOpportunityCockpit();
+  const opportunityMarket = event.target.closest("[data-opportunity-market]");
+  if (opportunityMarket) {
+    $("#market-search").value = opportunityMarket.dataset.opportunityMarket || "";
+    $("#category-filter").value = "";
+    $("#kind-filter").value = "";
+    setView("market");
+    renderMarket();
+    return;
+  }
+  if (event.target.closest("[data-opportunity-price-check]")) {
+    setView("price-check");
+    $("#price-check-item-text")?.focus();
+    $("#price-check-feedback").textContent = "Paste the copied in-game item text here. Market candidates are not a substitute for the actual item clipboard.";
+    return;
+  }
   if (event.target.closest("#parse-item-button")) await parsePastedItem();
   const alertToggle = event.target.closest("[data-alert-toggle]");
   if (alertToggle) {
@@ -650,6 +717,7 @@ document.addEventListener("focusin", (event) => {
 });
 ["#market-search","#category-filter","#kind-filter"].forEach((selector) => $(selector)?.addEventListener(selector === "#market-search" ? "input" : "change", renderMarket));
 $("#scanner-threshold")?.addEventListener("change", loadScanner);
+$("#opportunity-filter")?.addEventListener("change", renderOpportunityCockpit);
 $("#refresh-button")?.addEventListener("click", refreshData);
 // Mod observation and regex forms are bound by mod-lab.js to avoid duplicate submissions.
 async function parsePastedItem() {

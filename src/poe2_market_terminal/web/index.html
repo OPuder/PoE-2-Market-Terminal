@@ -20,6 +20,7 @@
       <div class="nav-label">WORKSPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview <span class="nav-pip"></span></button>
+        <button class="nav-item" data-view="opportunities"><span class="nav-icon">✦</span> Opportunity cockpit</button>
         <button class="nav-item" data-view="price-check"><span class="nav-icon">⌖</span> Ingame price check</button>
         <button class="nav-item" data-view="market"><span class="nav-icon">⌕</span> Market explorer</button>
         <button class="nav-item" data-view="regime"><span class="nav-icon">◒</span> Market regime</button>
@@ -180,6 +181,27 @@
         </div>
         <div class="panel market-table-panel"><div class="panel-head"><div><h3>Price deviations</h3><p id="scanner-status">Waiting for market history…</p></div><span class="muted-caption">ALL VALUES IN DIVINE</span></div><div class="table-wrap"><table><thead><tr><th>ITEM</th><th>LATEST PRICE</th><th>HISTORICAL MEDIAN</th><th>DEVIATION</th><th>SAMPLES</th><th>OPPORTUNITY / QUALITY</th><th>TYPE / SOURCE / FRESHNESS</th></tr></thead><tbody id="scanner-rows"><tr><td colspan="7" class="table-empty">Collect repeated market snapshots to unlock price signals.</td></tr></tbody></table></div></div>
         <div class="notice-panel"><b>Opportunity score is evidence quality, not profit probability</b><p>BUY WATCH and SELL WATCH are research priorities only. The Divine gap is a historical price difference, not expected net profit. Reported exchange volume is an activity hint, not order-book depth. Fees, executable bid/ask quotes and sale proceeds are not available here, so no guaranteed arbitrage or profit is claimed.</p></div>
+      </section>
+
+      <section class="view" id="view-opportunities">
+        <div class="page-heading"><div><div class="eyebrow">HIDEOUT WARRIOR · DECISION DESK</div><h1>Opportunity <em>cockpit.</em></h1><p>One ranked view of item deviations, currency momentum and indicative exchange rates. Every signal keeps its own evidence and limitations.</p></div><span class="page-icon">✦</span></div>
+        <div class="opportunity-toolbar panel">
+          <div><span class="source-status">STORED MARKET EVIDENCE</span><strong id="opportunity-summary">Preparing opportunities…</strong><small id="opportunity-regime">Market regime unavailable</small></div>
+          <div class="opportunity-controls">
+            <label>Signal type<select id="opportunity-filter"><option value="all">All opportunities</option><option value="item">Item price deviations</option><option value="currency">Currency momentum</option><option value="exchange">Exchange cross-rates</option></select></label>
+            <button class="button button-primary" id="opportunity-refresh" type="button">Refresh signals ↻</button>
+          </div>
+        </div>
+        <div class="opportunity-kpis">
+          <article class="stat-card"><span class="card-kicker">ITEM SIGNALS</span><strong id="opportunity-item-count">—</strong><small>Historical listing / trade comparisons</small></article>
+          <article class="stat-card"><span class="card-kicker">CURRENCY SIGNALS</span><strong id="opportunity-currency-count">—</strong><small>Non-neutral pulse candidates</small></article>
+          <article class="stat-card"><span class="card-kicker">EXCHANGE PAIRS</span><strong id="opportunity-exchange-count">—</strong><small>Indicative cross-rates, not executable offers</small></article>
+        </div>
+        <div class="panel opportunity-list-panel">
+          <div class="panel-head"><div><h3>Ranked research queue</h3><p id="opportunity-status">Signals are assembled from the latest stored API results.</p></div><span class="muted-caption">NO AUTOMATIC TRADING</span></div>
+          <div id="opportunity-cards" class="opportunity-grid"><div class="empty-state"><strong>Loading opportunity evidence</strong><p>Refresh the local market data to build the research queue.</p></div></div>
+        </div>
+        <div class="notice-panel"><b>Research signals, not guaranteed profit</b><p>Item deviations compare historical observations; currency pulse uses stored exchange snapshots; exchange matrix rates are aggregate indicative quotes. None proves executable liquidity, net margin, an available order or a completed sale. Confirm every candidate manually on the official trade site.</p><div class="opportunity-actions"><button class="button button-secondary" type="button" data-open-view="scanner">Open full scanner</button><button class="button button-secondary" type="button" data-open-view="market">Explore stored market</button><button class="button button-secondary" type="button" data-opportunity-price-check>Manual item price check</button></div></div>
       </section>
 
       <section class="view" id="view-market">

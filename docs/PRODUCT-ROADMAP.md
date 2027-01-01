@@ -609,12 +609,21 @@ The following milestones are implemented on `main` and included in release `v0.1
 
 1. [x] **Market Regime Dashboard v1** — compact dedicated workspace with tracked-market breadth, up/down/flat counts, category median movement, volatility, sample depth and age; uses stored observations only and isolates source, league and quote currency. Remaining: validate against real stored observations and refine thresholds.
 2. [ ] **Currency and item watchlists** — persistent user-selected targets, configurable thresholds and clear last-observed status; reuse existing alert infrastructure rather than duplicate it.
-3. [ ] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; filters, explanations and one-click manual Price Checker handoff.
+3. [x] **Opportunity workspace** — dedicated ranked view combining Opportunity Engine, Currency Pulse and Exchange Matrix; signal-family filters, evidence explanations and one-click manual Price Checker navigation. Uses existing stored API results and adds no polling loop.
 4. [ ] **Fee-aware profit calculator** — buy cost, sale value, currency conversion, fees and net margin only when both sides have supported evidence; otherwise show missing inputs and research-only status.
 5. [ ] **Manual listing sniper workflow** — compare a user-copied offer with market history and rank it for manual review. Do not promise live trade-site scraping.
 6. [ ] **Evidence-based farm/craft research** — compare input costs, observed demand, verified yield/probability assumptions and realizable sale values.
 7. [ ] **Packaged Windows acceptance** — verify alerts, sound, minimized behavior, update flow and recovery on the installed application.
 8. [ ] **Portfolio mark-to-market integrity** — scope position valuation to the active league and fresh comparable quotes; expose quote currency, price kind, source and age; keep unknown values unknown.
+
+### Verified increment — Opportunity cockpit implementation (CI verification pending)
+
+- Added a dedicated Opportunity Cockpit view with a ranked research queue across item scanner signals, non-neutral Currency Pulse candidates and indicative Exchange Matrix pairs.
+- Added signal-family filters and KPI counts; candidates retain source, price kind, quote currency, sample count, confidence, timestamp/age and available baseline context.
+- Scanner estimates are rejected at the composition boundary; neutral currency signals and invalid/non-positive exchange rates are omitted.
+- Manual handoffs navigate to Market Explorer or the in-game Price Checker; the Price Checker still requires actual copied item text and no trade-site request is automated.
+- No new API polling, backend endpoint, or data source was added. Existing refresh and scanner endpoints are reused.
+- Regression tests: two deterministic `buildOpportunityFeed` Node tests for family composition, estimate/neutral/invalid-rate exclusion, filtering and evidence-based sorting; CI verification pending.
 
 ### Verified increment — Portfolio mark-to-market scope (workflow #540 quality gate)
 
