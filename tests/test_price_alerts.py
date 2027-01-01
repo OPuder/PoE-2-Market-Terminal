@@ -228,7 +228,10 @@ def test_price_alert_matcher_rejects_empty_query_and_wrong_price_kind():
     }
 
     assert matches_price_alert({**base_alert, "item_query": " "}, observation) is False
-    assert matches_price_alert({**base_alert, "price_kind": "completed_trade"}, observation) is False
+    assert (
+        matches_price_alert({**base_alert, "price_kind": "completed_trade"}, observation)
+        is False
+    )
 
 
 def test_price_alert_matcher_rejects_unpriced_and_over_target_observations():
