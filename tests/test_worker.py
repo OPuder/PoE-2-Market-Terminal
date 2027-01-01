@@ -494,3 +494,61 @@ def test_manual_sync_returns_structured_json_error_when_provider_fails(monkeypat
     assert response.status_code == 502
     assert response.headers["content-type"].startswith("application/json")
     assert response.json()["detail"] == message
+
+
+def test_settings_api_league_change_flows_through_worker_into_market_api(
+    monkeypatch, tmp_path
+):
+    """Prove the saved league reaches the next sync and its persisted UI data."""
+    store = MarketStore(tmp_path / "settings-worker-integration.db")
+    monkeypatch.setattr(main, "store", store)
+
+    class RecordingClient:
+        requested_leagues = []
+
+        def collect(self, league):
+            self.requested_leagues.append(league)
+            observation = MarketObservation(
+                source="poe.ninja economy API",
+                league=league,
+                item_name="League-specific Dread Tablet",
+                category=MarketCategory.TABLET,
+                price_amount=2.5,
+                price_currency="Divine",
+            )
+            return [observation], [], {"PrecursorTablets": 1}
+
+    provider = RecordingClient()
+    worker = MarketBackgroundWorker(
+        store,
+        replace(make_settings(tmp_path), league=None),
+        lambda: provider,
+    )
+    monkeypatch.setattr(main, "market_worker", worker)
+    client = TestClient(main.app)
+
+    saved = client.put(
+        "/api/settings",
+        json={
+            "league_selection": "Hardcore",
+            "game_mode": "hardcore",
+            "hotkey": "CTRL+SHIFT+D",
+            "notifications_enabled": True,
+            "sound_enabled": True,
+            "experience_mode": "guided",
+            "league_start_guide_enabled": True,
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["active_league"] == "Hardcore"
+
+    synced = client.post("/api/sources/poe-ninja/sync")
+    assert synced.status_code == 200
+    assert synced.json()["league"] == "Hardcore"
+    assert provider.requested_leagues == ["Hardcore"]
+
+    observations = client.get("/api/market/observations").json()
+    assert len(observations) == 1
+    assert observations[0]["league"] == "Hardcore"
+    assert observations[0]["item_name"] == "League-specific Dread Tablet"
+
