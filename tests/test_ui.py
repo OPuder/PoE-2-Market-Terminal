@@ -218,3 +218,35 @@ def test_paper_risk_settings_form_is_connected_to_persisted_api():
     assert "await loadPaper()" in script.text
     assert "renderSettings()" in script.text
     assert "Risk limits saved." in script.text
+
+
+
+def test_paper_trade_form_books_through_api_and_renders_loss_threshold_warning():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="paper-trade-form"' in dashboard.text
+    for field in ("action", "item_name", "quantity", "unit_price", "price_currency"):
+        assert f'name="{field}"' in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    assert '$("#paper-trade-form")?.addEventListener("submit"' in source
+    assert 'fetch("/api/paper/trades"' in source
+    assert 'method: "POST"' in source
+    assert "state.paper = result.portfolio;" in source
+    assert "renderPaper();" in source
+    assert "const lossWarning = pnl != null && pnl < -lossLimit;" in source
+    assert "No automatic sale." in source
+
+
+def test_alert_notifications_follow_periodic_refresh_and_open_matching_history_event():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    assert "window.setInterval(refreshData, 60000);" in source
+    assert "await reloadAlerts();" in source
+    assert "for (const entry of events) if (!previousIds.has(entry.id)) notifyAlertHit(entry);" in source
+    assert "notification.onclick = () => {" in source
+    assert 'setView("alerts");' in source
+    assert 'document.querySelector(`[data-alert-event="${entry.id}"]`)' in source
