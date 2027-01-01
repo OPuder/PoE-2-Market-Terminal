@@ -582,6 +582,8 @@ def scanner_opportunities(
                 and valuation["tier"] == opportunity["tier"]
                 and tuple(sorted(str(mod).casefold() for mod in valuation["mods"])) == mods
                 and valuation["price_kind"] == opportunity["price_kind"]
+                and str(valuation["latest_source"]).casefold()
+                == str(opportunity["source"]).casefold()
                 and str(valuation["price_currency"]).casefold()
                 == str(opportunity["price_currency"]).casefold()
             ]
