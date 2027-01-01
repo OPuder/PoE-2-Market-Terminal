@@ -223,10 +223,14 @@ def test_windows_clipboard_reads_unicode_with_pointer_sized_handles(monkeypatch)
         CloseClipboard=Api(lambda: closed.append(True) or 1),
     )
     kernel32 = SimpleNamespace(
-        GlobalLock=Api(lambda handle: ctypes.addressof(buffer) if handle == clipboard_handle else 0),
+        GlobalLock=Api(
+            lambda handle: ctypes.addressof(buffer) if handle == clipboard_handle else 0
+        ),
         GlobalUnlock=Api(lambda handle: unlocked.append(handle) or 1),
     )
-    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32, kernel32=kernel32), raising=False)
+    monkeypatch.setattr(
+        ctypes, "windll", SimpleNamespace(user32=user32, kernel32=kernel32), raising=False
+    )
 
     assert ingame_companion._read_windows_clipboard() == "Rarity: Rare\\nDoom Grip"
     assert user32.GetClipboardData.restype is ctypes.c_void_p
@@ -258,7 +262,9 @@ def test_windows_clipboard_returns_empty_when_clipboard_cannot_be_opened(monkeyp
         GlobalLock=Api(lambda _handle: 1),
         GlobalUnlock=Api(lambda _handle: 1),
     )
-    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32, kernel32=kernel32), raising=False)
+    monkeypatch.setattr(
+        ctypes, "windll", SimpleNamespace(user32=user32, kernel32=kernel32), raising=False
+    )
 
     assert ingame_companion._read_windows_clipboard() == ""
     assert closed == []
