@@ -27,7 +27,9 @@ def matches_watch_target(alert: dict[str, object], observation: MarketObservatio
         return False
     if alert.get("tier") is not None and alert.get("tier") != observation.tier:
         return False
-    required_mods = {str(mod).strip().casefold() for mod in alert.get("mods", []) if str(mod).strip()}
+    required_mods = {
+        str(mod).strip().casefold() for mod in alert.get("mods", []) if str(mod).strip()
+    }
     observed_mods = {str(mod).strip().casefold() for mod in observation.mods}
     if required_mods:
         if str(alert.get("mods_match", "contains")) == "exact":

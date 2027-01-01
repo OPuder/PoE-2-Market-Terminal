@@ -826,7 +826,11 @@ def list_price_alerts() -> list[dict[str, object]]:
     now = datetime.now(UTC)
     for alert in alerts:
         latest = next(
-            (observation for observation in observations if matches_watch_target(alert, observation)),
+            (
+                observation
+                for observation in observations
+                if matches_watch_target(alert, observation)
+            ),
             None,
         )
         if latest is None:
@@ -838,8 +842,10 @@ def list_price_alerts() -> list[dict[str, object]]:
             else latest.observed_at.astimezone(UTC)
         )
         age_hours = (now - observed_at).total_seconds() / 3600
-        freshness = "future" if age_hours < -0.05 else (
-            "fresh" if age_hours <= int(alert["max_age_hours"]) else "stale"
+        freshness = (
+            "future"
+            if age_hours < -0.05
+            else ("fresh" if age_hours <= int(alert["max_age_hours"]) else "stale")
         )
         alert["last_observed"] = {
             "item_name": latest.item_name,
