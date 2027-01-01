@@ -11,11 +11,19 @@ def make_observation(
     league: str = "Standard",
     kind: PriceKind = PriceKind.LISTING,
     age_hours: int = 0,
+    item_base: str | None = None,
+    item_family: str | None = None,
+    tier: int | None = None,
+    mods: list[str] | None = None,
 ) -> MarketObservation:
     return MarketObservation(
         source="test-feed",
         league=league,
         item_name=name,
+        item_base=item_base,
+        item_family=item_family,
+        tier=tier,
+        mods=mods or [],
         price_amount=price,
         price_currency="Divine",
         price_kind=kind,
@@ -113,6 +121,7 @@ def test_alert_created_after_existing_observation_does_not_replay_old_data(tmp_p
     assert store.list_price_alert_events() == []
 
 
+
 def test_alert_requires_exact_base_family_tier_and_required_modifiers(tmp_path):
     store = MarketStore(tmp_path / "market.db")
     store.create_price_alert(
@@ -127,10 +136,9 @@ def test_alert_requires_exact_base_family_tier_and_required_modifiers(tmp_path):
     )
     store.add_observation(make_observation(name="Doom Grip", price=5))
     store.add_observation(
-        MarketObservation(
-            source="manual",
-            league="Standard",
-            item_name="Doom Grip",
+        make_observation(
+            name="Doom Grip",
+            price=8,
             item_base="Expert Ring",
             item_family="equipment",
             tier=15,
@@ -139,8 +147,6 @@ def test_alert_requires_exact_base_family_tier_and_required_modifiers(tmp_path):
                 "+35% to Fire Resistance",
                 "+28% to Lightning Resistance",
             ],
-            price_amount=8,
-            price_currency="Divine",
         )
     )
     assert len(store.list_price_alert_events()) == 1
@@ -159,29 +165,23 @@ def test_alert_exact_mod_mode_rejects_extra_modifiers_and_wrong_tier(tmp_path):
         mods_match="exact",
     )
     store.add_observation(
-        MarketObservation(
-            source="manual",
-            league="Standard",
-            item_name="Doom Grip",
+        make_observation(
+            name="Doom Grip",
+            price=5,
             item_base="Expert Ring",
             item_family="equipment",
             tier=14,
             mods=["+120 to maximum Life"],
-            price_amount=5,
-            price_currency="Divine",
         )
     )
     store.add_observation(
-        MarketObservation(
-            source="manual",
-            league="Standard",
-            item_name="Doom Grip",
+        make_observation(
+            name="Doom Grip",
+            price=5,
             item_base="Expert Ring",
             item_family="equipment",
             tier=15,
             mods=["+120 to maximum Life", "+35% to Fire Resistance"],
-            price_amount=5,
-            price_currency="Divine",
         )
     )
     assert store.list_price_alert_events() == []
