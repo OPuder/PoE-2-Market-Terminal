@@ -720,7 +720,7 @@ Initial findings:
 - [x] Inventory production Python modules, frontend assets, Windows entry points, installer files, CI workflow and existing test files.
 - [x] Add a dedicated test coverage audit document with current mappings and prioritized gaps.
 - [ ] Inspect existing assertions and identify uncovered branches/edge cases in every test suite.
-- [ ] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping and Price Checker handoff boundaries.
+- [x] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping and Price Checker handoff boundaries (CI verification for latest commit pending).
 - [ ] Add dedicated native desktop startup/shutdown tests (readiness, occupied port, failed health check and WebView failure).
 - [ ] Expand updater tests for mocked release metadata/download, checksum mismatch, rollback and data preservation.
 - [ ] Add cross-feature integration tests for settings/league propagation, worker/storage/scanner/alerts/mod intelligence, portfolio/FX/risk, and crafting EV/mod valuation.
@@ -729,7 +729,7 @@ Initial findings:
 - [ ] Add Windows CI smoke tests against the actual portable and installer artifacts.
 - [ ] Reproduce the user's reported Windows failures and the actual in-game clipboard/hotkey workflow. Real game-driven acceptance remains a manual gate.
 
-### First audit observations
+### First audit work completed\n\n- Added dedicated `tests/test_ingame_companion.py` with parametrized valid/invalid shortcuts, Win32 modifier/key-code mapping, URL encoding, empty clipboard and oversized clipboard cases. Implementation commit: `803ad8dc8a2797c5136daa75e045f7ccae1b63ec`.\n- Recorded the complete initial module/test inventory and remaining gaps in `docs/TEST-COVERAGE-AUDIT.md`.\n- CI run #400 passed the quality gate for the preceding roadmap/audit commit; its Windows package build was still running at last inspection. The newly added companion tests have not yet been confirmed by a run for their exact commit.\n\n### First audit observations
 
 - The Price Checker already has parser, URL construction and API prepare/save tests in `tests/test_price_check.py`, but these do not prove that the Windows global hotkey listener successfully reads the real clipboard, registers the configured shortcut, opens the running desktop app, and carries the item into the correct UI state.
 - Hotkey normalization and Win32 key-code mapping have basic tests in `tests/test_settings.py`; listener lifecycle and OS interaction still need isolated tests/mocks and Windows CI coverage.
