@@ -131,12 +131,15 @@ function renderScanner() {
   $("#scanner-discount-count").textContent = String(below);
   $("#scanner-premium-count").textContent = String(above);
   $("#scanner-status").textContent = rows.length
-    ? `${rows.length} significant deviations · minimum 3 prior observations`
+    ? `${rows.length} candidates · ranked by evidence quality, freshness and available volume`
     : "No qualifying deviations yet. More hourly snapshots improve the baseline.";
   $("#scanner-rows").innerHTML = rows.length ? rows.map((row) => {
     const isDiscount = row.signal === "below_baseline";
     const deviation = Number(row.deviation_pct);
-    return `<tr><td>${escapeHtml(row.item_name)}<small class="table-subline">${escapeHtml(row.category)} · ${escapeHtml(row.league)}</small></td><td class="value-cell">${Number(row.current_price_divine).toFixed(2)} DIV</td><td>${Number(row.historical_median_divine).toFixed(2)} DIV</td><td><span class="type-pill ${isDiscount ? "completed_trade" : "estimate"}">${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</span></td><td>${row.history_samples}</td><td>${escapeHtml(titleCase(row.confidence))}</td><td>${escapeHtml(titleCase(row.price_kind))}<small class="table-subline">${escapeHtml(row.source)} · ${escapeHtml(niceDate(row.observed_at))}</small></td></tr>`;
+    const identity = [row.item_base, row.item_family, row.tier == null ? "" : `T${row.tier}`].filter(Boolean).join(" · ");
+    const mods = row.mods?.length ? `<small class="table-subline">${row.mods.map(escapeHtml).join(" · ")}</small>` : "";
+    const volume = row.reported_volume_primary == null ? "Volume unavailable" : `Reported volume ${Number(row.reported_volume_primary).toFixed(1)}`;
+    return `<tr><td>${escapeHtml(row.item_name)}<small class="table-subline">${escapeHtml(identity || row.category)} · ${escapeHtml(row.league)}</small>${mods}</td><td class="value-cell">${Number(row.current_price_divine).toFixed(2)} DIV</td><td>${Number(row.historical_median_divine).toFixed(2)} DIV<small class="table-subline">Gap: ${Number(row.potential_discount_divine).toFixed(2)} DIV</small></td><td><span class="type-pill ${isDiscount ? "completed_trade" : "estimate"}">${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</span></td><td>${row.history_samples}<small class="table-subline">MAD ${Number(row.median_absolute_deviation_pct).toFixed(1)}%</small></td><td><b>${escapeHtml(row.action)}</b><small class="table-subline">${row.quality_score}/100 · ${escapeHtml(titleCase(row.confidence))}</small></td><td>${escapeHtml(titleCase(row.price_kind))}<small class="table-subline">${escapeHtml(row.source)} · ${Number(row.data_age_hours).toFixed(1)}h old</small><small class="table-subline">${escapeHtml(volume)}</small></td></tr>`;
   }).join("") : '<tr><td colspan="7" class="table-empty">No price deviations meet the selected threshold. Keep collecting snapshots or lower the threshold.</td></tr>';
 }
 async function loadScanner() {
