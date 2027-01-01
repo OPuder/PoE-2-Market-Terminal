@@ -11,6 +11,7 @@
     })[char]);
 
   const niceDate = (value) => {
+    if (value == null || value === "") return "—";
     const date = new Date(value);
     return Number.isNaN(date.getTime())
       ? "—"
