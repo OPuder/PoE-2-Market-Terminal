@@ -254,7 +254,6 @@ def test_alert_notifications_follow_periodic_refresh_and_open_matching_history_e
     assert 'document.querySelector(`[data-alert-event="${entry.id}"]`)' in source
 
 
-
 def test_farm_research_exposes_repeated_sample_statistics_in_ui_and_api():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
