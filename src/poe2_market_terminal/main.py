@@ -36,9 +36,9 @@ from .price_check import (
     PriceListingRequest,
     PriceSniperRequest,
     evaluate_listing,
-    review_candidate,
     listing_observation,
     prepare_price_check,
+    review_candidate,
 )
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
