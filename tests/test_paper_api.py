@@ -271,9 +271,7 @@ def test_paper_api_does_not_value_wallet_with_stale_fx_or_allow_currency_trade(
     assert store.paper_transactions() == []
 
 
-def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(
-    tmp_path, monkeypatch
-):
+def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-fresh-fx-api.db")
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
