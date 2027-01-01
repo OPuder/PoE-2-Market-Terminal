@@ -339,7 +339,9 @@ def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monke
     from poe2_market_terminal import poe_ninja
 
     class Response:
-        headers = {"Content-Type": "text/html; charset=utf-8"}
+        def __init__(self):
+            self.headers = {"Content-Type": "text/html; charset=utf-8"}
+            self.status = 200
 
         def __enter__(self):
             return self
