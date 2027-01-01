@@ -307,7 +307,6 @@ def test_farm_research_exposes_repeated_sample_statistics_in_ui_and_api():
     assert isinstance(summary.json(), list)
 
 
-
 def test_paper_fx_ui_displays_source_basis_and_transaction_provenance():
     from pathlib import Path
 
