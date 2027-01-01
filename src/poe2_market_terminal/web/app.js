@@ -324,6 +324,7 @@ function renderAlerts() {
   rules.innerHTML = state.alerts.length ? state.alerts.map((alert) => `
     <article class="panel" style="padding:16px;margin-bottom:10px">
       <div class="panel-head"><div><h3>${escapeHtml(alert.item_query)}</h3><p>${escapeHtml(alert.league)} · ${escapeHtml(titleCase(alert.price_kind))} · max data age ${alert.max_age_hours}h</p></div><strong>${Number(alert.target_divine).toFixed(2)} DIV</strong></div>
+      <p class="settings-help">${[alert.item_base, alert.item_family, alert.tier == null ? "" : "Tier " + alert.tier].filter(Boolean).map(escapeHtml).join(" · ") || "Any base / family / tier"}${alert.mods?.length ? " · Mods: " + alert.mods.map(escapeHtml).join(" + ") + " (" + escapeHtml(alert.mods_match) + ")" : " · Any modifiers"}</p>
       <p class="settings-help">${alert.enabled ? (alert.armed ? "Active · waiting for a qualifying observation" : "Triggered · waiting for price to rise above target before re-arming") : "Paused"}${alert.expires_at ? " · Expires " + escapeHtml(niceDate(alert.expires_at)) : ""}</p>
       <div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="${alert.id}" data-enabled="${alert.enabled ? "true" : "false"}">${alert.enabled ? "Pause" : "Resume"}</button><button class="button button-secondary" type="button" data-alert-delete="${alert.id}">Delete</button></div>
     </article>`).join("") : '<div class="empty-state"><strong>No price alerts yet</strong><p>Create a rule to watch a name in your selected league.</p></div>';
@@ -925,6 +926,11 @@ $("#price-alert-form")?.addEventListener("submit", async (event) => {
     target_divine: Number(data.get("target_divine")),
     max_age_hours: Number(data.get("max_age_hours") || 24),
     price_kind: String(data.get("price_kind") || "any"),
+    item_base: String(data.get("item_base") || "").trim(),
+    item_family: String(data.get("item_family") || ""),
+    tier: data.get("tier") ? Number(data.get("tier")) : null,
+    mods: String(data.get("mods") || "").split("\n").map((mod) => mod.trim()).filter(Boolean),
+    mods_match: String(data.get("mods_match") || "contains"),
     expires_in_days: data.get("expires_in_days") ? Number(data.get("expires_in_days")) : null,
   };
   const feedback = $("#price-alert-feedback");
@@ -934,6 +940,10 @@ $("#price-alert-form")?.addEventListener("submit", async (event) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Could not save alert.");
     form.elements.item_query.value = "";
+    form.elements.item_base.value = "";
+    form.elements.item_family.value = "";
+    form.elements.tier.value = "";
+    form.elements.mods.value = "";
     form.elements.target_divine.value = "";
     feedback.textContent = "Alert saved. It will only react to new, fresh observations in this league.";
     await reloadAlerts();
@@ -1050,6 +1060,8 @@ async function runPriceCheck(event) {
     listing.elements.item_name.value = result.item_name;
     listing.elements.item_base.value = result.item_base;
     listing.elements.league.value = result.league;
+    listing.elements.item_family.value = result.item_family || "equipment";
+    listing.dataset.item_family = result.item_family || "equipment";
     listing.dataset.mods = JSON.stringify(result.mods || []);
     listing.dataset.tier = result.tier == null ? "" : String(result.tier);
     feedback.textContent = "Item parsed. Open the trade site, compare the matching listings, then save a verified asking price below.";
@@ -1064,7 +1076,8 @@ $("#price-listing-form")?.addEventListener("submit", async (event) => {
   data.price_amount = Number(data.price_amount);
   const listingForm = event.currentTarget;
   data.mods = JSON.parse(listingForm.dataset.mods || "[]");
-  data.tier = listingForm.dataset.tier ? Number(listingForm.dataset.tier) : null;
+  data.item_family = listingForm.dataset.item_family || data.item_family || "equipment";
+  data.tier = listingForm.dataset.tier ? Number(listingForm.dataset.tier) : (data.tier ? Number(data.tier) : null);
   const feedback = $("#price-listing-feedback");
   feedback.textContent = "Saving verified listing…";
   try {
