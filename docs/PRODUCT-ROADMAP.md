@@ -720,7 +720,7 @@ Initial findings:
 - [x] Inventory production Python modules, frontend assets, Windows entry points, installer files, CI workflow and existing test files.
 - [x] Add a dedicated test coverage audit document with current mappings and prioritized gaps.
 - [ ] Inspect existing assertions and identify uncovered branches/edge cases in every test suite.
-- [x] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping and Price Checker handoff boundaries (CI verification for latest commit pending).
+- [x] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping, listener lifecycle, registration conflicts and Price Checker handoff boundaries (Quality Gate passed in run #409).
 - [ ] Add dedicated native desktop startup/shutdown tests (readiness, occupied port, failed health check and WebView failure).
 - [ ] Expand updater tests for mocked release metadata/download, checksum mismatch, rollback and data preservation.
 - [ ] Add cross-feature integration tests for settings/league propagation, worker/storage/scanner/alerts/mod intelligence, portfolio/FX/risk, and crafting EV/mod valuation.
