@@ -17,6 +17,7 @@ def scan_price_deviations(
     *,
     min_deviation_pct: float = 15.0,
     min_history: int = 3,
+    max_age_hours: int = 72,
     limit: int = 100,
 ) -> list[dict[str, object]]:
     """Rank unusual quotes without claiming executable profit or arbitrage."""
@@ -24,6 +25,8 @@ def scan_price_deviations(
         raise ValueError("min_deviation_pct must be between 0 and 90")
     if not 2 <= min_history <= 100:
         raise ValueError("min_history must be between 2 and 100")
+    if not 1 <= max_age_hours <= 720:
+        raise ValueError("max_age_hours must be between 1 and 720")
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
@@ -38,7 +41,8 @@ def scan_price_deviations(
         observed_at = observation.observed_at
         if observed_at.tzinfo is None:
             observed_at = observed_at.replace(tzinfo=UTC)
-        if observed_at.astimezone(UTC) > now + timedelta(minutes=5):
+        observed_at = observed_at.astimezone(UTC)
+        if observed_at > now + timedelta(minutes=5) or observed_at < now - timedelta(days=7):
             continue
         key = (
             observation.league.casefold(),
@@ -48,6 +52,8 @@ def scan_price_deviations(
             observation.tier,
             tuple(sorted(mod.casefold() for mod in observation.mods)),
             observation.price_kind.value,
+            observation.price_currency.strip().casefold(),
+            (observation.exchange_type or "").casefold(),
             observation.source.casefold(),
         )
         grouped[key].append((observation, value))
@@ -64,6 +70,26 @@ def scan_price_deviations(
         if len(history) < min_history + 1:
             continue
         latest, current_price = history[0]
+        latest_at = latest.observed_at
+        if latest_at.tzinfo is None:
+            latest_at = latest_at.replace(tzinfo=UTC)
+        latest_at = latest_at.astimezone(UTC)
+        age_hours = max(0.0, (now - latest_at).total_seconds() / 3600)
+        if age_hours > max_age_hours:
+            continue
+        window_start = latest_at - timedelta(days=7)
+        history = [
+            entry
+            for entry in history
+            if (
+                entry[0].observed_at.replace(tzinfo=UTC)
+                if entry[0].observed_at.tzinfo is None
+                else entry[0].observed_at.astimezone(UTC)
+            ) >= window_start
+        ]
+        if len(history) < min_history + 1:
+            continue
+        latest, current_price = history[0]
         prior_values = [value for _, value in history[1:]]
         baseline = float(median(prior_values))
         if baseline <= 0:
@@ -76,11 +102,7 @@ def scan_price_deviations(
         median_absolute_deviation = float(median(abs(value - baseline) for value in prior_values))
         dispersion_ratio = median_absolute_deviation / baseline
         history_score = min(30.0, 10.0 + max(0, samples - 3) * 2.0)
-        observed_at = latest.observed_at
-        if observed_at.tzinfo is None:
-            observed_at = observed_at.replace(tzinfo=UTC)
-        observed_at = observed_at.astimezone(UTC)
-        age_hours = max(0.0, (now - observed_at).total_seconds() / 3600)
+        observed_at = latest_at
         if age_hours <= 1:
             freshness_score = 25.0
         elif age_hours <= 6:
@@ -131,6 +153,7 @@ def scan_price_deviations(
                 "league": latest.league,
                 "price_kind": latest.price_kind.value,
                 "price_currency": latest.price_currency,
+                "exchange_type": latest.exchange_type,
                 "current_price_divine": current_price,
                 "current_price_amount": latest.price_amount,
                 "historical_median_divine": baseline,
