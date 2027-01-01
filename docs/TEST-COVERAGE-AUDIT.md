@@ -10,7 +10,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 - Workflow run **#462**, commit `159401b51b5c1ab0bf258f17a566023b5e028369`: **173 Python tests passed**, 5 warnings.
 - Total measured Python coverage: **84%** (1,793 statements; 216 missed; 542 branches).
-- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%`; `worker.py`: **84%`.
+- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%**; `worker.py`: **84%**.
 - Frontend utility behavior: **8 Node tests passed** in run #462.
 - Ruff check/format, frontend syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
 - Windows release job passed: native build, portable/installer assembly, package/version smoke, silent install/uninstall and user-data preservation.

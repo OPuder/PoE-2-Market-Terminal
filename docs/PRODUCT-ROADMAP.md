@@ -712,7 +712,7 @@ A check that is required for a changed component must not be silently skipped. I
 
 
 
-## 15. Test coverage inventory and regression expansion — 2027-01-01
+## 15. Test coverage inventory and regression expansion — historical audit record (2027-01-01)
 
 The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](TEST-COVERAGE-AUDIT.md). It distinguishes test-file existence from verified behavior and records the remaining manual acceptance gates.
 
@@ -735,12 +735,11 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [ ] Expand historical database migration/restart tests beyond the legacy price-alert schema.
 - [ ] Reproduce the reported Windows release failure and perform actual in-game clipboard/hotkey acceptance. This remains a manual gate.
 
-### Release and acceptance status
+### Historical release and acceptance status
 
-- Release `v0.1.34` was published from commit `34a8e85a8dba8afccc5f4f17977c8c9f1c671618`. It includes the pointer-safe clipboard correction, but not the later desktop/updater/test expansion.
-- The latest 167-test / 84% baseline passed all quality checks in run #433.
-- A later commit added the Windows package smoke automation; the hardened workflow run #435 has not yet completed.
-- The application is **not yet declared release-ready**. Actual PoE clipboard handoff, interactive Windows startup, installed update behavior, frontend behavior and broader cross-feature workflows remain open.
+- Release `v0.1.34` was published from commit `34a8e85a8dba8afccc5f4f17977c8c9f1c671618` at the time of this earlier audit.
+- The current verified baseline is tracked at the top of `docs/TEST-COVERAGE-AUDIT.md`; do not use the historical run #433 / #435 notes below as the current status.
+- The application remains subject to the outstanding manual and integration acceptance gates listed in the latest audit.
 
 ### First audit observations
 

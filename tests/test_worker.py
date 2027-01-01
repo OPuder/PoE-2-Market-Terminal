@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from poe2_market_terminal import main
-
 from poe2_market_terminal.config import RiskProfile, Settings
 from poe2_market_terminal.market import MarketCategory, MarketObservation
 from poe2_market_terminal.mod_valuation import ModComboObservation
