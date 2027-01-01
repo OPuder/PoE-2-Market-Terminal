@@ -3,6 +3,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+
+from poe2_market_terminal import main
 
 from poe2_market_terminal.config import RiskProfile, Settings
 from poe2_market_terminal.market import MarketCategory, MarketObservation
@@ -312,3 +315,65 @@ def test_worker_marks_partial_sync_without_hiding_category_errors(tmp_path):
     assert status["state"] == "partial"
     assert "1 categories failed" in status["last_error"]
     assert status["last_success_at"] is not None
+
+
+def test_partial_sync_api_returns_category_errors_and_worker_status(monkeypatch):
+    partial_result = {
+        "source": "poe.ninja economy API",
+        "league": "Standard",
+        "market_observations_added": 12,
+        "mod_combinations_added": 3,
+        "categories": {"Currency": 12, "PrecursorTablets": 3},
+        "category_errors": {"Breach": "HTTP 500 Internal Server Error"},
+        "partial": True,
+    }
+
+    class PartialWorker:
+        def run_once(self):
+            return partial_result
+
+        def status(self):
+            return {
+                "enabled": True,
+                "state": "partial",
+                "last_error": "Partial poe.ninja sync: 1 categories failed.",
+                "last_result": partial_result,
+                "last_success_at": "2027-01-01T00:00:00+00:00",
+                "next_run_at": "2027-01-01T01:00:00+00:00",
+            }
+
+    monkeypatch.setattr(main, "market_worker", PartialWorker())
+    client = TestClient(main.app)
+    sync = client.post("/api/sources/poe-ninja/sync")
+    assert sync.status_code == 200
+    assert sync.json()["partial"] is True
+    assert sync.json()["category_errors"] == partial_result["category_errors"]
+    assert sync.json()["price_kind"] == "listing"
+
+    status = client.get("/api/worker/status")
+    assert status.status_code == 200
+    assert status.json()["state"] == "partial"
+    assert status.json()["last_result"]["category_errors"] == partial_result["category_errors"]
+
+
+def test_sync_api_maps_provider_failure_to_gateway_error(monkeypatch):
+    class BrokenWorker:
+        def run_once(self):
+            raise RuntimeError("poe.ninja HTTP 500 Internal Server Error")
+
+    monkeypatch.setattr(main, "market_worker", BrokenWorker())
+    response = TestClient(main.app).post("/api/sources/poe-ninja/sync")
+    assert response.status_code == 502
+    assert "HTTP 500" in response.json()["detail"]
+
+
+def test_sync_api_preserves_rate_limit_retry_after(monkeypatch):
+    class LimitedWorker:
+        def run_once(self):
+            raise PoeNinjaRateLimitError("Currency", 1800)
+
+    monkeypatch.setattr(main, "market_worker", LimitedWorker())
+    response = TestClient(main.app).post("/api/sources/poe-ninja/sync")
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "1800"
+    assert "rate limit" in response.json()["detail"]

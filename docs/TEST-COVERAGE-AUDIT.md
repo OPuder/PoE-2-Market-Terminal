@@ -8,13 +8,13 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Workflow run **#433**, commit `080df826ab4d176309582dc9265ee87e6fcfd78f`: **167 tests passed**.
-- Total measured coverage: **84%**.
-- `alerts.py`: **100%** coverage.
-- `poe_ninja.py`: **86%** coverage.
-- `worker.py`: **84%** coverage.
-- Ruff, frontend JavaScript syntax, dependency audit, Python build and distribution metadata validation passed in that run.
-- The latest main commit adds the Windows portable/installer smoke step. Its first hardened run (#435) is still pending; do not treat packaging smoke acceptance as passed yet.
+- Workflow run **#462**, commit `159401b51b5c1ab0bf258f17a566023b5e028369`: **173 Python tests passed**, 5 warnings.
+- Total measured Python coverage: **84%** (1,793 statements; 216 missed; 542 branches).
+- `alerts.py`: **100%** coverage; `poe_ninja.py`: **86%`; `worker.py`: **84%`.
+- Frontend utility behavior: **8 Node tests passed** in run #462.
+- Ruff check/format, frontend syntax, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
+- Windows release job passed: native build, portable/installer assembly, package/version smoke, silent install/uninstall and user-data preservation.
+- Published release from that run: **v0.1.40**. This does not prove interactive GUI startup, real PoE clipboard behavior or live provider availability.
 
 ## Backend modules and test mapping
 
@@ -55,7 +55,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 1. **P0 — In-game Price Checker:** parser/API/hotkey/clipboard regression tests pass. Still required: actual PoE item copy on Windows and verification that the correct league and official trade search open.
 2. **P0 — Windows app startup and updater:** desktop/launcher tests pass. Still required: packaged smoke workflow, real interactive startup and an in-place update with user data preserved.
-3. **P1 — Feature interactions:** settings/league propagation; worker → storage → scanner/alerts/market regime/mod intelligence; paper wallet ↔ FX ↔ risk settings; saved crafting strategy ↔ exact mod valuation.
+3. **P1 — Feature interactions:** settings/league propagation; worker → storage → scanner/alerts/market regime/mod intelligence; paper wallet ↔ FX ↔ risk settings; saved crafting strategy ↔ exact mod valuation; sync partial-success API/UI propagation.
 4. **P1 — Database upgrades:** create databases from supported prior schemas, migrate, reopen and verify user data/settings/ledger/history remain intact.
 5. **P1 — Frontend behavior:** test actual user actions and API response states, not syntax alone.
 6. **P2 — Final Windows acceptance:** installer and portable CI smoke plus interactive acceptance on a real user machine.

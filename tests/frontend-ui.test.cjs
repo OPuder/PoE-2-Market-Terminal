@@ -99,3 +99,31 @@ test("readJsonResponse handles empty and malformed response bodies without leaki
     return true;
   });
 });
+
+
+test("syncResultSummary distinguishes complete and partial imports and preserves category details", () => {
+  const complete = syncResultSummary({
+    league: "Standard",
+    market_observations_added: 17,
+    category_errors: {},
+  });
+  assert.equal(complete.partial, false);
+  assert.equal(complete.status, "SYNCED · Standard · 17 ITEMS");
+  assert.match(complete.message, /Imported 17/);
+
+  const partial = syncResultSummary({
+    league: "Conquerors of Wraeclast",
+    market_observations_added: 12,
+    category_errors: {
+      Breach: "HTTP 500 Internal Server Error",
+      Runes: "invalid JSON",
+    },
+  });
+  assert.equal(partial.partial, true);
+  assert.equal(partial.status, "PARTIAL SYNC · 2 CATEGORIES FAILED · Conquerors of Wraeclast");
+  assert.deepEqual(partial.details, [
+    "Breach: HTTP 500 Internal Server Error",
+    "Runes: invalid JSON",
+  ]);
+  assert.match(partial.message, /Breach, Runes/);
+});

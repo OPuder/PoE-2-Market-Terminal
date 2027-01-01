@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -500,7 +500,9 @@ async function loadWorkerStatus() {
     const last = worker.last_success_at ? niceDate(worker.last_success_at) : "not yet";
     const state = String(worker.state || "unknown").replaceAll("_", " ").toUpperCase();
     status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
-    status.title = worker.last_error || worker.scope || "";
+    const categoryErrors = worker.last_result?.category_errors || {};
+    const categoryDetails = Object.entries(categoryErrors).map(([category, error]) => `${category}: ${error}`);
+    status.title = [worker.last_error, ...categoryDetails, worker.scope].filter(Boolean).join("\n");
   } catch (error) {
     status.textContent = "BACKGROUND WORKER STATUS UNAVAILABLE";
     status.title = String(error?.message || "Worker status unavailable");
@@ -516,10 +518,14 @@ async function syncPoeNinja(showToast = true) {
     const result = await readJsonResponse(response, "poe.ninja sync");
     if (!response.ok) throw new Error(result.detail || "poe.ninja sync failed");
     state.lastSync = new Date().toISOString();
-    if (status) status.textContent = `SYNCED · ${result.league} · ${result.market_observations_added} ITEMS`;
+    const summary = syncResultSummary(result);
+    if (status) {
+      status.textContent = summary.status;
+      status.title = summary.details.join("\n");
+    }
     await refreshData();
     await loadWorkerStatus();
-    if (showToast) toast(`Imported ${result.market_observations_added} poe.ninja listing snapshots.`);
+    if (showToast) toast(summary.message);
   } catch (error) {
     if (status) status.textContent = `SYNC FAILED · ${String(error.message || "Unknown error").slice(0, 110)}`;
     if (showToast) toast(String(error.message || "Market sync failed."));

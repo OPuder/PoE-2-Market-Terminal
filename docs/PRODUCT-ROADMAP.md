@@ -748,3 +748,42 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - The desktop entry point and launcher now have dedicated tests, but real packaged GUI launch and in-place update must pass the Windows smoke/acceptance steps.
 - The poe.ninja client and worker now have meaningful HTTP, collection, backoff, lifecycle and alert interaction coverage. Some error branches and provider edge cases remain.
 - The audit is intentionally not marked complete. Every remaining gap stays open until implemented and verified. Do not call a release fully tested while a required test gate is missing, failing, cancelled or unverified.
+
+
+## 16. UX/UI overhaul — final roadmap workstream
+
+Priority: **P1 after core correctness and test hardening**. This section intentionally sits at the end of the roadmap so the broad visual and interaction cleanup remains visible and is not mistaken for completed work.
+
+The current interface has substantial usability debt. The UX pass must improve the whole application consistently, not just add isolated styling.
+
+### Goals
+- Make the terminal immediately understandable: what is happening, what is actionable, what is uncertain, and what needs user attention.
+- Reduce visual clutter, unnecessary scrolling, duplicated information and dense tables that hide important decisions.
+- Establish a consistent PoE2-inspired visual system for spacing, typography, color, icons, cards, tables, badges, dialogs, tooltips and responsive behavior.
+- Keep the interface compact and information-dense where useful, while making primary actions and important market signals easy to scan.
+- Use clear English UI copy consistently; avoid ambiguous abbreviations and unexplained technical terms.
+- Make all critical workflows usable by mouse, keyboard and touch where applicable.
+
+### Work packages
+- [ ] **Information architecture:** review navigation, workspace grouping, dashboard hierarchy and cross-links; remove duplicate or hard-to-find controls.
+- [ ] **Trading cockpit:** prioritize buy/sell/exchange/watch signals, expected margin, freshness, liquidity evidence, confidence and next manual action.
+- [ ] **Market tables:** improve column hierarchy, sorting/filtering, sticky headers, compact density, empty states and item detail previews.
+- [ ] **Scanner and alerts:** make signal quality and failure states unmistakable; distinguish verified evidence from estimates and stale data.
+- [ ] **Mod Intelligence / crafting:** simplify exact base + tier + mod comparison, sample quality, price ranges and research workflow.
+- [ ] **Portfolio:** clarify wallet balances, invested capital, reserve, open positions, realized/unrealized P&L and risk warnings.
+- [ ] **Settings / onboarding:** group settings logically, explain effects, improve first-run setup and avoid exposing nonfunctional options.
+- [ ] **Feedback and status:** consistent loading, success, partial-success, warning, error, retry and offline states; expose useful diagnostics without overwhelming the main screen.
+- [ ] **Responsive and accessibility:** keyboard focus, readable contrast, scalable text, tooltips that also work on click/touch, and sensible small-window layouts.
+- [ ] **Visual polish:** consistent PoE2 category iconography, spacing, surfaces, transitions and restrained use of color; avoid decorative effects that reduce readability.
+
+### UX acceptance and test criteria
+- Every workspace has a clear primary purpose and one obvious primary action.
+- Common workflows can be completed without hunting through unrelated panels or excessive scrolling.
+- Empty, loading, stale, partial, failed and successful states are distinct and understandable.
+- Important values always retain units, source, timestamp and price-kind context.
+- No estimate is visually presented as a verified listing or completed trade.
+- Core journeys are covered by executable frontend tests; keyboard and responsive behavior receive documented acceptance checks.
+- UX changes include before/after screenshots or a concise change log and must not regress existing API, storage or trading behavior.
+
+### Delivery rule
+Treat UX as a dedicated milestone after the core market data, persistence, scanner and portfolio workflows are reliable. Implement it workspace by workspace, keep this section as the final roadmap section, and update its checkboxes only when the corresponding UI and regression tests pass.

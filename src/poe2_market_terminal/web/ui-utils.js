@@ -55,7 +55,24 @@
     }
   };
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse });
+  const syncResultSummary = (result) => {
+    const errors = result?.category_errors && typeof result.category_errors === "object"
+      ? result.category_errors
+      : {};
+    const failedCategories = Object.keys(errors);
+    const league = String(result?.league || "unknown league");
+    const count = Number(result?.market_observations_added || 0);
+    const status = failedCategories.length
+      ? `PARTIAL SYNC · ${failedCategories.length} CATEGORIES FAILED · ${league}`
+      : `SYNCED · ${league} · ${count} ITEMS`;
+    const details = failedCategories.map((category) => `${category}: ${errors[category]}`);
+    const message = failedCategories.length
+      ? `Imported ${count} snapshots; failed categories: ${failedCategories.join(", ")}.`
+      : `Imported ${count} poe.ninja listing snapshots.`;
+    return { status, details, message, partial: failedCategories.length > 0 };
+  };
+
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);
