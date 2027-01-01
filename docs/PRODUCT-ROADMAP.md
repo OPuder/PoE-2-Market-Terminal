@@ -623,9 +623,9 @@ The following milestones are implemented on `main` and included in release `v0.1
 - Gross profit is available independently. Net profit remains null until both fee fields are explicitly supplied; entering zero is the user's explicit no-fee assumption.
 - Percentage and fixed per-item fees are user inputs only. No undocumented or unverified in-game fee schedule is embedded.
 - Sale evidence is labelled as completed-trade reference, active listing or manual estimate. Listing prices are explicitly not guaranteed sale proceeds.
-- Added calculation, validation, FX-missing, fee-missing, break-even, API and UI-contract regression tests. CI verification pending.
+- Added calculation, validation, FX-missing, fee-missing, break-even, API and UI-contract regression tests. Workflow `53205497447` passed 312 Python tests at 87% coverage.
 
-### Verified increment — Opportunity cockpit implementation (CI verification pending)
+### Verified increment — Opportunity cockpit implementation (workflow 53205497447 / release v0.1.94)
 
 - Added a dedicated Opportunity Cockpit view with a ranked research queue across item scanner signals, non-neutral Currency Pulse candidates and indicative Exchange Matrix pairs.
 - Added signal-family filters and KPI counts; candidates retain source, price kind, quote currency, sample count, confidence, timestamp/age and available baseline context.
@@ -957,7 +957,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Fresh listing/completed-trade evidence advances queued or stale tasks to `ready_for_review`. Estimates, stale/future observations and mismatched combinations cannot advance a task.
 - A ready task moves to `stale` when a subsequent complete sync no longer contains fresh matching evidence. Partial category failures do not falsely stale tasks. Explicit `observed` and `failed` states remain user-controlled.
 - Queue status/notes persist across database reopen. This does not automate official trade-site searches or any trade execution; Waystone tasks remain manual where no supported feed exists.
-- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53203082961` passed 303 Python tests at 87% coverage. The latest Windows v0.1.96 native build, installer/portable assembly and smoke tests passed in workflow `53206812668`.
+- Worker, evidence-quality, expiry, partial-sync safety, restart-persistence and UI refresh regression tests added; workflow `53206475519` passed 314 Python tests at 87% coverage. The latest Windows v0.1.96 native build, installer/portable assembly and smoke tests passed in workflow `53206812668`.
 
 
 ### Verified increment — Source-consistent market signal pipeline (2027-01-01)
@@ -967,7 +967,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - **Scanner:** baselines are isolated by exact item identity, source, league and price kind. Estimates, non-finite normalized values and observations more than five minutes in the future are excluded. Category metadata differences do not split the same exact item identity.
 - **Opportunity Cockpit:** item, currency and exchange cards preserve their real source, league, price kind, quote basis, sample count, timestamp and age. Card identity includes the source and relevant league/quote dimensions.
 - **Shared refresh:** Scanner is refreshed on every dashboard data cycle before rendering the cockpit, even when Overview is active. Scanner failures clear old results and surface an unavailable state instead of leaving stale candidates.
-- **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.96 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
+- **Validation:** workflow `53206475519` passed 314 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.96 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
 - **Limits remain explicit:** aggregate listing snapshots are not executable bids/asks, do not guarantee sale proceeds, and do not establish arbitrage or profit.
 
 
@@ -978,6 +978,6 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - The base-only median is taken from the same source as the target modifier combo. Asking listings from separate providers are never pooled into one premium.
 - Scanner Mod Intelligence context must match the candidate's source as well as exact item identity, league, family, tier, modifier set, price kind and quote currency. No same-source match means no context is attached.
 - Crafting EV returns source-specific market observations and calculates a base premium only when the matching base reference comes from the same source.
-- Validation: workflow `53206475519` passed 314 Python tests at 87% coverage, Ruff, frontend checks, dependency audit and Python distribution validation. Windows package build is pending.
+- Validation: workflow `53206475519` passed 314 Python tests at 87% coverage, Ruff, frontend checks, dependency audit and Python distribution validation. Windows v0.1.96 native build, installer/portable assembly and smoke tests passed.
 - This remains market context only; it does not infer crafting probabilities or guaranteed sale proceeds.
 
