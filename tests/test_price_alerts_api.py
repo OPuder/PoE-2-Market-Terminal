@@ -233,3 +233,81 @@ def test_unread_alert_event_count_is_not_limited_by_history_page_size(tmp_path, 
     assert count.status_code == 200
     assert count.json() == {"unread_count": 101}
     assert store.list_price_alerts()[0]["id"] == alert["id"]
+
+
+def test_alert_api_lifecycle_pause_resume_expiry_and_delete_cascade(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "alert-lifecycle-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+
+    created = client.post(
+        "/api/alerts",
+        json={
+            "item_query": "Temporalis",
+            "league": "Standard",
+            "target_divine": 10,
+            "max_age_hours": 24,
+            "expires_in_days": 1,
+        },
+    )
+    assert created.status_code == 201
+    alert_id = created.json()["id"]
+
+    def add_quote(price: float) -> None:
+        store.add_observation(
+            MarketObservation(
+                source="test-feed",
+                league="Standard",
+                item_name="Temporalis",
+                category=MarketCategory.UNIQUE,
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=PriceKind.LISTING,
+                observed_at=datetime.now(UTC),
+            )
+        )
+
+    add_quote(8)
+    assert len(client.get("/api/alerts/events").json()) == 1
+
+    paused = client.patch(f"/api/alerts/{alert_id}", json={"enabled": False})
+    assert paused.status_code == 200
+    assert paused.json()["enabled"] is False
+    add_quote(7)
+    assert len(client.get("/api/alerts/events").json()) == 1
+
+    resumed = client.patch(f"/api/alerts/{alert_id}", json={"enabled": True})
+    assert resumed.status_code == 200
+    assert resumed.json()["armed"] is True
+    add_quote(7)
+    assert len(client.get("/api/alerts/events").json()) == 2
+
+    deleted = client.delete(f"/api/alerts/{alert_id}")
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+    assert client.get("/api/alerts").json() == []
+    assert client.get("/api/alerts/events").json() == []
+
+    expiring = client.post(
+        "/api/alerts",
+        json={
+            "item_query": "Temporalis",
+            "league": "Standard",
+            "target_divine": 10,
+            "expires_in_days": 1,
+        },
+    )
+    assert expiring.status_code == 201
+    expired_id = expiring.json()["id"]
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE price_alerts SET expires_at = ? WHERE id = ?",
+            ((datetime.now(UTC) - timedelta(seconds=1)).isoformat(), expired_id),
+        )
+
+    add_quote(6)
+    expired = next(
+        item for item in client.get("/api/alerts").json() if item["id"] == expired_id
+    )
+    assert expired["enabled"] is False
+    assert client.get("/api/alerts/events").json() == []
