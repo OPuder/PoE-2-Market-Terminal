@@ -148,26 +148,27 @@ jobs:
           $portableRoot = Join-Path $env:RUNNER_TEMP "poe2-portable-smoke"
           $installRoot = Join-Path $env:RUNNER_TEMP "poe2-installer-smoke"
           $userData = Join-Path $env:LOCALAPPDATA "PoE2MarketTerminal"
-          $sentinel = Join-Path $userData "ci-preserve-user-data.txt"
+          $sentinel = Join-Path $userData "ci-preserve-user-data-$env:GITHUB_RUN_ID.txt"
           New-Item -ItemType Directory -Force -Path $userData | Out-Null
           "preserve-user-data" | Set-Content $sentinel -Encoding utf8
 
           try {
             Expand-Archive -LiteralPath "PoE2MarketTerminal-Portable-win-x64.zip" -DestinationPath $portableRoot -Force
-            $portableApp = Join-Path $portableRoot "app\\poe2-market-terminal.exe"
+            $portableAppRoot = Join-Path $portableRoot "app"
+            $portableApp = Join-Path $portableAppRoot "poe2-market-terminal.exe"
             $portableLauncher = Join-Path $portableRoot "PoE2MarketTerminalLauncher.exe"
-            $portableVersion = Join-Path $portableRoot "app\\version.json"
+            $portableVersion = Join-Path $portableAppRoot "version.json"
             if (-not (Test-Path $portableApp)) { throw "Portable package is missing the app executable." }
             if (-not (Test-Path $portableLauncher)) { throw "Portable package is missing its launcher." }
             if (-not (Test-Path $portableVersion)) { throw "Portable package is missing version metadata." }
             $version = Get-Content $portableVersion -Raw | ConvertFrom-Json
-            if ($version.version -ne $env:RELEASE_TAG.TrimStart("v")) { throw "Portable package version metadata does not match the release tag." }
+            if ($version.version -ne ($env:RELEASE_TAG).TrimStart("v")) { throw "Portable package version metadata does not match the release tag." }
 
-            $installer = (Resolve-Path "dist\\PoE2MarketTerminal-Setup-win-x64.exe").Path
+            $installer = (Resolve-Path "dist/PoE2MarketTerminal-Setup-win-x64.exe").Path
             $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
             if ($install.ExitCode -ne 0) { throw "Silent installer exited with code $($install.ExitCode)." }
 
-            $installedApp = Join-Path $installRoot "app\\poe2-market-terminal.exe"
+            $installedApp = Join-Path (Join-Path $installRoot "app") "poe2-market-terminal.exe"
             $installedLauncher = Join-Path $installRoot "PoE2MarketTerminalLauncher.exe"
             if (-not (Test-Path $installedApp)) { throw "Installer did not install the application executable." }
             if (-not (Test-Path $installedLauncher)) { throw "Installer did not install the launcher." }
