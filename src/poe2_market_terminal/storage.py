@@ -8,7 +8,9 @@ import os
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from statistics import median
 
+from .alerts import matches_watch_target
 from .market import MarketObservation, PriceKind
 from .mod_valuation import ModComboObservation
 
@@ -182,6 +184,7 @@ class MarketStore:
                     mods_json TEXT NOT NULL DEFAULT '[]',
                     mods_match TEXT NOT NULL DEFAULT 'contains',
                     watch_type TEXT NOT NULL DEFAULT 'item',
+                    min_discount_pct REAL,
                     enabled INTEGER NOT NULL DEFAULT 1,
                     armed INTEGER NOT NULL DEFAULT 1,
                     expires_at TEXT,
@@ -200,6 +203,7 @@ class MarketStore:
                 ("mods_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("mods_match", "TEXT NOT NULL DEFAULT 'contains'"),
                 ("watch_type", "TEXT NOT NULL DEFAULT 'item'"),
+                ("min_discount_pct", "REAL"),
             ):
                 if column not in alert_columns:
                     connection.execute(f"ALTER TABLE price_alerts ADD COLUMN {column} {definition}")
@@ -216,12 +220,23 @@ class MarketStore:
                     price_kind TEXT NOT NULL,
                     source TEXT NOT NULL,
                     observed_at TEXT NOT NULL,
+                    historical_median_divine REAL,
+                    discount_pct REAL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     read_at TEXT,
                     UNIQUE(alert_id, observation_id)
                 )
                 """
             )
+            event_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(price_alert_events)")
+            }
+            for column in ("historical_median_divine", "discount_pct"):
+                if column not in event_columns:
+                    connection.execute(
+                        f"ALTER TABLE price_alert_events ADD COLUMN {column} REAL"
+                    )
+
             connection.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_price_alert_events_created
@@ -440,14 +455,26 @@ class MarketStore:
                         (alert["id"],),
                     )
                 continue
+            min_discount_pct = alert["min_discount_pct"]
+            historical_median = None
+            discount_pct = None
+            if min_discount_pct is not None:
+                historical_median = MarketStore._watch_history_median(
+                    connection, alert, observation, observation_id, observed_at
+                )
+                if historical_median is None:
+                    continue
+                discount_pct = (historical_median - price_divine) / historical_median * 100
+                if discount_pct < float(min_discount_pct):
+                    continue
             if not bool(alert["armed"]):
                 continue
             connection.execute(
                 """
                 INSERT OR IGNORE INTO price_alert_events (
                     alert_id, observation_id, item_name, league, price_divine,
-                    price_kind, source, observed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    price_kind, source, observed_at, historical_median_divine, discount_pct
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     alert["id"],
@@ -458,12 +485,66 @@ class MarketStore:
                     observation.price_kind.value,
                     observation.source,
                     observed_at.isoformat(),
+                    historical_median,
+                    discount_pct,
                 ),
             )
             connection.execute(
                 "UPDATE price_alerts SET armed = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
                 (alert["id"],),
             )
+
+    @staticmethod
+    def _watch_history_median(
+        connection: sqlite3.Connection,
+        alert: sqlite3.Row,
+        observation: MarketObservation,
+        observation_id: int,
+        observed_at: datetime,
+    ) -> float | None:
+        """Median of up to 7 days of prior comparable observations, split by price kind."""
+        rows = connection.execute(
+            """
+            SELECT id, payload FROM market_observations
+            WHERE league = ? AND category = ? AND price_kind = ? AND id < ?
+            ORDER BY id DESC LIMIT 500
+            """,
+            (
+                observation.league,
+                observation.category.value,
+                observation.price_kind.value,
+                observation_id,
+            ),
+        ).fetchall()
+        alert_match = {
+            "item_query": str(alert["item_query"]),
+            "league": str(alert["league"]),
+            "price_kind": observation.price_kind.value,
+            "item_base": str(alert["item_base"]),
+            "item_family": str(alert["item_family"]),
+            "tier": alert["tier"],
+            "mods": json.loads(alert["mods_json"]),
+            "mods_match": str(alert["mods_match"]),
+            "watch_type": str(alert["watch_type"]),
+        }
+        prices: list[float] = []
+        for row in rows:
+            try:
+                prior = MarketObservation.model_validate_json(row["payload"])
+            except (ValueError, TypeError):
+                continue
+            prior_at = prior.observed_at
+            if prior_at.tzinfo is None:
+                prior_at = prior_at.replace(tzinfo=UTC)
+            age_hours = (observed_at - prior_at.astimezone(UTC)).total_seconds() / 3600
+            if not 0 < age_hours <= 168:
+                continue
+            if not matches_watch_target(alert_match, prior):
+                continue
+            prior_price = prior.normalized_divine()
+            if prior_price is not None and math.isfinite(prior_price) and prior_price > 0:
+                prices.append(prior_price)
+        return float(median(prices)) if len(prices) >= 3 else None
 
     @staticmethod
     def _price_alert_dict(row: sqlite3.Row) -> dict[str, object]:
@@ -480,6 +561,9 @@ class MarketStore:
             "mods": json.loads(row["mods_json"]),
             "mods_match": str(row["mods_match"]),
             "watch_type": str(row["watch_type"]),
+            "min_discount_pct": (
+                float(row["min_discount_pct"]) if row["min_discount_pct"] is not None else None
+            ),
             "enabled": bool(row["enabled"]),
             "armed": bool(row["armed"]),
             "expires_at": row["expires_at"],
@@ -501,6 +585,7 @@ class MarketStore:
         mods: list[str] | None = None,
         mods_match: str = "contains",
         watch_type: str = "item",
+        min_discount_pct: float | None = None,
         expires_in_days: int | None = None,
     ) -> dict[str, object]:
         clean_query = item_query.strip()
@@ -511,6 +596,8 @@ class MarketStore:
             raise ValueError("Target must be positive and maximum data age must be 1–720 hours.")
         if price_kind not in {"any", "listing", "completed_trade"}:
             raise ValueError("Unsupported alert price type.")
+        if min_discount_pct is not None and not 0 < min_discount_pct <= 95:
+            raise ValueError("Historical discount threshold must be greater than 0 and at most 95%.")
         if watch_type not in {"item", "currency"}:
             raise ValueError("Watch type must be item or currency.")
         if watch_type == "currency" and (
@@ -540,8 +627,9 @@ class MarketStore:
                 """
                 INSERT INTO price_alerts (
                     item_query, league, target_divine, max_age_hours,
-                    price_kind, item_base, item_family, tier, mods_json, mods_match, watch_type, expires_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    price_kind, item_base, item_family, tier, mods_json, mods_match,
+                    watch_type, min_discount_pct, expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     clean_query,
@@ -555,6 +643,7 @@ class MarketStore:
                     json.dumps(clean_mods),
                     mods_match,
                     watch_type,
+                    min_discount_pct,
                     expires_at,
                 ),
             )
@@ -624,6 +713,14 @@ class MarketStore:
                 "price_divine": float(row["price_divine"]),
                 "target_divine": float(row["target_divine"]),
                 "price_kind": str(row["price_kind"]),
+                "historical_median_divine": (
+                    float(row["historical_median_divine"])
+                    if row["historical_median_divine"] is not None
+                    else None
+                ),
+                "discount_pct": (
+                    float(row["discount_pct"]) if row["discount_pct"] is not None else None
+                ),
                 "source": str(row["source"]),
                 "observed_at": str(row["observed_at"]),
                 "created_at": str(row["created_at"]),
