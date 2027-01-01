@@ -1,3 +1,5 @@
+import pytest
+
 from poe2_market_terminal.poe_ninja import observations_from_overview
 
 
@@ -150,3 +152,179 @@ def test_documented_poe2_exchange_categories_include_catalysts_and_fragments():
     assert "Fragments" in EXCHANGE_TYPES
     assert "Currency" in EXCHANGE_TYPES
     assert len(EXCHANGE_TYPES) == 15
+
+
+def test_poe_ninja_http_cache_reuses_payload_after_not_modified(monkeypatch):
+    from urllib.error import HTTPError
+
+    from poe2_market_terminal import poe_ninja
+
+    poe_ninja._HTTP_CACHE.clear()
+    calls = []
+
+    class Response:
+        headers = {"ETag": "market-v1", "Last-Modified": "Wed, 01 Jan 2027 00:00:00 GMT"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b'{"lines": [{"name": "Divine Orb"}]}'
+
+    def fake_urlopen(request, timeout):
+        calls.append((request, timeout))
+        if len(calls) == 1:
+            return Response()
+        raise HTTPError(request.full_url, 304, "Not Modified", {}, None)
+
+    monkeypatch.setattr(poe_ninja, "urlopen", fake_urlopen)
+    client = poe_ninja.PoeNinjaClient()
+
+    first = client._get_json("exchange/current/overview", {"league": "Standard"})
+    second = client._get_json("exchange/current/overview", {"league": "Standard"})
+
+    assert first == second
+    assert len(calls) == 2
+    assert calls[0][1] == 25
+    assert calls[1][0].get_header("If-none-match") == "market-v1"
+    poe_ninja._HTTP_CACHE.clear()
+
+
+def test_poe_ninja_http_429_uses_retry_after_header(monkeypatch):
+    from urllib.error import HTTPError
+
+    from poe2_market_terminal import poe_ninja
+
+    def rate_limited(request, timeout):
+        raise HTTPError(request.full_url, 429, "Too Many Requests", {"Retry-After": "120"}, None)
+
+    monkeypatch.setattr(poe_ninja, "urlopen", rate_limited)
+
+    with pytest.raises(poe_ninja.PoeNinjaRateLimitError) as error:
+        poe_ninja.PoeNinjaClient()._get_json("leagues")
+
+    assert error.value.retry_after_seconds == 120
+
+
+def test_poe_ninja_http_errors_and_network_errors_are_normalized(monkeypatch):
+    from urllib.error import HTTPError, URLError
+
+    from poe2_market_terminal import poe_ninja
+
+    def server_error(request, timeout):
+        raise HTTPError(request.full_url, 503, "Unavailable", {}, None)
+
+    monkeypatch.setattr(poe_ninja, "urlopen", server_error)
+    with pytest.raises(RuntimeError, match="request failed"):
+        poe_ninja.PoeNinjaClient()._get_json("leagues")
+
+    def network_error(request, timeout):
+        raise URLError("offline")
+
+    monkeypatch.setattr(poe_ninja, "urlopen", network_error)
+    with pytest.raises(RuntimeError, match="request failed"):
+        poe_ninja.PoeNinjaClient()._get_json("leagues")
+
+
+def test_poe_ninja_invalid_json_is_reported_as_runtime_error(monkeypatch):
+    from poe2_market_terminal import poe_ninja
+
+    class Response:
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b"{not-json"
+
+    monkeypatch.setattr(poe_ninja, "urlopen", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(RuntimeError, match="request failed"):
+        poe_ninja.PoeNinjaClient()._get_json("leagues")
+
+
+def test_poe_ninja_league_endpoint_filters_invalid_rows_and_requires_active_league(
+    monkeypatch,
+):
+    from poe2_market_terminal import poe_ninja
+
+    client = poe_ninja.PoeNinjaClient()
+    monkeypatch.setattr(
+        client,
+        "_get_json",
+        lambda _path, _params=None: [
+            {"id": "standard", "name": "Standard"},
+            {"id": "hardcore"},
+            {"name": "Missing ID"},
+            None,
+        ],
+    )
+
+    leagues = client.leagues()
+    assert leagues == [
+        {"id": "standard", "name": "Standard"},
+        {"id": "hardcore", "name": "hardcore"},
+    ]
+    assert client.current_league() == "standard"
+
+    monkeypatch.setattr(client, "_get_json", lambda _path, _params=None: [])
+    with pytest.raises(RuntimeError, match="No active"):
+        client.current_league()
+
+
+def test_poe_ninja_league_endpoint_rejects_unexpected_payload(monkeypatch):
+    from poe2_market_terminal import poe_ninja
+
+    client = poe_ninja.PoeNinjaClient()
+    monkeypatch.setattr(client, "_get_json", lambda _path, _params=None: {"leagues": []})
+
+    with pytest.raises(TypeError, match="unexpected league"):
+        client.leagues()
+
+
+def test_poe_ninja_collect_requests_all_supported_exchange_and_item_categories():
+    from poe2_market_terminal.poe_ninja import EXCHANGE_TYPES, ITEM_TYPES, PoeNinjaClient
+
+    class RecordingClient(PoeNinjaClient):
+        def __init__(self):
+            self.requests = []
+
+        def _get_json(self, path, params=None):
+            self.requests.append((path, params))
+            if path == "exchange/current/overview":
+                return {
+                    "core": {
+                        "primary": "divine",
+                        "items": [{"id": "divine", "name": "Divine Orb"}],
+                    },
+                    "lines": [],
+                }
+            return {"lines": []}
+
+    client = RecordingClient()
+    market, combos, counts = client.collect("Standard")
+
+    assert market == []
+    assert combos == []
+    assert len(client.requests) == len(EXCHANGE_TYPES) + len(ITEM_TYPES)
+    assert all(params["league"] == "Standard" for _path, params in client.requests)
+    assert set(counts) == set(EXCHANGE_TYPES) | set(ITEM_TYPES)
+    assert all(count == 0 for count in counts.values())
+
+
+def test_poe_ninja_collect_fails_when_exchange_primary_currency_is_unknown():
+    from poe2_market_terminal.poe_ninja import PoeNinjaClient
+
+    class MissingPrimaryClient(PoeNinjaClient):
+        def _get_json(self, path, params=None):
+            return {"lines": []}
+
+    with pytest.raises(RuntimeError, match="price currency"):
+        MissingPrimaryClient().collect("Standard")
