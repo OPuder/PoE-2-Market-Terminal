@@ -476,7 +476,9 @@ def test_worker_stop_can_wait_for_full_background_exit(monkeypatch, tmp_path):
 
 
 
-def test_manual_sync_returns_structured_json_error_when_provider_fails(monkeypatch):
+def test_manual_sync_returns_structured_json_error_when_provider_fails(
+    monkeypatch,
+):
     message = (
         "poe.ninja returned invalid JSON for exchange/current/overview "
         "(HTTP 500, content-type text/plain); response: Internal Server"
