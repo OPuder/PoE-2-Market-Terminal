@@ -504,7 +504,8 @@ def test_settings_api_league_change_flows_through_worker_into_market_api(
     monkeypatch.setattr(main, "store", store)
 
     class RecordingClient:
-        requested_leagues = []
+        def __init__(self):
+            self.requested_leagues = []
 
         def collect(self, league):
             self.requested_leagues.append(league)
