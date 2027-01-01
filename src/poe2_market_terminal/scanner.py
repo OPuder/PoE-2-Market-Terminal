@@ -85,7 +85,8 @@ def scan_price_deviations(
                 entry[0].observed_at.replace(tzinfo=UTC)
                 if entry[0].observed_at.tzinfo is None
                 else entry[0].observed_at.astimezone(UTC)
-            ) >= window_start
+            )
+            >= window_start
         ]
         if len(history) < min_history + 1:
             continue
