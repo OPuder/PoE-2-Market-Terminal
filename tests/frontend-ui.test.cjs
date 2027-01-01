@@ -7,6 +7,7 @@ const {
   titleCase,
   freshnessLabel,
   observationKey,
+  readJsonResponse,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
@@ -60,4 +61,41 @@ test("observationKey is case-insensitive but distinguishes source, source ID and
   assert.notEqual(observationKey(base), observationKey({ ...base, source_id: "listing-2" }));
   assert.notEqual(observationKey(base), observationKey({ ...base, league: "Hardcore" }));
   assert.notEqual(observationKey(base), observationKey({ ...base, source: "Feed B" }));
+});
+
+
+test("readJsonResponse parses valid JSON independently of HTTP status", async () => {
+  const response = {
+    status: 200,
+    headers: { get: () => "application/json" },
+    text: async () => '{"league":"Standard"}',
+  };
+  assert.deepEqual(await readJsonResponse(response, "market sync"), { league: "Standard" });
+});
+
+test("readJsonResponse reports non-JSON server responses with status and safe preview", async () => {
+  const response = {
+    status: 502,
+    headers: { get: () => "text/html; charset=utf-8" },
+    text: async () => "<html><title>Bad gateway</title></html>",
+  };
+  await assert.rejects(
+    readJsonResponse(response, "poe.ninja sync"),
+    /poe\.ninja sync.*invalid JSON.*HTTP 502.*text\/html.*Bad gateway/i,
+  );
+});
+
+test("readJsonResponse handles empty and malformed response bodies without leaking large payloads", async () => {
+  const empty = { status: 204, headers: { get: () => null }, text: async () => "" };
+  assert.deepEqual(await readJsonResponse(empty, "worker status"), {});
+  const malformed = {
+    status: 200,
+    headers: { get: () => "application/json" },
+    text: async () => "x".repeat(500),
+  };
+  await assert.rejects(readJsonResponse(malformed, "worker status"), (error) => {
+    assert.match(error.message, /invalid JSON/);
+    assert.ok(error.message.length < 260);
+    return true;
+  });
 });

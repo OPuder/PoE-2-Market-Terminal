@@ -333,3 +333,32 @@ def test_poe_ninja_collect_fails_when_exchange_primary_currency_is_unknown():
 
     with pytest.raises(RuntimeError, match="price currency"):
         MissingPrimaryClient().collect("Standard")
+
+
+def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monkeypatch):
+    from poe2_market_terminal import poe_ninja
+
+    class Response:
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b"<!doctype html><title>Gateway maintenance</title>"
+
+    monkeypatch.setattr(poe_ninja, "urlopen", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(RuntimeError) as error:
+        poe_ninja.PoeNinjaClient()._get_json(
+            "exchange/current/overview", {"league": "Conquerors of Wraeclast", "type": "Currency"}
+        )
+
+    message = str(error.value)
+    assert "exchange/current/overview" in message
+    assert "HTTP 200" in message
+    assert "text/html" in message
+    assert "Gateway maintenance" in message
