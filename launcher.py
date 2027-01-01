@@ -68,9 +68,9 @@ def _download_latest_release(install_root: Path) -> bool:
     installed_version = "0.0.0"
     if version_file.exists():
         try:
-            installed_version = json.loads(
-                version_file.read_text(encoding="utf-8")
-            ).get("version", "0.0.0")
+            installed_version = json.loads(version_file.read_text(encoding="utf-8")).get(
+                "version", "0.0.0"
+            )
         except (OSError, json.JSONDecodeError):
             pass
     if _version_tuple(tag) <= _version_tuple(installed_version):
@@ -132,8 +132,7 @@ def main() -> int:
     ) as exc:
         _error(
             "PoE 2 Market Terminal update",
-            "Update failed; the installed version will be started.\n\n"
-            f"{exc}",
+            f"Update failed; the installed version will be started.\n\n{exc}",
         )
 
     executable = install_root / APP_DIRECTORY / APP_EXECUTABLE
