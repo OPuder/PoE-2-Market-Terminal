@@ -142,9 +142,14 @@ def test_farm_research_workspace_is_connected_to_sample_economics_api():
     assert 'id="farm-research-form"' in dashboard.text
     assert 'id="farm-reward-rows"' in dashboard.text
     assert 'id="farm-research-result"' in dashboard.text
+    assert 'id="farm-research-history"' in dashboard.text
+    assert 'id="farm-cancel-edit"' in dashboard.text
 
     script = client.get("/assets/app.js")
     assert script.status_code == 200
-    assert 'fetch("/api/farm-research/calculate"' in script.text
+    assert 'fetch("/api/farm-research/runs"' in script.text
+    assert '"/api/farm-research/runs/" + editingFarmRunId' in script.text
+    assert 'method: "DELETE"' in script.text
+    assert "async function loadFarmResearchHistory()" in script.text
     assert "function addFarmRewardRow()" in script.text
     assert "No future drop probabilities were inferred" in script.text

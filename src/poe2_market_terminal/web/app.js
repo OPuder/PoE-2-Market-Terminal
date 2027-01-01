@@ -938,11 +938,12 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
   resultNode.hidden = true;
   try {
     const response = await fetch("/api/crafting/ev", {
-      method: "POST",
+      method: editingFarmRunId == null ? "POST" : "PUT",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload),
     });
-    const result = await response.json();
+    const saved = await response.json();
+    const result = saved.result;
     if (!response.ok) {
       const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
       throw new Error(detail || "Could not calculate batch EV.");
@@ -1628,7 +1629,8 @@ $("#farm-research-form")?.addEventListener("submit", async (event) => {
   feedback.textContent = "Calculating measured sample…";
   resultNode.hidden = true;
   try {
-    const response = await fetch("/api/farm-research/calculate", {
+    const runUrl = editingFarmRunId == null ? "/api/farm-research/runs" : "/api/farm-research/runs/" + editingFarmRunId;
+    const response = await fetch(runUrl, {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(payload),
@@ -1653,8 +1655,111 @@ $("#farm-research-form")?.addEventListener("submit", async (event) => {
       <p class="settings-help">${escapeHtml(result.price_basis_warning)}</p>
       <ul class="settings-help">${result.limitations.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
     resultNode.hidden = false;
-    feedback.textContent = "Measured sample calculated. No future drop probabilities were inferred.";
+    feedback.textContent = "Farm sample saved to local history. No future drop probabilities were inferred.";
+    editingFarmRunId = null;
+    $("#farm-save-sample").textContent = "Save sample";
+    $("#farm-cancel-edit").hidden = true;
+    await loadFarmResearchHistory();
   } catch (error) {
     feedback.textContent = String(error.message || "Could not calculate farm sample.");
   }
 });
+
+
+let editingFarmRunId = null;
+
+async function loadFarmResearchHistory() {
+  const history = $("#farm-research-history");
+  const count = $("#farm-history-count");
+  if (!history || !count) return;
+  try {
+    const response = await fetch("/api/farm-research/runs");
+    const rows = await response.json();
+    if (!response.ok) throw new Error(rows.detail || "Could not load saved farm samples.");
+    count.textContent = rows.length + (rows.length === 1 ? " sample" : " samples");
+    if (!rows.length) {
+      history.innerHTML = '<p class="settings-help">No saved samples yet. Save a completed farm sample to build your own history.</p>';
+      return;
+    }
+    const money = (value) => value == null ? "Unavailable" : Number(value).toFixed(3) + " DIV";
+    history.innerHTML = rows.map((run) =>
+      '<article class="farm-history-row">' +
+        '<div class="farm-history-main"><strong>' + escapeHtml(run.activity_name) + '</strong>' +
+        '<span>' + escapeHtml(run.league) + ' · ' + run.runs_completed + ' runs · ' +
+        (run.request.duration_minutes == null ? "duration not recorded" : Number(run.request.duration_minutes).toFixed(0) + " min") + '</span>' +
+        '<small>Saved ' + escapeHtml(new Date(run.updated_at).toLocaleString()) + '</small></div>' +
+        '<div class="farm-history-result"><span>Net sample result</span><strong>' + money(run.net_result_divine) + '</strong></div>' +
+        '<div class="farm-history-actions"><button type="button" class="button button-secondary" data-edit-farm-run="' + run.id + '">Edit</button>' +
+        '<button type="button" class="button button-secondary" data-delete-farm-run="' + run.id + '">Delete</button></div></article>'
+    ).join("");
+  } catch (error) {
+    history.innerHTML = '<p class="settings-help">' + escapeHtml(String(error.message || "Could not load saved samples.")) + "</p>";
+  }
+}
+
+function cancelFarmResearchEdit() {
+  editingFarmRunId = null;
+  $("#farm-research-form").reset();
+  $("#farm-reward-rows").innerHTML = "";
+  addFarmRewardRow();
+  $("#farm-save-sample").textContent = "Save sample";
+  $("#farm-cancel-edit").hidden = true;
+  $("#farm-research-feedback").textContent = "";
+}
+
+$("#farm-cancel-edit")?.addEventListener("click", cancelFarmResearchEdit);
+
+$("#farm-research-history")?.addEventListener("click", async (event) => {
+  const edit = event.target.closest("[data-edit-farm-run]");
+  const remove = event.target.closest("[data-delete-farm-run]");
+  if (!edit && !remove) return;
+  const runId = Number((edit || remove).dataset[edit ? "editFarmRun" : "deleteFarmRun"]);
+  if (edit) {
+    try {
+      const response = await fetch("/api/farm-research/runs");
+      const rows = await response.json();
+      if (!response.ok) throw new Error(rows.detail || "Could not load saved sample.");
+      const run = rows.find((entry) => entry.id === runId);
+      if (!run) throw new Error("Saved farm sample no longer exists.");
+      const form = $("#farm-research-form");
+      const request = run.request;
+      form.elements.activity_name.value = request.activity_name;
+      form.elements.league.value = request.league;
+      form.elements.runs_completed.value = request.runs_completed;
+      form.elements.duration_minutes.value = request.duration_minutes ?? "";
+      form.elements.entry_cost_per_run_divine.value = request.entry_cost_per_run_divine;
+      form.elements.additional_cost_total_divine.value = request.additional_cost_total_divine;
+      const rewardRows = $("#farm-reward-rows");
+      rewardRows.innerHTML = "";
+      request.rewards.forEach((reward) => {
+        addFarmRewardRow();
+        const row = rewardRows.lastElementChild;
+        row.querySelector('[name="reward_name"]').value = reward.name;
+        row.querySelector('[name="reward_quantity"]').value = reward.quantity;
+        row.querySelector('[name="reward_unit_value"]').value = reward.unit_value_divine ?? "";
+        row.querySelector('[name="reward_value_basis"]').value = reward.value_basis;
+      });
+      editingFarmRunId = run.id;
+      $("#farm-save-sample").textContent = "Update saved sample";
+      $("#farm-cancel-edit").hidden = false;
+      $("#farm-research-feedback").textContent = "Editing saved sample #" + run.id + ".";
+      form.scrollIntoView({behavior: "smooth", block: "start"});
+    } catch (error) {
+      $("#farm-research-feedback").textContent = String(error.message || "Could not edit sample.");
+    }
+    return;
+  }
+  if (!window.confirm("Delete this saved farm sample? This cannot be undone.")) return;
+  try {
+    const response = await fetch("/api/farm-research/runs/" + runId, {method: "DELETE"});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Could not delete saved sample.");
+    if (editingFarmRunId === runId) cancelFarmResearchEdit();
+    $("#farm-research-feedback").textContent = "Saved farm sample deleted.";
+    await loadFarmResearchHistory();
+  } catch (error) {
+    $("#farm-research-feedback").textContent = String(error.message || "Could not delete sample.");
+  }
+});
+
+loadFarmResearchHistory();

@@ -342,3 +342,13 @@
 .farm-reward-row .outcome-remove{justify-self:end;align-self:center;border:1px solid #454c3d;border-radius:4px;background:#1a2017;color:#aeb69f;padding:7px 9px;font:9px var(--font);cursor:pointer}
 .farm-reward-row .outcome-remove:hover{border-color:#a88b58;color:#e3d2a8}
 @media(max-width:850px){.farm-reward-row{grid-template-columns:1fr 1fr}.farm-reward-row .outcome-remove{justify-self:start}}
+
+.farm-history{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.farm-history-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,.7fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.farm-history-main,.farm-history-result{display:flex;flex-direction:column;gap:5px;min-width:0}
+.farm-history-main strong{color:var(--text)}
+.farm-history-main span,.farm-history-main small,.farm-history-result span{color:var(--muted);font-size:11px}
+.farm-history-result strong{font-family:var(--font);font-size:14px}
+.farm-history-actions{display:flex;gap:7px;flex-wrap:wrap}
+.farm-history-actions .button{padding:7px 10px;font-size:10px}
+@media(max-width:850px){.farm-history-row{grid-template-columns:1fr 1fr}.farm-history-actions{grid-column:1/-1}}

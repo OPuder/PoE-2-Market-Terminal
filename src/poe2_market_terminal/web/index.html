@@ -336,10 +336,12 @@
               </div>
             </div>
             <button class="button button-secondary" id="farm-add-reward" type="button">Add reward</button>
-            <button class="button button-primary" type="submit">Calculate measured sample <span>↗</span></button>
+            <button class="button button-primary" type="submit" id="farm-save-sample">Save sample <span>↗</span></button>
+            <button class="button button-secondary" type="button" id="farm-cancel-edit" hidden>Cancel edit</button>
             <p class="form-feedback" id="farm-research-feedback" role="status"></p>
           </form>
           <div id="farm-research-result" class="crafting-ev-result" hidden aria-live="polite"></div>
+          <div class="farm-history"><div class="panel-head"><div><h4>Saved farm samples</h4><p>Stored locally in your application database and included in database backups.</p></div><span class="muted-caption" id="farm-history-count">0 samples</span></div><div id="farm-research-history"><p class="settings-help">Loading saved samples…</p></div></div>
           <p class="settings-help">Important: this is a manually entered historical sample, not a drop-rate database. Asking listings and estimates are not realized sale proceeds. The app does not buy, farm or sell automatically.</p>
         </section>
         <div class="notice-panel"><b>How to read these values</b><p>Rows are ranked by observed premium over a comparable base-only item, not by raw asking price. Prices belong to the complete item, not to an isolated affix. The “vs base only” difference is shown only when comparable base-only observations exist for the same base, league, price type, currency, family and tier. It is not expected profit: acquisition and crafting costs, sale probability and liquidity still need to be accounted for by the Crafting EV calculator.</p></div>
