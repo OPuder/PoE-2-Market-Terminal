@@ -386,7 +386,7 @@ class PoeNinjaClient:
                 counts[exchange_type] = len(found)
             except PoeNinjaRateLimitError:
                 raise
-            except Exception as exc:
+            except (RuntimeError, TypeError, ValueError, KeyError) as exc:
                 self.last_collection_errors[exchange_type] = str(exc)
                 if exchange_type == "Currency":
                     raise RuntimeError(
@@ -412,7 +412,7 @@ class PoeNinjaClient:
                 counts[item_type] = len(found_market)
             except PoeNinjaRateLimitError:
                 raise
-            except Exception as exc:
+            except (RuntimeError, TypeError, ValueError, KeyError) as exc:
                 self.last_collection_errors[item_type] = str(exc)
         if not counts:
             raise RuntimeError("All poe.ninja categories failed; no market snapshot was collected.")
