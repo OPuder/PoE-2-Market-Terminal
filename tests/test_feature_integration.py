@@ -116,8 +116,6 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
     assert position["unrealized_pnl_divine"] == -2
     assert portfolio["summary"]["unrealized_pnl_divine"] == -2
 
-
-
 def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "worker-feature-flow.db")
     monkeypatch.setattr(main, "store", store)
