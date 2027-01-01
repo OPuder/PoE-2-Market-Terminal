@@ -496,9 +496,7 @@ def test_manual_sync_returns_structured_json_error_when_provider_fails(monkeypat
     assert response.json()["detail"] == message
 
 
-def test_settings_api_league_change_flows_through_worker_into_market_api(
-    monkeypatch, tmp_path
-):
+def test_settings_api_league_change_flows_through_worker_into_market_api(monkeypatch, tmp_path):
     """Prove the saved league reaches the next sync and its persisted UI data."""
     store = MarketStore(tmp_path / "settings-worker-integration.db")
     monkeypatch.setattr(main, "store", store)
