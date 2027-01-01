@@ -159,7 +159,10 @@ def test_alert_audio_is_primed_on_the_first_user_gesture_for_later_background_al
     script = client.get("/assets/app.js")
     assert script.status_code == 200
     assert "function getAlertAudioContext()" in script.text
-    assert 'document.addEventListener("pointerdown", primeAlertAudio, { once: true, passive: true })' in script.text
+    assert (
+        'document.addEventListener("pointerdown", primeAlertAudio, { once: true, passive: true })'
+        in script.text
+    )
     assert 'document.addEventListener("keydown", primeAlertAudio, { once: true })' in script.text
     assert "context.resume().catch(() => {})" in script.text
     assert "function playAlertSound()" in script.text
