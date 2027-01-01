@@ -1800,7 +1800,9 @@ class MarketStore:
                     divine_rate,
                     total_divine,
                     realized,
-                    str((rate_evidence or {}).get(currency_key, {}).get("source", "legacy/unknown")),
+                    str(
+                        (rate_evidence or {}).get(currency_key, {}).get("source", "legacy/unknown")
+                    ),
                     str((rate_evidence or {}).get(currency_key, {}).get("price_kind", "unknown")),
                     (rate_evidence or {}).get(currency_key, {}).get("observed_at"),
                     str((rate_evidence or {}).get(currency_key, {}).get("league", "")),
