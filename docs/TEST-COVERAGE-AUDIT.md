@@ -2,13 +2,13 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `681cfc2d3f6551f0c6fa1c319306cd4e6cbda96c`
+Audit baseline commit: `c953ce7a56c39a6afb1ea18058563a5db1e91f3f`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53194411587**), commit `681cfc2d3f6551f0c6fa1c319306cd4e6cbda96c`: **283 Python tests passed**, 5 warnings, in 5.37s.
+- Latest verified quality gate (workflow run **53203082961**), commit `c953ce7a56c39a6afb1ea18058563a5db1e91f3f`: **303 Python tests passed**, 5 warnings, in 8.08s.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
@@ -188,4 +188,4 @@ The user has inspected the Windows application and considers its appearance broa
 - `completed_trade`, `listing` and `manual_estimate` evidence are never pooled into the same statistics group. Mixed combinations remain distinct.
 - The API/UI summary exposes the valuation basis for each group.
 - Added service-level and persisted API regressions covering basis separation. CI verification pending.
-\n\n## Research queue worker lifecycle — 2027-01-01\n\n- Worker sync now advances queued/stale tasks only when a fresh exact Mod Intelligence observation matches family, base, tier, league and complete modifier set.\n- Only listing/completed-trade observations qualify. Estimates, stale/future observations and non-matching combinations do not advance a task.\n- A ready task becomes stale when a later refresh no longer has fresh matching evidence. Manual `observed`/`failed` states are not overwritten.\n- Added worker and persistence regressions for exact matching, evidence quality, expiry and restart recovery. CI verification pending.\n
+\n\n## Research queue worker lifecycle — 2027-01-01\n\n- Worker sync now advances queued/stale tasks only when a fresh exact Mod Intelligence observation matches family, base, tier, league and complete modifier set.\n- Only listing/completed-trade observations qualify. Estimates, stale/future observations and non-matching combinations do not advance a task.\n- A ready task becomes stale when a later refresh no longer has fresh matching evidence. Manual `observed`/`failed` states are not overwritten.\n- Added worker, persistence and frontend refresh regressions for exact matching, evidence quality, expiry, partial-sync safety and restart recovery. Workflow `53203082961` passed 303 Python tests at 87% coverage; latest Windows package build pending.\n
