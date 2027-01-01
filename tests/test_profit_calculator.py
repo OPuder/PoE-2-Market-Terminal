@@ -73,8 +73,9 @@ def test_profit_calculator_converts_buy_sale_and_fixed_fee_with_fresh_rates():
 
     assert result["buy_unit_divine"] == 0.4
     assert result["sale_unit_divine"] == 1
+    assert result["gross_profit_per_item_divine"] == pytest.approx(0.1)
     assert result["fee_per_item_divine"] == 0.5
-    assert result["net_profit_per_item_divine"] == pytest.approx(0.1)
+    assert result["net_profit_per_item_divine"] == pytest.approx(-0.4)
 
 
 def test_profit_calculator_reports_missing_fx_instead_of_guessing():
