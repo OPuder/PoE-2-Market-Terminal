@@ -101,7 +101,7 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
 
     valuations = client.get("/api/mods/valuations").json()
     combo = next(row for row in valuations if row["item_base"] == item_base)
-    assert combo["mods"] == mods
+    assert combo["mods"] == sorted(mods, key=str.casefold)
     assert combo["sample_count"] == 1
     assert combo["median_divine"] == 6
 
