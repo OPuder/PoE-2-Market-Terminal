@@ -42,7 +42,7 @@ def scan_currency_pulse(
 
     current_time = _as_utc(now or datetime.now(UTC))
     cutoff = current_time - timedelta(hours=max_age_hours)
-    grouped: dict[tuple[str, str, str], list[MarketObservation]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str, str], list[MarketObservation]] = defaultdict(list)
 
     for observation in observations:
         if observation.category not in {MarketCategory.CURRENCY, MarketCategory.EXCHANGE}:
@@ -60,6 +60,7 @@ def scan_currency_pulse(
             observation.item_name.casefold(),
             observation.price_currency.casefold(),
             (observation.exchange_type or observation.category.value).casefold(),
+            observation.source.casefold(),
         )
         grouped[key].append(observation)
 
