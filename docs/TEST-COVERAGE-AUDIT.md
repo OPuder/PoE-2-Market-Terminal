@@ -132,3 +132,8 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Workflow #563: 243 Python tests passed, 85% coverage; Ruff, frontend behavior/syntax, dependency audit and distribution checks passed.
 - Windows native build, portable/installer smoke tests and publication of v0.1.59 passed.
 - Remaining manual acceptance: launch and inspect the new review flow in the installed Windows application; real trade-site liquidity and actual completed-sale outcomes cannot be established by automated tests.
+
+
+## Current acceptance policy — functional completion before visual overhaul (2027-01-01)
+
+The user has inspected the Windows application and considers its appearance broadly acceptable for continued functional work, but several workspaces and controls are not yet understood or fully trusted. Keep the full redesign last. Before final UX, map every visible control to its handler, API, service, persistence/source and test. Identify static sample values, placeholders and disconnected controls. Prepare a guided final acceptance checklist so the user can assess expected behavior without reverse-engineering the app. Portfolio guardrails are not verified until frontend behavior tests and CI pass.

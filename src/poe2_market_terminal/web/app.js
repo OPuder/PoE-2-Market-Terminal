@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -210,6 +210,16 @@ function renderPaper() {
   const paper = state.paper;
   const empty = $("#paper-uninitialized");
   const workspace = $("#paper-workspace");
+  const guardrails = portfolioGuardrailSummary(paper);
+  const ring = $("#overview-capital-ring");
+  if (ring) ring.style.background = `conic-gradient(var(--gold) 0 ${guardrails.deployedPctOfEquity}%, #353b30 ${guardrails.deployedPctOfEquity}% 100%)`;
+  $("#overview-capital-value").textContent = guardrails.equity == null ? "—" : guardrails.equity.toFixed(2);
+  $("#overview-capital-label").textContent = guardrails.initialized ? "DIV AT COST" : "PAPER WALLET";
+  $("#overview-invested-limit").textContent = guardrails.initialized ? `${guardrails.deployed.toFixed(2)} / ${guardrails.maxInvested.toFixed(2)} DIV` : `Limit ${guardrails.maxInvested.toFixed(2)} DIV`;
+  $("#overview-invested-bar").style.width = guardrails.deployedPctOfLimit + "%";
+  $("#overview-reserve-value").textContent = guardrails.requiredReserve == null ? "Unavailable" : guardrails.initialized && guardrails.cash != null ? `${guardrails.cash.toFixed(2)} / ${guardrails.requiredReserve.toFixed(2)} DIV` : `${guardrails.requiredReserve.toFixed(2)} DIV target`;
+  $("#overview-reserve-bar").style.width = (guardrails.reserveCoveragePct ?? 0) + "%";
+  $("#overview-risk-note").textContent = !guardrails.initialized ? "Initialize the paper wallet to see live capital allocation. No real currency is moved." : guardrails.cash == null ? "Wallet value unavailable because one or more currency rates are missing or stale." : (paper.risk_warnings || []).join(" ") || "Risk limits apply to simulated purchases only. No trades are ever executed automatically.";
   if (!paper || !paper.initialized) {
     if (empty) empty.hidden = false;
     if (workspace) workspace.hidden = true;

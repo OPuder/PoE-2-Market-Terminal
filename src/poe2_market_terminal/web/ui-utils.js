@@ -139,7 +139,22 @@
     return { status, details, message, partial: failedCategories.length > 0 };
   };
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed });
+
+  const portfolioGuardrailSummary = (paper) => {
+    const risk = paper?.risk_settings || { max_invested_divine: 75, reserve_mode: "amount", reserve_value: 25 };
+    const summary = paper?.summary || {};
+    const deployed = Number(summary.deployed_divine || 0);
+    const maxInvested = Number(risk.max_invested_divine || 0);
+    const equity = summary.equity_at_cost_divine == null ? null : Number(summary.equity_at_cost_divine);
+    const cash = summary.cash_divine == null ? null : Number(summary.cash_divine);
+    const reserve = risk.reserve_mode === "percent" ? (equity == null ? null : equity * Number(risk.reserve_value || 0) / 100) : Number(risk.reserve_value || 0);
+    const percent = (value, total) => total > 0 ? Math.max(0, Math.min(100, value / total * 100)) : 0;
+    return { initialized: Boolean(paper?.initialized), equity, cash, deployed, maxInvested, requiredReserve: reserve,
+      deployedPctOfEquity: equity == null ? 0 : percent(deployed, equity), deployedPctOfLimit: percent(deployed, maxInvested),
+      reserveCoveragePct: cash == null || reserve == null ? null : percent(cash, reserve) };
+  };
+
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

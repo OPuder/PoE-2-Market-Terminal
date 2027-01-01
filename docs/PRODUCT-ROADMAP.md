@@ -905,3 +905,19 @@ The current interface has substantial usability debt. The UX pass must improve t
 
 ### Delivery rule
 Treat UX as a dedicated milestone after the core market data, persistence, scanner and portfolio workflows are reliable. Implement it workspace by workspace, keep this section as the final roadmap section, and update its checkboxes only when the corresponding UI and regression tests pass.
+
+
+## Core completion phase — functional freeze before final UX (2027-01-01)
+
+**User acceptance direction:** Finish and verify all non-visual product functionality first. The broad UX/UI overhaul is the final milestone. Only fix usability blockers before then; defer decorative redesign.
+
+- [ ] Create a feature acceptance matrix: implemented + connected, implemented but unverified on desktop, partially connected, placeholder/not connected, or broken.
+- [ ] Trace every workspace action through frontend handler, API, backend, persistence/data source and rendered result; identify dead buttons and static/mock values.
+- [ ] Complete portfolio/risk/FX cross-workspace behavior and dashboard values.
+- [ ] Complete Crafting EV and Farm Research evidence, probability, cost and yield limitations; never invent missing data.
+- [ ] Finish Guided/Pro behavior and optional league-start guide content without broad redesign.
+- [ ] Complete alert/audio/minimized-window behavior and Windows desktop acceptance.
+- [ ] Complete historical DB migration fixtures, backup/restore and real update/data-preservation acceptance.
+- [ ] Reproduce and resolve or document the poe.ninja HTTP 500 provider failure.
+- [ ] Run a full packaged Windows acceptance pass and publish a functional-candidate build.
+- [ ] Only after these are closed, begin Section 16 UX/UI overhaul and collect the user's final review.
