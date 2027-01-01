@@ -112,7 +112,9 @@ def test_farm_sample_api_returns_explicitly_measured_result():
 
     from poe2_market_terminal.main import app
 
-    response = TestClient(app).post(\n        "/api/farm-research/calculate", json=make_request().model_dump()\n    )
+    response = TestClient(app).post(
+        "/api/farm-research/calculate", json=make_request().model_dump()
+    )
     assert response.status_code == 200
     payload = response.json()
     assert payload["sample_basis"] == "observed_sample"
