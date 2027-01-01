@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -12,6 +13,8 @@ from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
+    SCHEMA_VERSION = 1
+
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -25,6 +28,12 @@ class MarketStore:
 
     def _initialize(self) -> None:
         with self._connect() as connection:
+            schema_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            if schema_version > self.SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"Database schema version {schema_version} is newer than supported "
+                    f"version {self.SCHEMA_VERSION}. Update the application before opening it."
+                )
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS player_profile (
@@ -238,6 +247,91 @@ class MarketStore:
                 ON mod_combo_observations (item_base, league, observed_at)
                 """
             )
+
+            # Version 1 is the current baseline. Databases created before versioning
+            # are upgraded in place by the idempotent CREATE/ALTER statements above.
+            connection.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
+
+    def backup_to(self, destination: str | Path) -> Path:
+        """Create a consistent SQLite snapshot, including committed WAL content."""
+        target_path = Path(destination)
+        if target_path.resolve() == self.database_path.resolve():
+            raise ValueError("Backup destination must differ from the live database.")
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        source = self._connect()
+        target = sqlite3.connect(target_path)
+        try:
+            source.backup(target)
+            integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                raise RuntimeError(f"Database backup failed integrity check: {integrity}")
+            target.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
+        finally:
+            target.close()
+            source.close()
+        return target_path
+
+    def restore_from(self, source_path: str | Path) -> Path | None:
+        """Validate/migrate a backup before atomic replacement; keep a safety copy."""
+        source_file = Path(source_path)
+        if not source_file.is_file():
+            raise ValueError("Backup file does not exist.")
+        if source_file.resolve() == self.database_path.resolve():
+            raise ValueError("Restore source must differ from the live database.")
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        staged = self.database_path.with_name(f".{self.database_path.name}.restore-{stamp}.tmp")
+        safety_backup: Path | None = None
+        try:
+            source = sqlite3.connect(f"{source_file.resolve().as_uri()}?mode=ro", uri=True)
+            target = sqlite3.connect(staged)
+            try:
+                tables = {
+                    str(row[0])
+                    for row in source.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+                }
+                required = {"player_profile", "app_settings", "paper_wallet", "market_observations"}
+                if not required.issubset(tables):
+                    raise ValueError("File is not a recognized PoE 2 Market Terminal database.")
+                version = int(source.execute("PRAGMA user_version").fetchone()[0])
+                if version > self.SCHEMA_VERSION:
+                    raise ValueError(
+                        f"Backup schema version {version} is newer than supported "
+                        f"version {self.SCHEMA_VERSION}."
+                    )
+                source.backup(target)
+                integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+                if integrity != "ok":
+                    raise ValueError(f"Backup integrity check failed: {integrity}")
+            finally:
+                target.close()
+                source.close()
+
+            MarketStore(staged)
+            check = sqlite3.connect(staged)
+            try:
+                integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
+                version = int(check.execute("PRAGMA user_version").fetchone()[0])
+                if integrity != "ok" or version != self.SCHEMA_VERSION:
+                    raise ValueError("Restored database failed post-migration validation.")
+            finally:
+                check.close()
+
+            if self.database_path.exists():
+                safety_backup = self.database_path.with_name(
+                    f"{self.database_path.name}.pre-restore-{stamp}.bak"
+                )
+                self.backup_to(safety_backup)
+            os.replace(staged, self.database_path)
+            return safety_backup
+        except sqlite3.DatabaseError as exc:
+            raise ValueError(f"Backup is not a valid SQLite database: {exc}") from exc
+        finally:
+            for candidate in (staged, Path(f"{staged}-wal"), Path(f"{staged}-shm")):
+                try:
+                    candidate.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def add_observation(self, observation: MarketObservation) -> int:
         payload = observation.model_dump_json()

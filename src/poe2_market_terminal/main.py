@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
+import tempfile
 from time import monotonic
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -81,6 +83,59 @@ def health() -> dict[str, str | int]:
         "observations": store.count(),
         "mod_observations": store.mod_observation_count(),
     }
+
+
+@app.get("/api/data/backup")
+def download_database_backup() -> FileResponse:
+    backup_dir = settings.data_dir / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    backup_path = backup_dir / f"poe2-market-terminal-{stamp}.sqlite3"
+    try:
+        store.backup_to(backup_path)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=f"Could not create database backup: {exc}") from exc
+    return FileResponse(backup_path, media_type="application/vnd.sqlite3", filename=backup_path.name)
+
+
+@app.post("/api/data/restore")
+async def restore_database_backup(request: Request) -> dict[str, object]:
+    max_size = 512 * 1024 * 1024
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > max_size:
+        raise HTTPException(status_code=413, detail="Backup file exceeds the 512 MiB limit.")
+    payload = await request.body()
+    if not payload:
+        raise HTTPException(status_code=400, detail="Choose a database backup file.")
+    if len(payload) > max_size:
+        raise HTTPException(status_code=413, detail="Backup file exceeds the 512 MiB limit.")
+
+    backup_dir = settings.data_dir / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        mode="wb", suffix=".sqlite3", prefix=".restore-upload-", dir=backup_dir, delete=False
+    )
+    temp_path = Path(handle.name)
+    try:
+        with handle:
+            handle.write(payload)
+        worker_was_running = market_worker.is_running
+        if worker_was_running:
+            market_worker.stop()
+        try:
+            safety_backup = store.restore_from(temp_path)
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=f"Could not restore database: {exc}") from exc
+        finally:
+            if worker_was_running:
+                market_worker.start()
+        return {
+            "status": "restored",
+            "message": "Database restored. The previous database was saved as a safety backup.",
+            "safety_backup": safety_backup.name if safety_backup else None,
+        }
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 class PaperTradeRequest(BaseModel):

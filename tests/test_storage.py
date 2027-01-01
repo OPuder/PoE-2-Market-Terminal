@@ -279,3 +279,115 @@ def test_store_migrates_legacy_alerts_and_preserves_existing_events(tmp_path):
     assert reopened.list_price_alert_events(unread_only=True) == events
     assert reopened.mark_price_alert_event_read(events[0]["id"]) is True
     assert reopened.list_price_alert_events(unread_only=True) == []
+
+
+def test_database_schema_version_is_set_and_initialization_is_idempotent(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "versioned.db"
+    first = MarketStore(database)
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+    first.save_player_profile(7, 8, 9)
+
+    second = MarketStore(database)
+    assert second.get_player_profile()["divine_orbs"] == 7
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+
+
+def test_database_rejects_newer_schema_without_modifying_it(tmp_path):
+    import sqlite3
+    import pytest
+
+    database = tmp_path / "future-schema.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute("CREATE TABLE sentinel (value TEXT NOT NULL)")
+        connection.execute("INSERT INTO sentinel VALUES ('keep')")
+        connection.execute("PRAGMA user_version = 99")
+
+    with pytest.raises(RuntimeError, match="newer than supported"):
+        MarketStore(database)
+
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 99
+        assert connection.execute("SELECT value FROM sentinel").fetchone()[0] == "keep"
+
+
+def test_database_backup_and_restore_preserve_data_and_create_safety_copy(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "market.db"
+    backup = tmp_path / "backups" / "market.sqlite3"
+    original = MarketStore(database)
+    original.save_player_profile(123, 45, 678)
+    original.save_app_settings(
+        league_selection="Standard", game_mode="hardcore", hotkey="ALT+Q",
+        notifications_enabled=False, sound_enabled=True,
+    )
+    original.initialize_paper_wallet()
+    original.execute_paper_trade(
+        action="buy", item_name="Temporalis", quantity=1, unit_price=9,
+        price_currency="Divine", rates={"divine": 1},
+    )
+    original.create_price_alert(
+        item_query="Temporalis", league="Standard", target_divine=12, price_kind="listing",
+    )
+    original.add_observation(MarketObservation(
+        source="backup-test", league="Standard", item_name="Temporalis",
+        category=MarketCategory.RARE, price_amount=9, price_currency="Divine",
+        price_kind=PriceKind.LISTING,
+    ))
+    original.add_mod_observation(ModComboObservation(
+        source="backup-test", league="Standard", item_base="Expert Regalia",
+        item_name="Temporalis", item_family="equipment", mods=["maximum life"],
+        price_amount=9, price_currency="Divine", divine_value=9,
+        price_kind=PriceKind.LISTING,
+    ))
+    original.add_research_task(
+        item_family="equipment", item_base="Expert Regalia", tier=1,
+        mods=["maximum life"], league="Standard",
+    )
+    original.save_crafting_recipe("Backup recipe", {"steps": ["test"]})
+    original.backup_to(backup)
+
+    live = MarketStore(database)
+    live.save_player_profile(1, 2, 3)
+    live.add_observation(MarketObservation(
+        source="after-backup", league="Standard", item_name="Temporary item",
+        category=MarketCategory.RARE, price_amount=1, price_currency="Divine",
+    ))
+
+    safety = live.restore_from(backup)
+    assert safety is not None and safety.is_file()
+    restored = MarketStore(database)
+    assert restored.get_player_profile()["divine_orbs"] == 123
+    assert restored.get_player_profile()["chaos_orbs"] == 678
+    assert restored.get_app_settings()["hotkey"] == "ALT+Q"
+    assert restored.get_paper_wallet()["divine_balance"] == 91
+    assert len(restored.paper_transactions()) == 1
+    assert restored.count() == 1
+    assert restored.recent_observations()[0].source == "backup-test"
+    assert restored.mod_observation_count() == 1
+    assert len(restored.list_research_tasks()) == 1
+    assert len(restored.list_crafting_recipes()) == 1
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    with sqlite3.connect(safety) as connection:
+        assert connection.execute("SELECT divine_orbs FROM player_profile").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM market_observations").fetchone()[0] == 2
+
+
+def test_restore_rejects_invalid_backup_without_changing_live_database(tmp_path):
+    import pytest
+
+    database = tmp_path / "live.db"
+    store = MarketStore(database)
+    store.save_player_profile(77, 0, 0)
+    invalid = tmp_path / "not-a-database.sqlite3"
+    invalid.write_text("not sqlite", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="recognized|valid SQLite"):
+        store.restore_from(invalid)
+    assert MarketStore(database).get_player_profile()["divine_orbs"] == 77
+    assert not list(tmp_path.glob("live.db.pre-restore-*.bak"))
