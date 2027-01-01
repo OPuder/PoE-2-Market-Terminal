@@ -97,6 +97,7 @@
         momentumPct: row.momentum_pct == null ? null : Number(row.momentum_pct),
         confidence: String(row.confidence || "low"), quality: 0, samples: Number(row.sample_count || 0),
         source: String(row.source || "Unknown source"), priceKind: "listing",
+        league: String(row.league || ""),
         ageHours: Number(row.age_hours), observedAt: row.observed_at || null,
       });
     }
@@ -109,8 +110,8 @@
         action: "EXCHANGE WATCH", signal: "indicative", price: Number(pair.rate),
         reference: null, quote: "per 1 " + String(pair.from_currency), deltaPct: null,
         confidence: String(pair.confidence || "low"), quality: 0, samples: Number(pair.sample_count || 0),
-        source: String(pair.source || "Unknown source"), priceKind: String(pair.price_kind || "listing"), ageHours: Number(pair.age_hours),
-        observedAt: pair.observed_at || null,
+        source: String(pair.source || "Unknown source"), priceKind: String(pair.price_kind || "listing"), league: String(pair.league || ""),
+        ageHours: Number(pair.age_hours), observedAt: pair.observed_at || null,
       });
     }
     const filtered = filter === "all" ? opportunities : opportunities.filter((item) => item.kind === filter);
