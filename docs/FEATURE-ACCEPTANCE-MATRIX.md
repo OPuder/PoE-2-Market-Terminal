@@ -1,0 +1,77 @@
+# Feature acceptance matrix
+
+Last source audit: 2027-01-01  
+Branch: `main`  
+Current audit commit: `7e529a8a76197a8a8eee053622dd44390436a3e6`
+
+This is a source-level acceptance inventory, not a claim that every feature has been manually verified in the packaged Windows application. Statuses distinguish code wiring, automated evidence and desktop acceptance.
+
+## Status definitions
+
+- **Implemented + connected** — visible UI action is traced to a frontend handler and backend/API behavior, with relevant automated coverage inspected.
+- **Implemented; desktop verification open** — backend/UI wiring and automated coverage exist, but real packaged-app behavior still needs a Windows check.
+- **Partially connected** — the calculation or data path exists, but an important part of the promised workflow is manual, incomplete or constrained.
+- **Placeholder / not connected** — visible affordance or wording exists without a complete functional path.
+- **Broken** — reproducible failure currently prevents the intended workflow. No feature is labelled broken solely because a manual test is outstanding.
+
+## Workspace matrix
+
+| Workspace / control | UI → API → service / persistence | Evidence and limitations | Status |
+|---|---|---|---|
+| Overview | `app.js` loads `/api/health`, `/api/market/observations`, `/api/profile`, `/api/paper`, `/api/settings`, currency pulse, exchange matrix, regime and worker status. `renderPaper()` drives the capital guardrails. | Frontend tests cover guardrail calculations, including percentage reserve and missing FX. `tests/test_feature_integration.py` covers worker → SQLite → scanner/mod intelligence/regime and price-check → portfolio. Values are live only when backing data exists; empty states are intentional. | Implemented; desktop verification open |
+| Opportunity cockpit | Opportunity view is rendered from scanner results and review actions; research queue actions POST to `/api/research-queue`. Queue data is persisted and reloaded. | Verify each row action and handoff in packaged Windows app. Research queue is a review queue, not an automated trade executor. | Implemented; desktop verification open |
+| In-game price check | Item form → `/api/price-check/prepare`; evaluation/review → `/api/price-check/evaluate` and `/api/price-check/review`; user-confirmed ask → `/api/price-check/observations` → SQLite. Official trade site opens separately. | Parser, API, candidate review and integration tests exist. User must paste a real in-game Ctrl+C item, inspect official trade results manually and save only a verified asking price. No automatic trade-site scraping or completed-sale claim. | Implemented; desktop verification open |
+| Market explorer | UI loads `/api/market/observations`; category, price-kind and search filters are client-side; compare/preview actions operate on returned observations. | Market history is based on stored snapshots and user-verified listings. Listings, completed-trade references and estimates must remain distinct. | Implemented; desktop verification open |
+| Market regime | UI loads `/api/market/regime`; backend derives per-asset movement and category breadth from comparable stored listing snapshots. | Tests cover trend calculation and worker integration. It describes the tracked sample, not the whole economy or executable liquidity. | Implemented; desktop verification open |
+| Market scanner | UI loads `/api/scanner/opportunities`; backend compares fresh listings with per-asset historical baselines and league-scoped FX. | Scanner tests and end-to-end worker/price-check integration tests exist. Estimates are excluded from actionable listing signals. | Implemented; desktop verification open |
+| Mod intelligence | `mod-lab.js` loads `/api/mods/valuations`; item parsing uses `/api/mods/parse-item`; manual observations and regex use `/api/mods/observations` and `/api/mods/regex`. Tablet/Waystone combinations can enter research queue. | Tests cover exact combination matching, persistence, API and scanner integration. Sample counts and exact identity matter; thin samples are not reliable market prices. | Implemented; desktop verification open |
+| Crafting EV | Form → `/api/crafting/ev`; strategies save/load/compare/delete through `/api/crafting/recipes` and SQLite. | Calculation uses user-entered outcome probabilities and expected sale values. It does **not** discover true affix odds or guarantee sale prices. Batch-size helper uses manually entered inventory dimensions. | Partially connected |
+| Watchlist | Form and controls use `/api/alerts` CRUD; worker evaluates watch targets against fresh observations and persists events; UI reads `/api/alerts/events`. | Watchlist and alert tests exist. Must verify actual refresh cycle, edit/delete, event read state and deduplication in Windows. | Implemented; desktop verification open |
+| Alerts / notifications | Alert rules and events are backed by API/storage. Notification permission is requested in the browser host; test button attempts a desktop notification. | Sound setting is persisted, but source inspection has not yet established a complete audible notification path. Current UI wording says notifications are enabled for the app session. Do not treat the sound toggle as verified until traced and tested. | Partially connected |
+| Paper portfolio | Profile/stash → `/api/profile`; initialize/trades → `/api/paper/initialize`, `/api/paper/trades`; risk settings → `/api/paper/risk-settings`; portfolio reads `/api/paper`. SQLite stores wallet, ledger and settings. | Portfolio, risk, FX and frontend guardrail tests exist. This is simulated paper trading only. Recent guardrail wiring is in commit `7e529a8`; desktop check remains open. | Implemented; desktop verification open |
+| Data sources | League lookup → `/api/sources/poe-ninja/leagues`; manual sync → `/api/sources/poe-ninja/sync`; worker periodically calls poe.ninja economy API and stores observations. | Provider is `https://poe.ninja/poe2/api/economy`; primary exchange category failure stops a sync, secondary category failures are reported as partial. User previously reported HTTP 500 / invalid JSON. That exact Windows/network failure is not yet resolved by this source audit. | Partially connected — provider issue requires diagnosis |
+| Settings | UI GET/PUT `/api/settings`; league/game mode, hotkey, notification/sound preferences, experience mode and guide flag are persisted. | Settings tests exist. Need verify every preference affects runtime behavior; in particular sound, hotkey, guided/pro and league-start guide. | Partially connected |
+| Database backup / restore | Backup GET `/api/data/backup`; restore POST `/api/data/restore`; storage performs SQLite backup, integrity validation, migration and safety copy before replacement. | API/storage tests include round-trip, invalid backup protection and safety copy. Real Windows file picker and restore/reopen still require desktop acceptance. | Implemented; desktop verification open |
+| Windows startup / updates | Desktop launcher, updater workflow and installer/portable pipeline are separate from web API. | CI packaging and smoke tests are present. Actual installed-app startup, in-place update and preservation of user data remain manual acceptance items. | Implemented; desktop verification open |
+
+## Visible controls requiring focused verification
+
+| Control / affordance | Expected behavior | Known acceptance point |
+|---|---|---|
+| Refresh button | Runs a market refresh and updates worker status/data views. | Confirm busy/error/partial state is visible and no stale success is shown. |
+| Overview “Edit inventory” | Opens Settings and allows manual Divine, Exalted and Chaos balances to be saved. | Confirm values survive app restart and feed the portfolio initialization flow. |
+| Category cards | Open Market Explorer with the selected category filter. | Confirm all four categories map to the expected filter. |
+| Price Checker “Analyse item” | Parses copied item and prepares a manual trade search. | Real item text and official trade URL must be checked in Windows. |
+| Save verified listing / evaluate candidate | Stores only a user-verified ask; candidate evaluation keeps evidence types and fees explicit. | Confirm estimate or completed-trade reference is never silently written as an ask. |
+| Scanner threshold / refresh | Reloads opportunities using selected deviation threshold. | Confirm threshold changes request results and empty states explain insufficient history. |
+| Crafting strategy save/load/compare/delete | Persists named assumptions and restores/compares selected strategies. | Confirm loaded values match saved inputs; compare requires 2–4 selected strategies. |
+| Alerts enable / test | Requests notification permission and sends a test notification if permitted and enabled. | Sound behavior is not yet proven; test notification currently reports session-level status. |
+| Settings save | Persists selected league, mode, hotkey, notification/sound and experience options. | Runtime effects of each setting still need individual tracing. |
+| Restore backup | Validates file, asks confirmation, makes safety copy and replaces database. | Verify actual file picker, restart and preserved/restored records on Windows. |
+
+## Test inventory mapped to areas
+
+- Frontend wiring and UI behavior: `tests/frontend-ui.test.cjs`, `tests/test_ui.py`.
+- Cross-workspace integration: `tests/test_feature_integration.py`.
+- Price check and candidate review: `tests/test_price_check.py`, `tests/test_candidate_review.py`.
+- Market provider and resilience: `tests/test_poe_ninja.py`, `tests/test_poe_ninja_resilience.py`.
+- Worker and storage: `tests/test_worker.py`, `tests/test_storage.py`, `tests/test_database_backup_api.py`.
+- Scanner and regime: `tests/test_scanner.py`, `tests/test_scanner_api.py`, `tests/test_market_regime.py`, `tests/test_market_regime_api.py`.
+- Mod intelligence: `tests/test_mod_valuation.py`, `tests/test_mod_api.py`, `tests/test_mod_storage.py`.
+- Crafting: `tests/test_crafting_ev.py`, `tests/test_research_queue.py`.
+- Alerts: `tests/test_price_alerts.py`, `tests/test_price_alerts_api.py`.
+- Portfolio and risk: `tests/test_paper_trading.py`, `tests/test_paper_api.py`.
+- Settings and desktop: `tests/test_settings.py`, `tests/test_desktop_app.py`, `tests/test_launcher.py`.
+
+## Next implementation order
+
+1. Complete trace of sound, hotkey, guided/pro and league-start guide; wire missing runtime behavior or label/remove unsupported controls.
+2. Diagnose the reported poe.ninja HTTP 500 using the exact endpoint, query, headers, response body and Windows environment; improve diagnostics without masking provider errors.
+3. Close remaining crafting/research gaps while keeping probabilities and expected sale prices explicitly user-supplied until trustworthy source data exists.
+4. Verify alerts/watchlists, league/settings propagation and portfolio guardrails across the full worker → storage → API → UI path.
+5. Complete migration/backup/restore and real packaged Windows startup/update acceptance.
+6. Only after the above is closed, perform the final visual UX overhaul and guided user review.
+
+## Manual acceptance is not a substitute for tests
+
+The final user checklist will be a short guided walkthrough with exact workspace, action, required data, expected result and known automated coverage. It will be prepared after the functional gaps are closed so the user does not need to reverse-engineer the application.
