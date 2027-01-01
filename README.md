@@ -41,7 +41,7 @@ Every market observation should retain its source, retrieval timestamp, league, 
 
 ## Windows installation and automatic updates
 
-See [Windows update instructions](docs/WINDOWS_UPDATES.md). Each successful push to `main` runs linting and tests, builds the Windows application and launcher, and publishes a versioned GitHub Release. Start the installed program with `PoE2MarketTerminalLauncher.exe`; it checks for updates before starting the application. The updater verifies the downloaded package checksum and keeps the SQLite database in the Windows user's Local AppData directory, outside the replaceable application files.
+See [Windows desktop release instructions](docs/WINDOWS_UPDATES.md). Each successful push to `main` runs linting and tests, builds a native Windows desktop application, and publishes a versioned GitHub Release with a per-user installer EXE and a portable ZIP. Start either package through `PoE2MarketTerminalLauncher.exe`; it checks for updates before opening the native desktop window. No terminal or manually opened browser is required. The updater verifies the downloaded package checksum and keeps the SQLite database in the Windows user's Local AppData directory, outside replaceable application files.
 
 ## Status
 
@@ -50,7 +50,7 @@ The Windows launcher and release packaging have been implemented and previously 
 
 ## User interface
 
-The local dashboard is served at `http://127.0.0.1:8765`. It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk and the local Tablet/Waystone research queue are implemented. Price-alert rules and event history are persisted; in-app notifications and sound are available while the application is running, but packaged Windows notification behavior and minimized-state delivery still require acceptance testing.
+The dashboard is displayed inside the native Windows desktop window (the local service listens on `http://127.0.0.1:8765`). It uses a compact multi-view layout (Overview, Market Explorer, Watchlist, Paper Portfolio, Alerts, Data Sources and Settings) rather than one long scrolling page. The interface is currently English-first and includes original item-category artwork. Market Explorer observations support hover, click/tap and keyboard-focus inspection, plus a side-by-side comparison tray for up to four observations. Market prices are only shown when they exist in the local observation store; the category artwork is illustrative and does not represent live item listings. Configurable portfolio risk and the local Tablet/Waystone research queue are implemented. Price-alert rules and event history are persisted; in-app notifications and sound are available while the application is running, but packaged Windows notification behavior and minimized-state delivery still require acceptance testing.
 
 ## Settings and game profile
 
