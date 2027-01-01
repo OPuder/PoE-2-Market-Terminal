@@ -1725,6 +1725,43 @@ $("#farm-research-form")?.addEventListener("submit", async (event) => {
 
 let editingFarmRunId = null;
 
+async function loadFarmResearchSummary() {
+  const summary = $("#farm-research-summary");
+  if (!summary) return;
+  try {
+    const response = await fetch("/api/farm-research/summary");
+    const groups = await response.json();
+    if (!response.ok) throw new Error(groups.detail || "Could not load repeated farm sample analysis.");
+    if (!groups.length) {
+      summary.innerHTML = '<p class="settings-help">Save completed samples to compare repeated results for the same activity and league.</p>';
+      return;
+    }
+    const money = (value) => value == null
+      ? "Unavailable"
+      : (Number(value) > 0 ? "+" : "") + Number(value).toFixed(3) + " DIV";
+    summary.innerHTML = groups.map((group) => {
+      const interval = group.confidence_interval_95;
+      const intervalText = interval
+        ? "95% interval across saved batch means: " + money(interval.lower) + " to " + money(interval.upper) + "."
+        : "Need at least 5 fully priced saved batches for an interval (" + group.priced_sample_count + "/5 available).";
+      return '<section class="farm-summary-group">' +
+        '<div class="panel-head"><div><h4>' + escapeHtml(group.activity_name) + '</h4>' +
+        '<p>' + escapeHtml(group.league) + ' · ' + group.sample_count + ' saved batches · ' +
+        group.priced_sample_count + ' fully priced · ' + group.total_runs_recorded + ' recorded runs</p></div>' +
+        '<span class="source-status">' + (interval ? "REPEATED SAMPLE" : "MORE DATA NEEDED") + '</span></div>' +
+        '<div class="crafting-ev-metrics">' +
+        '<div><span>Mean net / run</span><strong>' + money(group.mean_net_per_run_divine) + '</strong></div>' +
+        '<div><span>Median net / run</span><strong>' + money(group.median_net_per_run_divine) + '</strong></div>' +
+        '<div><span>Observed range</span><strong>' + money(group.min_net_per_run_divine) + ' – ' + money(group.max_net_per_run_divine) + '</strong></div>' +
+        '</div><p class="settings-help">' + escapeHtml(intervalText) + ' ' +
+        group.unpriced_sample_count + ' incomplete/unpriced samples excluded from the statistics.</p>' +
+        '<p class="settings-help">This describes variation between your saved batch samples. It is not a forecast, drop-rate estimate or guarantee for future runs.</p></section>';
+    }).join("");
+  } catch (error) {
+    summary.innerHTML = '<p class="settings-help">' + escapeHtml(String(error.message || "Could not load repeated farm sample analysis.")) + "</p>";
+  }
+}
+
 async function loadFarmResearchHistory() {
   const history = $("#farm-research-history");
   const count = $("#farm-history-count");
@@ -1733,6 +1770,7 @@ async function loadFarmResearchHistory() {
     const response = await fetch("/api/farm-research/runs");
     const rows = await response.json();
     if (!response.ok) throw new Error(rows.detail || "Could not load saved farm samples.");
+    await loadFarmResearchSummary();
     count.textContent = rows.length + (rows.length === 1 ? " sample" : " samples");
     if (!rows.length) {
       history.innerHTML = '<p class="settings-help">No saved samples yet. Save a completed farm sample to build your own history.</p>';
