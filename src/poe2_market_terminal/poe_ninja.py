@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError, URLError
@@ -285,7 +286,13 @@ def currency_observations_from_overview(
 class PoeNinjaClient:
     """Small synchronous client; intended for hourly refreshes, not rapid polling."""
 
-    def _get_json(self, path: str, params: dict[str, str] | None = None) -> object:
+    def _get_json(
+        self,
+        path: str,
+        params: dict[str, str] | None = None,
+        *,
+        _retried: bool = False,
+    ) -> object:
         url = f"{BASE_URL}/{path.lstrip('/')}"
         if params:
             url = f"{url}?{urlencode(params)}"
@@ -324,6 +331,11 @@ class PoeNinjaClient:
                 }
                 return payload
         except HTTPError as exc:
+            if exc.code in {500, 502, 503, 504} and not _retried:
+                exc.read()
+                _HTTP_CACHE.pop(url, None)
+                time.sleep(0.25)
+                return self._get_json(path, params, _retried=True)
             if exc.code == 304 and cached is not None:
                 return cached["payload"]
             if exc.code == 429:

@@ -461,6 +461,7 @@ def test_legacy_price_alert_tables_migrate_watch_and_event_evidence_columns(tmp_
                 alert_id, observation_id, item_name, league, price_divine,
                 price_kind, source, observed_at
             ) VALUES (1, 7, 'Temporalis', 'Standard', 8, 'listing', 'legacy', '2026-12-31T12:00:00+00:00');
+            PRAGMA user_version = 1;
             """
         )
 
@@ -471,6 +472,8 @@ def test_legacy_price_alert_tables_migrate_watch_and_event_evidence_columns(tmp_
     assert alert["min_discount_pct"] is None
     assert event["historical_median_divine"] is None
     assert event["discount_pct"] is None
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
     new_alert = store.create_price_alert(
         item_query="Headhunter",
         league="Standard",

@@ -352,6 +352,7 @@ def test_poe_ninja_http_500_includes_exact_league_and_category(monkeypatch):
         )
 
     monkeypatch.setattr(poe_ninja, "urlopen", server_error)
+    monkeypatch.setattr(poe_ninja.time, "sleep", lambda _seconds: None)
 
     with pytest.raises(RuntimeError) as error:
         poe_ninja.PoeNinjaClient()._get_json(
@@ -395,3 +396,53 @@ def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monke
     assert "HTTP 200" in message
     assert "text/html" in message
     assert "Gateway maintenance" in message
+
+
+def test_poe_ninja_retries_transient_500_without_stale_conditional_headers(monkeypatch):
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    from poe2_market_terminal import poe_ninja
+
+    poe_ninja._HTTP_CACHE.clear()
+    url = f"{poe_ninja.BASE_URL}/exchange/current/overview?league=Standard"
+    poe_ninja._HTTP_CACHE[url] = {"etag": "stale-etag", "payload": {"old": True}}
+    calls = []
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "application/json", "ETag": "fresh-etag"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b'{"lines": [{"name": "Recovered"}]}'
+
+    def flaky_urlopen(request, timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            assert request.get_header("If-none-match") == "stale-etag"
+            raise HTTPError(
+                request.full_url,
+                500,
+                "Internal Server Error",
+                {"Content-Type": "text/plain"},
+                BytesIO(b"Internal Server"),
+            )
+        return Response()
+
+    monkeypatch.setattr(poe_ninja, "urlopen", flaky_urlopen)
+    monkeypatch.setattr(poe_ninja.time, "sleep", lambda _seconds: None)
+    payload = poe_ninja.PoeNinjaClient()._get_json(
+        "exchange/current/overview", {"league": "Standard"}
+    )
+
+    assert payload == {"lines": [{"name": "Recovered"}]}
+    assert len(calls) == 2
+    assert calls[1].get_header("If-none-match") is None
+    assert poe_ninja._HTTP_CACHE[url]["etag"] == "fresh-etag"
+    poe_ninja._HTTP_CACHE.clear()

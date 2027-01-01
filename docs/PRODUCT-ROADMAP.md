@@ -856,7 +856,8 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [x] Optional historical discount threshold (7-day median, same league/category/item identity and same price kind; at least three prior comparable observations).
 - [x] Preserve and display native currency quote alongside Divine conversion when available.
 - [x] Re-arm a triggered percentage watch when its historical-discount condition clears, even if its absolute ceiling has not been crossed.
-- [ ] Packaged Windows interactive acceptance remains follow-up work.
+- [x] CI upgrade acceptance now installs the previous published Windows release over the same path, verifies new version metadata and preserves a user-data sentinel through upgrade and uninstall.
+- [ ] Interactive acceptance on a real user Windows desktop (launch, notifications, minimized behavior and recovery) remains follow-up work.
 - [ ] CI quality gate and Windows packaging for this increment pending.
 
 ## 16. UX/UI overhaul — final roadmap workstream

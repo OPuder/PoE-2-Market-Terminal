@@ -16,7 +16,7 @@ from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
@@ -264,8 +264,8 @@ class MarketStore:
                 """
             )
 
-            # Version 1 is the current baseline. Databases created before versioning
-            # are upgraded in place by the idempotent CREATE/ALTER statements above.
+            # Version 2 adds watch types, historical discount thresholds and event evidence.
+            # Older databases are upgraded in place by the idempotent CREATE/ALTER statements above.
             connection.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
 
     def backup_to(self, destination: str | Path) -> Path:
