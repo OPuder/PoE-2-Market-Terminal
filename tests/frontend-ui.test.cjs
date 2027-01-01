@@ -77,7 +77,7 @@ test("readJsonResponse reports non-JSON server responses with status and safe pr
   const response = {
     status: 502,
     headers: { get: () => "text/html; charset=utf-8" },
-    text: async () => "<html><title>Bad gateway</title></html>",
+    text: async () => "<html>\n<title>Bad gateway</title>\n</html>",
   };
   await assert.rejects(
     readJsonResponse(response, "poe.ninja sync"),

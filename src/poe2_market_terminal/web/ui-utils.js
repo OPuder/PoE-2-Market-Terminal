@@ -50,7 +50,7 @@
     try {
       return JSON.parse(body);
     } catch (error) {
-      const preview = String(body || "<empty response>").replace(/\\s+/g, " ").slice(0, 120);
+      const preview = String(body || "<empty response>").replace(/\s+/g, " ").slice(0, 120);
       throw new Error(`${context}: server returned invalid JSON (HTTP ${status || "unknown"}, ${contentType}). Response: ${preview}`);
     }
   };
