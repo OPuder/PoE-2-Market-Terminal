@@ -151,3 +151,10 @@ The user has inspected the Windows application and considers its appearance broa
 - Added `GET /api/alerts/events/unread-count`, backed by a SQLite `COUNT(*)` query, so the unread badge is independent of the 100-entry history page.
 - The frontend now loads the unread count separately and refreshes it after read-state changes.
 - Regression coverage creates 101 alert events, confirms the visible history remains paginated to 100, and verifies the badge endpoint still reports all 101 unread events.
+
+
+## Settings-to-workspace refresh regression — 2027-01-01
+
+- The Settings form previously updated the saved settings and league chip but did not refresh shared workspace data. Scanner, portfolio marks, market regime and currency views could therefore remain on the previous league until the user pressed Refresh or restarted the app.
+- The save flow now awaits the normal dashboard refresh after a successful settings PUT. This reloads the active league and all dependent data without forcing an additional poe.ninja sync.
+- `tests/test_ui.py::test_saving_settings_refreshes_league_dependent_workspace_data` verifies that the settings submit handler invokes this refresh.
