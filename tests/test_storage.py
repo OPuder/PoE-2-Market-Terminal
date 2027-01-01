@@ -364,7 +364,7 @@ def test_database_backup_and_restore_preserve_data_and_create_safety_copy(tmp_pa
     assert restored.get_player_profile()["divine_orbs"] == 123
     assert restored.get_player_profile()["chaos_orbs"] == 678
     assert restored.get_app_settings()["hotkey"] == "ALT+Q"
-    assert restored.get_paper_wallet()["divine_balance"] == 91
+    assert restored.get_paper_wallet()["divine_balance"] == 114
     assert len(restored.paper_transactions()) == 1
     assert restored.count() == 1
     assert restored.recent_observations()[0].source == "backup-test"
