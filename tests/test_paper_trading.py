@@ -222,3 +222,76 @@ def test_paper_trade_rejects_non_finite_values_and_exchange_rates(tmp_path):
 
     assert store.paper_transactions() == []
     assert store.get_paper_wallet()["divine_balance"] == 100
+
+
+def test_multiple_buys_and_partial_sale_keep_weighted_average_cost(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    store.execute_paper_trade(
+        action="buy", item_name="Weighted item", quantity=2,
+        unit_price=4, price_currency="Divine", rates=rates,
+    )
+    store.execute_paper_trade(
+        action="buy", item_name="Weighted item", quantity=1,
+        unit_price=7, price_currency="Divine", rates=rates,
+    )
+
+    position = store.paper_positions()[0]
+    assert position["quantity"] == 3
+    assert position["cost_divine"] == 15
+    assert position["average_cost_divine"] == 5
+
+    sold = store.execute_paper_trade(
+        action="sell", item_name="Weighted item", quantity=1,
+        unit_price=6, price_currency="Divine", rates=rates,
+    )
+    assert sold["realized_pnl_divine"] == 1
+    remaining = store.paper_positions()[0]
+    assert remaining["quantity"] == 2
+    assert remaining["cost_divine"] == 10
+    assert remaining["average_cost_divine"] == 5
+
+
+def test_sale_in_different_currency_uses_sale_exchange_rate(tmp_path):
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+
+    store.execute_paper_trade(
+        action="buy", item_name="Cross-currency item", quantity=2,
+        unit_price=5, price_currency="Divine", rates=rates,
+    )
+    sold = store.execute_paper_trade(
+        action="sell", item_name="Cross-currency item", quantity=1,
+        unit_price=600, price_currency="Exalted", rates=rates,
+    )
+
+    assert sold["total_divine"] == 6
+    assert sold["realized_pnl_divine"] == 1
+    assert sold["wallet"]["exalted_balance"] == 1100
+    assert store.paper_positions()[0]["quantity"] == 1
+
+
+def test_paper_trading_transactions_positions_and_wallet_survive_restart(tmp_path):
+    database = tmp_path / "paper.db"
+    store = seeded_store(tmp_path)
+    rates = {"divine": 1.0, "exalted": 0.01, "chaos": 0.001}
+    store.execute_paper_trade(
+        action="buy", item_name="Persistent item", quantity=2,
+        unit_price=5, price_currency="Divine", rates=rates,
+    )
+    store.execute_paper_trade(
+        action="sell", item_name="Persistent item", quantity=1,
+        unit_price=7, price_currency="Exalted", rates=rates,
+    )
+
+    reopened = MarketStore(database)
+    wallet = reopened.get_paper_wallet()
+    position = reopened.paper_positions()[0]
+    assert wallet["divine_balance"] == 90
+    assert wallet["exalted_balance"] == 570
+    assert len(reopened.paper_transactions()) == 2
+    assert position["quantity"] == 1
+    assert position["cost_divine"] == 5
+    assert position["average_cost_divine"] == 5
+    assert reopened.paper_realized_pnl() == 2
