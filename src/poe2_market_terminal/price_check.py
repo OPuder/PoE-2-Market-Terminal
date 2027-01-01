@@ -173,8 +173,7 @@ def evaluate_listing(
     if listing is None or int(listing["sample_count"]) < min_samples:
         verdict = "insufficient_history"
         explanation = (
-            f"Need at least {min_samples} fresh exact-match asking listings "
-            "in the same currency."
+            f"Need at least {min_samples} fresh exact-match asking listings in the same currency."
         )
     elif listing_deviation is not None and listing_deviation <= -15:
         verdict = "potentially_underpriced"
@@ -189,7 +188,9 @@ def evaluate_listing(
         )
 
     if completed is None or int(completed["sample_count"]) < min_samples:
-        trade_context = "No sufficient completed-trade history; only asking listings can be compared."
+        trade_context = (
+            "No sufficient completed-trade history; only asking listings can be compared."
+        )
     elif completed_deviation is not None and completed_deviation <= 0:
         trade_context = "The candidate is at or below the completed-trade median."
     else:
