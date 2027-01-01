@@ -309,7 +309,7 @@ First durable alert slice implemented on `main`:
 - The UI checks local alert history while the terminal is running. Browser desktop notifications require permission; the optional sound is a short local tone. No notification is promised when the app is fully closed, and native Windows toast behavior still needs packaged-app validation.
 
 Known limitations / next slices:
-- Matching currently uses an item-name fragment and league; exact base, rarity, item level, Waystone tier and modifier-set matching are not implemented yet.
+- Matching supports item-name fragment and league plus optional exact base, family, tier and modifier-set filters (`contains` or `exact`). Missing metadata does not satisfy strict filters.
 - Targets are entered in Divine. Non-Divine observations only qualify when the stored record already has a trusted Divine normalization; no FX is guessed.
 - Browser notification and sound behavior must be tested on the packaged Windows app, including minimized state. Closed-app delivery is not supported or promised.
 - Add end-to-end API/UI tests and validate expiry/re-arm edge cases against the packaged app.
