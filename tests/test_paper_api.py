@@ -295,6 +295,13 @@ def test_paper_api_does_not_value_wallet_with_stale_fx_or_allow_currency_trade(
 def test_paper_api_restores_wallet_valuation_and_trading_with_fresh_fx(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "paper-fresh-fx-api.db")
     monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Test League",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
     client = TestClient(main.app)
     client.put(
         "/api/profile",
