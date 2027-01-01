@@ -140,6 +140,11 @@ class PriceAlertCreateRequest(BaseModel):
     target_divine: float = Field(gt=0, le=1_000_000_000)
     max_age_hours: int = Field(default=24, ge=1, le=720)
     price_kind: str = Field(default="any", pattern="^(any|listing|completed_trade)$")
+    item_base: str = Field(default="", max_length=200)
+    item_family: str = Field(default="", pattern="^(|equipment|tablet|waystone)$")
+    tier: int | None = Field(default=None, ge=1, le=20)
+    mods: list[str] = Field(default_factory=list, max_length=12)
+    mods_match: str = Field(default="contains", pattern="^(contains|exact)$")
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 
@@ -361,7 +366,7 @@ def save_price_check_observation(request: PriceListingRequest) -> dict[str, obje
                 league=request.league,
                 item_base=request.item_base.strip(),
                 item_name=request.item_name.strip(),
-                item_family=family,
+                item_family=request.item_family or family,
                 tier=request.tier,
                 mods=request.mods,
                 price_amount=request.price_amount,
