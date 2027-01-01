@@ -712,29 +712,39 @@ A check that is required for a changed component must not be silently skipped. I
 
 
 
-## 15. Test coverage inventory and first audit — 2027-01-01
+## 15. Test coverage inventory and regression expansion — 2027-01-01
 
-The first repository-wide inventory is recorded in [`docs/TEST-COVERAGE-AUDIT.md`](TEST-COVERAGE-AUDIT.md). It maps production modules to the test files currently present and distinguishes existing test files from verified coverage.
+The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](TEST-COVERAGE-AUDIT.md). It distinguishes test-file existence from verified behavior and records the remaining manual acceptance gates.
 
-Initial findings:
-- [x] Inventory production Python modules, frontend assets, Windows entry points, installer files, CI workflow and existing test files.
-- [x] Add a dedicated test coverage audit document with current mappings and prioritized gaps.
-- [ ] Inspect existing assertions and identify uncovered branches/edge cases in every test suite.
-- [x] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping, listener lifecycle, registration conflicts and Price Checker handoff boundaries (Quality Gate passed in run #409).
-- [ ] Add dedicated native desktop startup/shutdown tests (readiness, occupied port, failed health check and WebView failure).
-- [ ] Expand updater tests for mocked release metadata/download, checksum mismatch, rollback and data preservation.
-- [ ] Add cross-feature integration tests for settings/league propagation, worker/storage/scanner/alerts/mod intelligence, portfolio/FX/risk, and crafting EV/mod valuation.
-- [ ] Add migration tests from supported previous database schemas.
+### Progress
+
+- [x] Inventory production modules, frontend assets, Windows entry points, installer files, CI workflow and existing test files.
+- [x] Map production areas to test suites and prioritize gaps.
+- [x] Add hotkey/clipboard regression tests: normalization, Win32 key mapping, unsupported platform, successful listener registration/event/open/unregister, conflicts, Unicode clipboard and pointer-sized Win32 handles.
+- [x] Fix pointer-safe Win32 clipboard signatures.
+- [x] Add native desktop startup/shutdown tests: successful startup, occupied port, failed health check, missing WebView and WebView startup failure.
+- [x] Expand updater tests: release metadata/download, SHA-256 mismatch, safe extraction, missing executable, rollback, no-update, fallback launch and readable error messages.
+- [x] Add direct alert matcher tests, worker lifecycle/recovery/league-selection tests and worker-to-alert integration.
+- [x] Add poe.ninja HTTP/cache/304/429/network/JSON/league/collection tests.
+- [x] Add a legacy SQLite price-alert schema migration test.
+- [x] Establish measured coverage baseline: workflow run #433, commit `080df826ab4d176309582dc9265ee87e6fcfd78f`: **167 passed, 84% total coverage**. `alerts.py` 100%, `poe_ninja.py` 86%, `worker.py` 84%.
+- [x] Add a Windows CI smoke step for portable package inspection, silent install/uninstall and user-data preservation.
+- [ ] Verify the hardened Windows package smoke step in CI (run #435 is pending).
 - [ ] Add executable frontend behavior tests; Node syntax checks alone do not satisfy this requirement.
-- [ ] Add Windows CI smoke tests against the actual portable and installer artifacts.
-- [ ] Reproduce the user's reported Windows failures and the actual in-game clipboard/hotkey workflow. Real game-driven acceptance remains a manual gate.
+- [ ] Expand cross-feature tests for settings/league propagation, scanner/opportunity engine, portfolio/FX/risk, Market Regime, Mod Intelligence and crafting EV.
+- [ ] Expand historical database migration/restart tests beyond the legacy price-alert schema.
+- [ ] Reproduce the reported Windows release failure and perform actual in-game clipboard/hotkey acceptance. This remains a manual gate.
 
-### First audit work completed\n\n- Added dedicated `tests/test_ingame_companion.py` with parametrized valid/invalid shortcuts, Win32 modifier/key-code mapping, URL encoding, empty clipboard and oversized clipboard cases. Implementation commit: `803ad8dc8a2797c5136daa75e045f7ccae1b63ec`.\n- Recorded the complete initial module/test inventory and remaining gaps in `docs/TEST-COVERAGE-AUDIT.md`.\n- CI run #400 passed the quality gate for the preceding roadmap/audit commit; its Windows package build was still running at last inspection. The newly added companion tests have not yet been confirmed by a run for their exact commit.\n\n### First audit observations
+### Release and acceptance status
 
-- The Price Checker already has parser, URL construction and API prepare/save tests in `tests/test_price_check.py`, but these do not prove that the Windows global hotkey listener successfully reads the real clipboard, registers the configured shortcut, opens the running desktop app, and carries the item into the correct UI state.
-- Hotkey normalization and Win32 key-code mapping have basic tests in `tests/test_settings.py`; listener lifecycle and OS interaction still need isolated tests/mocks and Windows CI coverage.
-- The desktop entry point `desktop_app.py` currently has no dedicated test module in the inventory.
-- The launcher has basic semantic-version and ZIP traversal tests, but update download/checksum/rollback and real packaged launch behavior need broader coverage.
-- Existing frontend CI runs JavaScript syntax checks. This is not equivalent to testing user interactions or end-to-end workflows.
+- Release `v0.1.34` was published from commit `34a8e85a8dba8afccc5f4f17977c8c9f1c671618`. It includes the pointer-safe clipboard correction, but not the later desktop/updater/test expansion.
+- The latest 167-test / 84% baseline passed all quality checks in run #433.
+- A later commit added the Windows package smoke automation; the hardened workflow run #435 has not yet completed.
+- The application is **not yet declared release-ready**. Actual PoE clipboard handoff, interactive Windows startup, installed update behavior, frontend behavior and broader cross-feature workflows remain open.
 
-The audit is intentionally not marked complete. Every gap stays open until implemented and verified. Do not publish a release as fully tested while a required test gate is missing or failing.
+### First audit observations
+
+- The Price Checker parser, URL construction and API path are automated, and the listener/clipboard boundaries now have regression tests. This still does not prove that the real game clipboard and Windows hotkey behave correctly on the user's machine.
+- The desktop entry point and launcher now have dedicated tests, but real packaged GUI launch and in-place update must pass the Windows smoke/acceptance steps.
+- The poe.ninja client and worker now have meaningful HTTP, collection, backoff, lifecycle and alert interaction coverage. Some error branches and provider edge cases remain.
+- The audit is intentionally not marked complete. Every remaining gap stays open until implemented and verified. Do not call a release fully tested while a required test gate is missing, failing, cancelled or unverified.
