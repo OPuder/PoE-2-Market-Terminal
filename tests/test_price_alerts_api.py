@@ -306,8 +306,6 @@ def test_alert_api_lifecycle_pause_resume_expiry_and_delete_cascade(tmp_path, mo
         )
 
     add_quote(6)
-    expired = next(
-        item for item in client.get("/api/alerts").json() if item["id"] == expired_id
-    )
+    expired = next(item for item in client.get("/api/alerts").json() if item["id"] == expired_id)
     assert expired["enabled"] is False
     assert client.get("/api/alerts/events").json() == []
