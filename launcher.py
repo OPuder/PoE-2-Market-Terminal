@@ -16,17 +16,19 @@ from tkinter import messagebox
 
 REPOSITORY = "OPuder/PoE-2-Market-Terminal"
 API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
-ASSET_NAME = "poe2-market-terminal-win-x64.zip"
-CHECKSUM_NAME = f"{ASSET_NAME}.sha256"
+ASSET_NAME = "PoE2MarketTerminal-Portable-win-x64.zip"
 APP_DIRECTORY = "app"
 APP_EXECUTABLE = "poe2-market-terminal.exe"
 USER_AGENT = "PoE-2-Market-Terminal-Updater"
 
 
-def _request(url: str, *, accept: str = "application/vnd.github+json") -> bytes:
+def _request(url: str) -> bytes:
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": USER_AGENT, "Accept": accept},
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/vnd.github+json",
+        },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
@@ -43,7 +45,7 @@ def _safe_extract(archive: Path, destination: Path) -> None:
     root = destination.resolve()
     with zipfile.ZipFile(archive) as zipped:
         for member in zipped.infolist():
-            member_path = PurePosixPath(member.filename)
+            member_path = PurePosixPath(member.filename.replace("\\", "/"))
             if member_path.is_absolute() or ".." in member_path.parts:
                 raise ValueError("Update archive contains an unsafe path.")
             target = (destination / Path(*member_path.parts)).resolve()
@@ -60,7 +62,8 @@ def _download_latest_release(install_root: Path) -> bool:
 
     tag = release.get("tag_name", "")
     assets = {asset.get("name"): asset for asset in release.get("assets", [])}
-    if ASSET_NAME not in assets or CHECKSUM_NAME not in assets:
+    asset = assets.get(ASSET_NAME)
+    if not asset:
         return False
 
     app_dir = install_root / APP_DIRECTORY
@@ -76,22 +79,24 @@ def _download_latest_release(install_root: Path) -> bool:
     if _version_tuple(tag) <= _version_tuple(installed_version):
         return False
 
+    expected_digest = asset.get("digest", "")
+    if not expected_digest.startswith("sha256:"):
+        raise ValueError("GitHub did not provide a SHA-256 digest for the update.")
+
     with tempfile.TemporaryDirectory(prefix="poe2-update-") as temporary:
         temp = Path(temporary)
         archive_path = temp / ASSET_NAME
-        checksum_path = temp / CHECKSUM_NAME
-        archive_path.write_bytes(_request(assets[ASSET_NAME]["browser_download_url"]))
-        checksum_path.write_bytes(_request(assets[CHECKSUM_NAME]["browser_download_url"]))
-        expected = checksum_path.read_text(encoding="utf-8").strip().split()[0].lower()
-        actual = hashlib.sha256(archive_path.read_bytes()).hexdigest()
-        if not expected or actual != expected:
+        archive_path.write_bytes(_request(asset["browser_download_url"]))
+        actual_digest = hashlib.sha256(archive_path.read_bytes()).hexdigest()
+        if actual_digest != expected_digest.removeprefix("sha256:").lower():
             raise ValueError("Update checksum mismatch; refusing to install package.")
 
         staging = temp / "staging"
         staging.mkdir()
         _safe_extract(archive_path, staging)
-        if not (staging / APP_EXECUTABLE).is_file():
-            raise ValueError("Update package does not contain the application executable.")
+        staged_app = staging / APP_DIRECTORY
+        if not (staged_app / APP_EXECUTABLE).is_file():
+            raise ValueError("Portable package does not contain the application executable.")
 
         backup = install_root / "app.previous"
         if backup.exists():
@@ -99,7 +104,7 @@ def _download_latest_release(install_root: Path) -> bool:
         if app_dir.exists():
             app_dir.rename(backup)
         try:
-            staging.rename(app_dir)
+            staged_app.rename(app_dir)
         except (OSError, ValueError, TypeError):
             if backup.exists() and not app_dir.exists():
                 backup.rename(app_dir)
@@ -132,7 +137,7 @@ def main() -> int:
     ) as exc:
         _error(
             "PoE 2 Market Terminal update",
-            f"Update failed; the installed version will be started.\n\n{exc}",
+            f"Update failed; the installed version will be started.\\n\\n{exc}",
         )
 
     executable = install_root / APP_DIRECTORY / APP_EXECUTABLE
@@ -151,7 +156,7 @@ def main() -> int:
     except OSError as exc:
         _error(
             "PoE 2 Market Terminal",
-            f"The application could not be started.\n\n{exc}",
+            f"The application could not be started.\\n\\n{exc}",
         )
         return 1
     return 0
