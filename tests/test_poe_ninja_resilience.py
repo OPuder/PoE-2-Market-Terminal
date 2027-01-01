@@ -9,9 +9,7 @@ def test_collect_continues_after_one_category_returns_invalid_json(monkeypatch):
     def get_json(path, params=None):
         requested.append((path, params["type"]))
         if params["type"] == failed_type:
-            raise RuntimeError(
-                "poe.ninja returned invalid JSON for exchange/current/overview"
-            )
+            raise RuntimeError("poe.ninja returned invalid JSON for exchange/current/overview")
         if path == "exchange/current/overview":
             return {
                 "core": {
