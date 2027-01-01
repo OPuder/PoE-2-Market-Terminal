@@ -427,6 +427,7 @@ def test_sync_api_returns_json_gateway_error_for_unexpected_worker_exception(mon
     assert response.headers["content-type"].startswith("application/json")
     assert "database serialization failed" in response.json()["detail"]
 
+
 def test_sync_api_preserves_rate_limit_retry_after(monkeypatch):
     class LimitedWorker:
         def run_once(self):

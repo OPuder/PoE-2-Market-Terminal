@@ -365,6 +365,7 @@ def test_poe_ninja_http_500_includes_exact_league_and_category(monkeypatch):
     assert "type=Currency" in message
     assert "Internal Server" in message
 
+
 def test_poe_ninja_html_error_page_reports_status_content_type_and_preview(monkeypatch):
     from poe2_market_terminal import poe_ninja
 
