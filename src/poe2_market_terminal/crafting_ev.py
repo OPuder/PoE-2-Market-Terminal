@@ -25,6 +25,7 @@ class CraftingEVRequest(BaseModel):
     item_base: str = Field(min_length=1, max_length=160)
     tier: int = Field(ge=1, le=20)
     target_mod_combo: str | None = Field(default=None, max_length=500)
+    target_mods: list[str] = Field(default_factory=list, max_length=12)
     batch_size: int = Field(ge=1, le=100_000)
     base_cost_divine: float = Field(ge=0, le=1_000_000_000)
     crafting_cost_divine: float = Field(ge=0, le=1_000_000_000)

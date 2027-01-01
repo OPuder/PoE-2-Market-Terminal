@@ -38,7 +38,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Exchange Matrix | `test_exchange_matrix.py`, `test_exchange_matrix_api.py`; currency quote/league/source cross-feature regression remains open. |
 | Market Regime | `test_market_regime.py`, `test_market_regime_api.py`; workflow #476 verifies worker snapshots persist and feed the Market Regime API alongside scanner and Mod Intelligence. Other source/league/quote-currency and long-history scenarios remain open. |
 | Mod Intelligence | `test_mod_valuation.py`, `test_mod_api.py`, `test_mod_storage.py`; parser → exact combo → persisted observation → UI/API integration remains open. |
-| Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence and market-value input interaction remain open. |
+| Crafting EV | `test_crafting_ev.py`; API contract, saved-strategy persistence, exact Mod Intelligence market context, league/tier/freshness/price-kind isolation covered; frontend market-context presentation remains open. |
 | Research queue | `test_research_queue.py`; worker/queue/storage lifecycle and restart recovery remain open. |
 | Native desktop shell | `test_desktop_app.py`; successful startup/shutdown, occupied port, failed health readiness, missing WebView and WebView startup failure are covered. Real Windows desktop session remains open. |
 | Launcher / updater | `test_launcher.py`; version/no-update, release download, SHA-256 mismatch, safe extraction, missing executable, rollback, fallback launch and readable error messages are covered. Packaged in-place update acceptance remains open. |
@@ -46,6 +46,12 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Windows installer / portable | `.github/workflows/ci.yml`; run #497 built both packages, smoke-tested portable and installer packages, and successfully published v0.1.45. Real interactive startup, installed in-place update and user-data preservation on the user's PC remain open. |
 
 ## Work completed in this audit pass
+
+### Pending CI verification — Crafting EV ↔ Mod Intelligence
+
+- Added exact `target_mods` matching and a reference-only market context to `POST /api/crafting/ev`.
+- Integration test seeds base and exact-combo observations, then verifies listing/completed-trade separation, premium calculation, league/tier isolation, stale/estimate exclusion, and unchanged manual probability/EV inputs.
+- Frontend selection/rendering and user-machine acceptance remain open; no release claim until CI completes.
 
 ## Latest verified increments — workflow #516
 

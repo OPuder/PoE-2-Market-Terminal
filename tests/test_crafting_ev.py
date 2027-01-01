@@ -122,6 +122,7 @@ def test_crafting_ev_api_returns_user_assumption_results():
     assert response.json()["batch_size"] == 5
     assert response.json()["probability_source"] == "Manual test assumption"
     assert response.json()["automatic_trading"] is False
+    assert response.json()["market_context"]["status"] == "not_requested"
 
 
 def test_crafting_recipes_can_be_saved_loaded_updated_and_deleted(tmp_path, monkeypatch):
@@ -175,3 +176,101 @@ def test_crafting_recipes_can_be_saved_loaded_updated_and_deleted(tmp_path, monk
     deleted = client.delete(f"/api/crafting/recipes/{recipe_id}")
     assert deleted.status_code == 200
     assert client.get("/api/crafting/recipes").json() == []
+
+
+
+def test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped(
+    tmp_path, monkeypatch
+):
+    from datetime import UTC, datetime, timedelta
+
+    from fastapi.testclient import TestClient
+
+    from poe2_market_terminal import main
+    from poe2_market_terminal.market import PriceKind
+    from poe2_market_terminal.mod_valuation import ModComboObservation
+    from poe2_market_terminal.storage import MarketStore
+
+    store = MarketStore(tmp_path / "crafting-market-context.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    now = datetime.now(UTC)
+    observations = [
+        ("base listing", "Standard", [], PriceKind.LISTING, 4, now),
+        ("target listing", "Standard", ["Attack Speed"], PriceKind.LISTING, 12, now),
+        ("base completed", "Standard", [], PriceKind.COMPLETED_TRADE, 4, now),
+        ("target completed", "Standard", ["Attack Speed"], PriceKind.COMPLETED_TRADE, 10, now),
+        ("estimate", "Standard", ["Attack Speed"], PriceKind.ESTIMATE, 999, now),
+        ("other league", "Hardcore", ["Attack Speed"], PriceKind.LISTING, 500, now),
+        (
+            "stale listing",
+            "Standard",
+            ["Attack Speed"],
+            PriceKind.LISTING,
+            400,
+            now - timedelta(days=3),
+        ),
+        ("other tier", "Standard", ["Attack Speed"], PriceKind.LISTING, 300, now),
+    ]
+    for source, league, mods, kind, price, observed_at in observations:
+        store.add_mod_observation(
+            ModComboObservation(
+                source=source,
+                league=league,
+                item_base="Precursor Tablet",
+                item_family="tablet",
+                tier=5 if source != "other tier" else 6,
+                mods=mods,
+                price_amount=price,
+                price_currency="Divine",
+                price_kind=kind,
+                observed_at=observed_at,
+            )
+        )
+
+    response = TestClient(main.app).post(
+        "/api/crafting/ev",
+        json={
+            "item_family": "tablet",
+            "item_base": "Precursor Tablet",
+            "tier": 5,
+            "target_mods": ["Attack Speed"],
+            "target_mod_combo": "Attack Speed",
+            "batch_size": 5,
+            "base_cost_divine": 0.5,
+            "crafting_cost_divine": 0.2,
+            "probability_source": "Manual test assumption",
+            "outcomes": [
+                {"label": "Low", "probability_pct": 80, "expected_sale_divine": 0.3},
+                {
+                    "label": "Valuable",
+                    "probability_pct": 20,
+                    "expected_sale_divine": 2,
+                    "is_valuable_hit": True,
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    context = payload["market_context"]
+    assert context["status"] == "matched"
+    assert context["league"] == "Standard"
+    assert context["probabilities_from_market"] is False
+    assert context["expected_sale_prices_from_market"] is False
+    assert payload["probability_source"] == "Manual test assumption"
+    assert payload["expected_sale_per_item_divine"] == 0.64
+    rows = {row["price_kind"]: row for row in context["price_observations"]}
+    assert set(rows) == {"listing", "completed_trade"}
+    assert rows["listing"]["median_divine"] == 12
+    assert rows["listing"]["premium_vs_base_divine"] == 8
+    assert rows["listing"]["sample_count"] == 1
+    assert rows["completed_trade"]["median_divine"] == 10
+    assert rows["completed_trade"]["premium_vs_base_divine"] == 6

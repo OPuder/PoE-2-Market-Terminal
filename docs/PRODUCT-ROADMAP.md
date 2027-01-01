@@ -521,11 +521,18 @@ First functional version implemented:
 - Strategies can be saved, loaded, updated by name, deleted and compared side by side (2–4).
 - This first version intentionally uses user-supplied probability and sale-price assumptions. It does not invent PoE 2 modifier weights, affix eligibility or official crafting odds, and it performs no automatic crafting or trading.
 
+Implemented increment — Mod Intelligence market context (pending CI verification):
+- `CraftingEVRequest.target_mods` identifies an exact target modifier set without parsing ambiguous free text.
+- `POST /api/crafting/ev` returns fresh, league-scoped observations for the exact base + family + tier + modifier combination.
+- Asking listings and completed trades remain separate, quote currencies remain separate, and stale/future/estimate observations are excluded.
+- Same-kind base-only observations provide a comparison premium only when a comparable base observation exists.
+- Market observations are reference context only; they do not populate expected sale prices, crafting probabilities, or alter EV calculations.
+- Regression test: `test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped`.
+
 Remaining:
 - Reliable mechanics/empirical probability source and exact affix eligibility/joint probability model.
-- Auto-link exact outcome combinations to observed market values with source, timestamp, sample count and confidence.
-- Sensitivity analysis for input costs, probability and resale assumptions.
-- Better low/base/high distributions and fees/unsold-item assumptions where evidence supports them.
+- Frontend presentation and selection of exact market-context rows alongside each saved crafting strategy.
+
 
 ### User workflow
 1. Select item family/type (Waystone or Tablet), tier/base, league, and game mode.

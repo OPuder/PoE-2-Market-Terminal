@@ -702,9 +702,103 @@ def delete_crafting_recipe(recipe_id: int) -> dict[str, bool]:
     return {"deleted": True}
 
 
+def _crafting_market_context(request: CraftingEVRequest) -> dict[str, object]:
+    """Return exact, fresh market observations as references, never as EV assumptions."""
+    target_mods = tuple(sorted(mod.casefold() for mod in request.target_mods))
+    if not target_mods:
+        return {
+            "status": "not_requested",
+            "price_observations": [],
+            "probabilities_from_market": False,
+            "expected_sale_prices_from_market": False,
+            "interpretation": "Add exact target modifiers to show matching market observations.",
+        }
+
+    active_league = str(_settings_response()["active_league"]).strip()
+    if not active_league or active_league == "Current league unavailable":
+        return {
+            "status": "league_unavailable",
+            "league": active_league,
+            "price_observations": [],
+            "probabilities_from_market": False,
+            "expected_sale_prices_from_market": False,
+            "interpretation": "Market context is unavailable until an active league is selected.",
+        }
+
+    now = datetime.now(UTC)
+    comparable = []
+    for observation in store.recent_mod_observations(limit=10000):
+        observed_at = (
+            observation.observed_at.replace(tzinfo=UTC)
+            if observation.observed_at.tzinfo is None
+            else observation.observed_at.astimezone(UTC)
+        )
+        age_seconds = (now - observed_at).total_seconds()
+        if (
+            observation.league.casefold() == active_league.casefold()
+            and observation.item_base.casefold() == request.item_base.casefold()
+            and observation.item_family.casefold() == request.item_family.casefold()
+            and observation.tier == request.tier
+            and observation.price_kind.value in SUPPORTED_KINDS
+            and -300 <= age_seconds <= 36 * 3600
+        ):
+            comparable.append(observation)
+
+    summaries = summarize_mod_observations(comparable)
+    matches = [
+        summary
+        for summary in summaries
+        if tuple(sorted(str(mod).casefold() for mod in summary["mods"])) == target_mods
+    ]
+    price_observations = []
+    for summary in matches:
+        latest = datetime.fromisoformat(str(summary["latest_observed_at"]))
+        if latest.tzinfo is None:
+            latest = latest.replace(tzinfo=UTC)
+        price_observations.append(
+            {
+                "price_kind": summary["price_kind"],
+                "price_currency": summary["price_currency"],
+                "sample_count": summary["sample_count"],
+                "priced_sample_count": summary["priced_sample_count"],
+                "median_price": summary["median_price"],
+                "min_price": summary["min_price"],
+                "max_price": summary["max_price"],
+                "median_divine": summary["median_divine"],
+                "premium_vs_base_divine": summary["premium_vs_base_divine"],
+                "source": summary["latest_source"],
+                "observed_at": summary["latest_observed_at"],
+                "age_hours": round(max(0.0, (now - latest).total_seconds() / 3600), 2),
+                "interpretation": (
+                    "Observed asking listings; not guaranteed sale proceeds."
+                    if summary["price_kind"] == "listing"
+                    else "Observed completed trades; historical evidence, not a guaranteed future sale."
+                ),
+            }
+        )
+
+    return {
+        "status": "matched" if price_observations else "no_matching_observations",
+        "league": active_league,
+        "item_base": request.item_base,
+        "item_family": request.item_family,
+        "tier": request.tier,
+        "target_mods": list(request.target_mods),
+        "price_observations": price_observations,
+        "probabilities_from_market": False,
+        "expected_sale_prices_from_market": False,
+        "interpretation": (
+            "Exact base, family, tier, modifier, league, price-kind and quote-currency observations. "
+            "Reference only: market data does not alter crafting probabilities or EV inputs."
+        ),
+    }
+
+
 @app.post("/api/crafting/ev")
 def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
-    return calculate_crafting_ev(request)
+    result = calculate_crafting_ev(request)
+    result["market_context"] = _crafting_market_context(request)
+    return result
 
 
 @app.get("/api/alerts")
