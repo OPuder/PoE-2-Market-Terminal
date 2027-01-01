@@ -22,6 +22,7 @@
         <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview <span class="nav-pip"></span></button>
         <button class="nav-item" data-view="price-check"><span class="nav-icon">⌖</span> Ingame price check</button>
         <button class="nav-item" data-view="market"><span class="nav-icon">⌕</span> Market explorer</button>
+        <button class="nav-item" data-view="regime"><span class="nav-icon">◒</span> Market regime</button>
         <button class="nav-item" data-view="scanner"><span class="nav-icon">⌁</span> Market scanner</button>
         <button class="nav-item" data-view="mods"><span class="nav-icon">⌗</span> Mod intelligence</button>
         <button class="nav-item" data-view="watchlist"><span class="nav-icon">☆</span> Watchlist</button>
@@ -107,6 +108,28 @@
           <button class="category-card" data-category="rare"><span class="category-image blue rare-frame"><img src="https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyInt05.webp" alt="Path of Exile 2 Silk Robe item base, styled as rare gear" onerror="this.onerror=null;this.src='/assets/rare-gear.svg'"></span><span class="category-copy"><b>Rare equipment</b><small>Affixes, rolls & item value</small><span class="category-arrow">↗</span></span></button>
           <button class="category-card" data-category="crafting"><span class="category-image green"><img src="https://poe2db.wiki/icons/5e0bfe81f3b76c71.webp" alt="Path of Exile 2 Essence of the Abyss" onerror="this.onerror=null;this.src='/assets/crafting.svg'"></span><span class="category-copy"><b>Crafting</b><small>Essences, omens & materials</small><span class="category-arrow">↗</span></span></button>
         </div>
+      </section>
+
+      <section class="view" id="view-regime">
+        <div class="page-heading"><div><div class="eyebrow">MARKET-WIDE CONTEXT</div><h1>Market <em>regime.</em></h1><p>Get the market direction at a glance. Breadth compares each tracked listing series with its own recent median — without mixing sources or quote currencies.</p></div><span class="page-icon">◒</span></div>
+        <section class="panel regime-summary">
+          <div class="panel-head"><div><div class="eyebrow">CURRENT MARKET READ</div><h3 id="regime-headline">Waiting for enough history</h3><p id="regime-subtitle">At least four fresh observations per asset are required.</p></div><span class="live-label" id="regime-coverage">NO COVERAGE</span></div>
+          <div class="regime-kpis">
+            <div><span>TRACKED ASSETS</span><strong id="regime-assets">0</strong><small>Comparable listing series</small></div>
+            <div><span>MOVING UP</span><strong id="regime-up">0</strong><small>At least +3% vs median</small></div>
+            <div><span>MOVING DOWN</span><strong id="regime-down">0</strong><small>At least −3% vs median</small></div>
+            <div><span>MARKET BREADTH</span><strong id="regime-breadth">—</strong><small>(Up − down) / tracked</small></div>
+          </div>
+          <div class="regime-breadth-track" aria-label="Share of tracked assets moving up, flat and down"><i id="regime-up-bar"></i><i id="regime-flat-bar"></i><i id="regime-down-bar"></i></div>
+          <p class="regime-interpretation" id="regime-interpretation">Collect more supported market snapshots to build a reliable overview.</p>
+        </section>
+        <div class="section-heading regime-section-heading"><div><div class="eyebrow">WHERE THE MOVEMENT IS</div><h2>Category overview</h2></div><span class="muted-caption">MEDIAN CHANGE · VOLATILITY · COVERAGE</span></div>
+        <div id="regime-category-grid" class="regime-category-grid"><div class="panel empty-state"><strong>Building category coverage</strong><p>Categories appear when enough comparable history is available.</p></div></div>
+        <section class="panel regime-table-panel">
+          <div class="panel-head"><div><div class="eyebrow">LARGEST MOVEMENTS</div><h3>Assets to inspect</h3><p>Sorted by absolute movement against each asset's own baseline.</p></div><span class="live-label" id="regime-asset-count">0 ASSETS</span></div>
+          <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>CATEGORY</th><th>CHANGE</th><th>VOLATILITY</th><th>SAMPLES</th><th>QUOTE</th><th>AGE</th></tr></thead><tbody id="regime-asset-rows"><tr><td colspan="7" class="table-empty">No qualifying assets yet.</td></tr></tbody></table></div>
+        </section>
+        <div class="notice-panel"><b>How to read this dashboard</b><p>Market breadth describes the tracked sample, not the whole PoE 2 economy. Volatility is median absolute deviation across prior listing snapshots. Listings are asking prices: this view does not prove completed demand, executable liquidity, arbitrage or profit. Stale and thin data are excluded rather than guessed.</p></div>
       </section>
 
       <section class="view" id="view-price-check">
