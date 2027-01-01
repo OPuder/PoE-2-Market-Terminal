@@ -166,3 +166,13 @@ def test_alert_audio_is_primed_on_the_first_user_gesture_for_later_background_al
     assert 'document.addEventListener("keydown", primeAlertAudio, { once: true })' in script.text
     assert "context.resume().catch(() => {})" in script.text
     assert "function playAlertSound()" in script.text
+
+
+
+def test_alert_history_exposes_read_action_and_api_refresh():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'event.target.closest("[data-alert-read]")' in script.text
+    assert '"/api/alerts/events/" + alertRead.dataset.alertRead + "/read"' in script.text
+    assert "await reloadAlerts()" in script.text
+    assert '"/api/alerts/events?limit=100"' in script.text
