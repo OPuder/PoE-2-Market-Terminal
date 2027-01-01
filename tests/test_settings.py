@@ -85,3 +85,61 @@ def test_settings_api_saves_selected_league_and_mode(tmp_path, monkeypatch):
     assert result["sound_enabled"] is False
     assert result["experience_mode"] == "pro"
     assert result["league_start_guide_enabled"] is False
+
+
+def test_schema_v2_settings_migrate_to_guided_defaults_without_losing_preferences(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "schema-v2-settings.db"
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TABLE app_settings (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                league_selection TEXT NOT NULL,
+                game_mode TEXT NOT NULL,
+                hotkey TEXT NOT NULL,
+                notifications_enabled INTEGER NOT NULL DEFAULT 1,
+                sound_enabled INTEGER NOT NULL DEFAULT 1,
+                hotkey_status TEXT NOT NULL DEFAULT 'registered',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO app_settings (
+                id, league_selection, game_mode, hotkey,
+                notifications_enabled, sound_enabled
+            ) VALUES (1, 'Standard', 'hardcore', 'ALT+Q', 0, 1)
+            """
+        )
+        connection.execute("PRAGMA user_version = 2")
+
+    upgraded = MarketStore(database)
+    settings = upgraded.get_app_settings()
+    assert settings["league_selection"] == "Standard"
+    assert settings["game_mode"] == "hardcore"
+    assert settings["hotkey"] == "ALT+Q"
+    assert settings["notifications_enabled"] is False
+    assert settings["sound_enabled"] is True
+    assert settings["experience_mode"] == "guided"
+    assert settings["league_start_guide_enabled"] is True
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+
+
+def test_settings_api_rejects_unknown_experience_mode(tmp_path, monkeypatch):
+    from poe2_market_terminal import main
+
+    monkeypatch.setattr(main, "store", MarketStore(tmp_path / "invalid-mode.db"))
+    response = TestClient(main.app).put(
+        "/api/settings",
+        json={
+            "league_selection": "current",
+            "game_mode": "softcore",
+            "hotkey": "CTRL+SHIFT+D",
+            "experience_mode": "automatic-ai",
+        },
+    )
+    assert response.status_code == 422

@@ -843,7 +843,7 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - Item cards in the Opportunity Cockpit and rows in the full Scanner expose **Review candidate**. The action pre-fills the existing Price Checker review with exact item base, family, tier, modifiers, league, raw asking price and currency.
 - The handoff reuses the established Listing Sniper + Mod Intelligence + fee-aware Profit Calculator review; it does not create a second valuation path or silently save the listing.
 - Currency and exchange signals remain outside this item review because they do not represent an exact item candidate.
-- Regression tests cover preservation of raw quote values and their frontend handoff metadata. Full CI / packaged Windows verification pending.
+- Regression tests cover preservation of raw quote values and their frontend handoff metadata. Full CI quality gate and Windows packaging passed; release v0.1.67 includes this handoff.
 
 ## Implemented increment — Item and currency watchlist foundation (2027-01-01)
 
@@ -858,7 +858,7 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [x] Re-arm a triggered percentage watch when its historical-discount condition clears, even if its absolute ceiling has not been crossed.
 - [x] CI upgrade acceptance now installs the previous published Windows release over the same path, verifies new version metadata and preserves a user-data sentinel through upgrade and uninstall.
 - [ ] Interactive acceptance on a real user Windows desktop (launch, notifications, minimized behavior and recovery) remains follow-up work.
-- [ ] CI quality gate and Windows packaging for this increment pending.
+- [x] CI quality gate and Windows installer/portable packaging passed; release v0.1.67 includes the watchlist foundation.
 
 ### Implemented settings foundation (2027-01-01)
 
