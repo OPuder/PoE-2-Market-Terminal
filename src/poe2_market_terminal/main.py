@@ -488,8 +488,24 @@ def scanner_opportunities(
             for item in store.recent_mod_observations(limit=10000)
             if item.league.casefold() == active_league.casefold()
             and item.price_kind.value in SUPPORTED_KINDS
-            and (now - (item.observed_at.replace(tzinfo=UTC) if item.observed_at.tzinfo is None else item.observed_at.astimezone(UTC))).total_seconds() <= 36 * 3600
-            and (now - (item.observed_at.replace(tzinfo=UTC) if item.observed_at.tzinfo is None else item.observed_at.astimezone(UTC))).total_seconds() >= -300
+            and (
+                now
+                - (
+                    item.observed_at.replace(tzinfo=UTC)
+                    if item.observed_at.tzinfo is None
+                    else item.observed_at.astimezone(UTC)
+                )
+            ).total_seconds()
+            <= 36 * 3600
+            and (
+                now
+                - (
+                    item.observed_at.replace(tzinfo=UTC)
+                    if item.observed_at.tzinfo is None
+                    else item.observed_at.astimezone(UTC)
+                )
+            ).total_seconds()
+            >= -300
         ]
         mod_valuations = summarize_mod_observations(mod_observations)
         for opportunity in opportunities:
@@ -497,13 +513,16 @@ def scanner_opportunities(
             matches = [
                 valuation
                 for valuation in mod_valuations
-                if str(valuation["item_base"]).casefold() == str(opportunity["item_base"] or "").casefold()
+                if str(valuation["item_base"]).casefold()
+                == str(opportunity["item_base"] or "").casefold()
                 and str(valuation["league"]).casefold() == active_league.casefold()
-                and str(valuation["item_family"]).casefold() == str(opportunity["item_family"] or "").casefold()
+                and str(valuation["item_family"]).casefold()
+                == str(opportunity["item_family"] or "").casefold()
                 and valuation["tier"] == opportunity["tier"]
                 and tuple(sorted(str(mod).casefold() for mod in valuation["mods"])) == mods
                 and valuation["price_kind"] == opportunity["price_kind"]
-                and str(valuation["price_currency"]).casefold() == str(opportunity["price_currency"]).casefold()
+                and str(valuation["price_currency"]).casefold()
+                == str(opportunity["price_currency"]).casefold()
             ]
             opportunity["mod_market_context"] = (
                 {
