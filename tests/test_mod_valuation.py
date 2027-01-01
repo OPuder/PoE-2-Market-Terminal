@@ -185,3 +185,56 @@ def test_mod_combo_ranking_prefers_observed_base_premium_and_returns_item_name()
     assert combos[0]["item_base"] == "High Premium Base"
     assert combos[0]["item_name"] == "High Premium Item"
     assert combos[0]["premium_vs_base_divine"] == 30
+
+
+
+def test_mod_combo_and_base_premium_are_isolated_by_source():
+    timestamp = datetime(2026, 12, 31, tzinfo=UTC)
+    records = [
+        ModComboObservation(
+            source="poe.ninja",
+            league="Standard",
+            item_base="Expert Bow",
+            mods=[],
+            price_amount=4,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="poe.ninja",
+            league="Standard",
+            item_base="Expert Bow",
+            mods=["Attack Speed"],
+            price_amount=12,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="manual verified",
+            league="Standard",
+            item_base="Expert Bow",
+            mods=[],
+            price_amount=20,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+        ModComboObservation(
+            source="manual verified",
+            league="Standard",
+            item_base="Expert Bow",
+            mods=["Attack Speed"],
+            price_amount=22,
+            price_currency="Divine",
+            observed_at=timestamp,
+        ),
+    ]
+
+    combos = [
+        row for row in summarize_mod_observations(records) if row["mods"] == ["Attack Speed"]
+    ]
+
+    assert len(combos) == 2
+    by_source = {row["latest_source"]: row for row in combos}
+    assert by_source["poe.ninja"]["premium_vs_base_divine"] == 8
+    assert by_source["manual verified"]["premium_vs_base_divine"] == 2
+    assert all(row["sample_count"] == 1 for row in combos)
