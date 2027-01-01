@@ -13,7 +13,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Market models | `test_market.py` | Review normalization, invalid values and identity boundaries |
 | Item text parser | `test_item_import.py` | Add representative real clipboard fixtures and malformed variants |
 | Price preparation / manual listing | `test_price_check.py` | Existing API path covered; expand league/settings and parser-to-storage interactions |
-| Global hotkey companion | `test_settings.py`, `test_price_check.py` | **Gap:** no dedicated `test_ingame_companion.py`; test normalization, Win32 key mapping, URL handoff and clipboard failure boundaries |
+| Global hotkey companion | `test_settings.py`, `test_price_check.py` | Dedicated `test_ingame_companion.py` added on 2027-01-01 for normalization, Win32 key mapping, URL handoff and clipboard failure boundaries; Windows API registration/clipboard read lifecycle remains open |
 | Settings and hotkey persistence | `test_settings.py` | Add cross-screen propagation and restart/API integration coverage |
 | Scanner | `test_scanner.py`, `test_scanner_api.py` | Add interaction coverage with source/league/price-kind isolation and portfolio/alerts consumers |
 | Price alerts | `test_price_alerts.py` | Audit worker-to-alert-to-notification/history lifecycle; add end-to-end trigger and deduplication coverage |
@@ -31,7 +31,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 | Frontend | `test_ui.py`; Node syntax checks | **Gap:** syntax validation is not UI behavior testing; add executable JS/UI tests for navigation, loading/error states, clipboard handoff and API failures |
 | Windows installer / portable packaging | workflow build steps only; `test_launcher.py` | **Gap:** packaged-artifact smoke test and install/uninstall/update/data-preservation automation |
 
-## Immediate priorities
+## Work completed in this audit pass\n\n- Added `tests/test_ingame_companion.py` covering supported/invalid shortcut normalization, modifier and function/navigation key mapping, complete URL encoding, empty clipboard and oversized clipboard rejection. Commit: `803ad8dc8a2797c5136daa75e045f7ccae1b63ec`. CI for this exact commit has not yet been observed; do not treat these tests as verified until its run passes.\n\n## Immediate priorities
 
 1. **P0 — In-game Price Checker path:** copied item fixture → parser → hotkey URL → local app route → prepared item → official trade search URL; test invalid/empty clipboard, malformed text, unsupported hotkey, registration conflict and unavailable backend.
 2. **P0 — Windows app startup:** launcher → update check → checksum verification → app executable → backend health → desktop window; test port conflict, failed health check, missing WebView, failed update and rollback.
