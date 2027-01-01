@@ -53,7 +53,9 @@ def test_farm_research_history_api_create_edit_delete_and_validation(tmp_path, m
 
 
 
-def test_farm_research_summary_api_aggregates_persisted_samples_by_activity_and_league(tmp_path, monkeypatch):
+def test_farm_research_summary_api_aggregates_persisted_samples_by_activity_and_league(
+    tmp_path, monkeypatch
+):
     store = MarketStore(tmp_path / "farm-summary.db")
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
