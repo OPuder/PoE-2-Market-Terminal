@@ -14,10 +14,10 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
 - Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds. Frontend contract coverage also verifies the paper trade submit path, loss-warning threshold, 60-second refresh-driven alert polling and notification click-through to the matching event.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
-- Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
-- Latest published release is **v0.1.83** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.83)).
-  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.83/PoE2MarketTerminal-Portable-win-x64.zip)
-  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.83/PoE2MarketTerminal-Setup-win-x64.exe)
+- Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53205254452**.
+- Latest published release is **v0.1.93** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.93)).
+  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.93/PoE2MarketTerminal-Portable-win-x64.zip)
+  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.93/PoE2MarketTerminal-Setup-win-x64.exe)
 - These CI checks include package smoke tests and an upgrade/data-preservation path, but do not prove interactive GUI behavior, real PoE clipboard/hotkey behavior, live provider availability or notification/audio delivery while minimized on the user's own Windows installation.
 
 ## Backend modules and test mapping
