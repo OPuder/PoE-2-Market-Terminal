@@ -352,3 +352,12 @@
 .farm-history-actions{display:flex;gap:7px;flex-wrap:wrap}
 .farm-history-actions .button{padding:7px 10px;font-size:10px}
 @media(max-width:850px){.farm-history-row{grid-template-columns:1fr 1fr}.farm-history-actions{grid-column:1/-1}}
+
+
+.farm-research-summary{display:grid;gap:12px;margin-top:18px}
+.farm-summary-group{padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft)}
+.farm-summary-group .panel-head{margin:0 0 12px}
+.farm-summary-group .panel-head h4{margin:0 0 5px}
+.farm-summary-group .panel-head p{margin:0}
+.farm-summary-group .crafting-ev-metrics{margin:0}
+@media(max-width:850px){.farm-summary-group .panel-head{align-items:flex-start;gap:10px;flex-direction:column}}
