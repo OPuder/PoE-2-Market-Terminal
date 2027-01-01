@@ -252,3 +252,18 @@ def test_alert_notifications_follow_periodic_refresh_and_open_matching_history_e
     assert "notification.onclick = () => {" in source
     assert 'setView("alerts");' in source
     assert 'document.querySelector(`[data-alert-event="${entry.id}"]`)' in source
+
+
+
+def test_farm_research_exposes_repeated_sample_statistics_in_ui_and_api():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="farm-research-summary"' in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'fetch("/api/farm-research/summary")' in script.text
+    assert "confidence_interval_95" in script.text
+    assert "not a forecast" in script.text
+    summary = client.get("/api/farm-research/summary")
+    assert summary.status_code == 200
+    assert isinstance(summary.json(), list)
