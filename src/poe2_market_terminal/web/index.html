@@ -96,10 +96,10 @@
           </section>
           <section class="panel allocation-panel">
             <div class="panel-head"><div><h3>Portfolio guardrails</h3><p>Your paper-trading risk profile</p></div><span class="shield">◇</span></div>
-            <div class="capital-ring"><div class="ring-inner"><strong>100</strong><span>DIV START</span></div></div>
-            <div class="guardrail"><div><span>Maximum invested</span><b>75 DIV</b></div><div class="track"><i style="width:75%"></i></div></div>
-            <div class="guardrail"><div><span>Protected reserve</span><b>25 DIV</b></div><div class="track reserve"><i style="width:25%"></i></div></div>
-            <div class="risk-note"><span>✦</span> Risk limits are simulation defaults. No trades are ever executed automatically.</div>
+            <div class="capital-ring" id="overview-capital-ring"><div class="ring-inner"><strong id="overview-capital-value">—</strong><span id="overview-capital-label">PAPER WALLET</span></div></div>
+            <div class="guardrail"><div><span>Invested / maximum</span><b id="overview-invested-limit">—</b></div><div class="track"><i id="overview-invested-bar" style="width:0%"></i></div></div>
+            <div class="guardrail"><div><span>Cash / protected reserve</span><b id="overview-reserve-value">—</b></div><div class="track reserve"><i id="overview-reserve-bar" style="width:0%"></i></div></div>
+            <div class="risk-note" id="overview-risk-note"><span>✦</span> Initialize the paper wallet to see live capital allocation. No real currency is moved.</div>
           </section>
         </div>
         <div class="section-heading category-heading"><div><div class="eyebrow">EXPLORE THE ECONOMY</div><h2>Market categories</h2></div><span class="muted-caption">ONE VIEW. EVERY OPPORTUNITY.</span></div>

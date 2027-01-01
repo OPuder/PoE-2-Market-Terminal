@@ -9,6 +9,7 @@ const {
   observationKey,
   readJsonResponse,
   syncResultSummary,
+  portfolioGuardrailSummary,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
@@ -185,4 +186,33 @@ test("buildOpportunityFeed filters each signal family and sorts by evidence conf
   assert.deepEqual(buildOpportunityFeed({ ...input, filter: "exchange" }).map((entry) => entry.kind), ["exchange"]);
   assert.deepEqual(buildOpportunityFeed({ ...input, filter: "item" }).map((entry) => entry.title), ["High quality", "Low quality"]);
   assert.equal(buildOpportunityFeed({ ...input, filter: "unknown" }).length, 0);
+});
+
+
+test("portfolioGuardrailSummary reflects configured risk limits and unknown wallet values", () => {
+  const summary = portfolioGuardrailSummary({
+    initialized: true,
+    risk_settings: { max_invested_divine: 90, reserve_mode: "percent", reserve_value: 20 },
+    summary: { cash_divine: 40, deployed_divine: 60, equity_at_cost_divine: 100 },
+  });
+  assert.equal(summary.equity, 100);
+  assert.equal(summary.deployedPctOfEquity, 60);
+  assert.equal(summary.deployedPctOfLimit, 100 * 60 / 90);
+  assert.equal(summary.requiredReserve, 20);
+  assert.equal(summary.reserveCoveragePct, 100);
+
+  const missingFx = portfolioGuardrailSummary({
+    initialized: true,
+    risk_settings: { max_invested_divine: 75, reserve_mode: "amount", reserve_value: 25 },
+    summary: { cash_divine: null, deployed_divine: 10, equity_at_cost_divine: null },
+  });
+  assert.equal(missingFx.equity, null);
+  assert.equal(missingFx.reserveCoveragePct, null);
+  assert.equal(missingFx.requiredReserve, 25);
+  assert.equal(missingFx.deployedPctOfLimit, 100 * 10 / 75);
+
+  const uninitialized = portfolioGuardrailSummary(null);
+  assert.equal(uninitialized.initialized, false);
+  assert.equal(uninitialized.equity, null);
+  assert.equal(uninitialized.maxInvested, 75);
 });
