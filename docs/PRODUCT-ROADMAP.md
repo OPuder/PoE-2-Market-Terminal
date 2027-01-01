@@ -905,12 +905,3 @@ The current interface has substantial usability debt. The UX pass must improve t
 
 ### Delivery rule
 Treat UX as a dedicated milestone after the core market data, persistence, scanner and portfolio workflows are reliable. Implement it workspace by workspace, keep this section as the final roadmap section, and update its checkboxes only when the corresponding UI and regression tests pass.
-
-
-## Implemented increment — Live portfolio guardrails on Overview (2027-01-01)
-
-- [x] Replace hard-coded 100 DIV / 75 DIV / 25 DIV dashboard values with the active paper portfolio and persisted risk settings.
-- [x] Show equity at cost, deployed capital against the configured investment cap, and cash against the protected reserve (fixed amount or percentage).
-- [x] Reflect risk warnings and unknown/stale FX as unavailable rather than showing a fabricated total.
-- [x] Add deterministic frontend helper tests for percentage reserves, custom limits, missing FX and an uninitialized wallet.
-- [ ] Verify the dashboard visually in the packaged Windows application; this remains part of interactive Windows acceptance.

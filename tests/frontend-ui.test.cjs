@@ -197,7 +197,7 @@ test("portfolioGuardrailSummary reflects configured risk limits and unknown wall
   });
   assert.equal(summary.equity, 100);
   assert.equal(summary.deployedPctOfEquity, 60);
-  assert.equal(summary.deployedPctOfLimit, 100 * 60 / 90);
+  assert.ok(Math.abs(summary.deployedPctOfLimit - (100 * 60 / 90)) < 1e-9);
   assert.equal(summary.requiredReserve, 20);
   assert.equal(summary.reserveCoveragePct, 100);
 
@@ -209,7 +209,7 @@ test("portfolioGuardrailSummary reflects configured risk limits and unknown wall
   assert.equal(missingFx.equity, null);
   assert.equal(missingFx.reserveCoveragePct, null);
   assert.equal(missingFx.requiredReserve, 25);
-  assert.equal(missingFx.deployedPctOfLimit, 100 * 10 / 75);
+  assert.ok(Math.abs(missingFx.deployedPctOfLimit - (100 * 10 / 75)) < 1e-9);
 
   const uninitialized = portfolioGuardrailSummary(null);
   assert.equal(uninitialized.initialized, false);
