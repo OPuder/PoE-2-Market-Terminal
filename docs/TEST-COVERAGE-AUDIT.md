@@ -52,6 +52,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 - Position market marks now require a fresh listing/completed-trade observation from the active league (36-hour maximum age; 5-minute future tolerance).
 - Estimates, other leagues, stale records and implausibly future-dated records cannot value an open position.
 - Position responses expose quote currency and observation age alongside source, league, timestamp and price kind.
+- Portfolio position rows display the quote currency and age with the existing source/league/time/price-kind metadata.
 - Regression test covers unavailable marks and fresh listing/completed-trade selection; CI verification pending.
 
 ### Pending CI verification — Crafting EV ↔ Mod Intelligence

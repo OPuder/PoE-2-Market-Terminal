@@ -44,3 +44,5 @@ def test_crafting_workspace_exposes_exact_mod_market_context():
     assert "price_observations" in script.text
     assert "Observed market context" in script.text
     assert "target_mods:" in script.text
+    assert "market_price_quote_currency" in script.text
+    assert "market_price_age_hours" in script.text

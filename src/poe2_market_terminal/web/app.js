@@ -204,8 +204,8 @@ function renderPaper() {
     const lossLimit = Number(risk.max_loss_per_position_divine || 0);
     const lossWarning = pnl != null && pnl < -lossLimit;
     const quoteMeta = p.market_price_source
-      ? `<small class="table-subline">${escapeHtml(titleCase(p.market_price_kind))} · ${escapeHtml(p.market_price_source)} · ${escapeHtml(p.market_price_league)} · ${escapeHtml(niceDate(p.market_price_observed_at))}</small>`
-      : '<small class="table-subline">No verified listing or completed-trade quote</small>';
+      ? `<small class="table-subline">${escapeHtml(titleCase(p.market_price_kind))} · ${escapeHtml(p.market_price_quote_currency || "Unknown quote")} · ${escapeHtml(p.market_price_source)} · ${escapeHtml(p.market_price_league)} · ${escapeHtml(niceDate(p.market_price_observed_at))} · ${p.market_price_age_hours == null ? "Age unavailable" : Number(p.market_price_age_hours).toFixed(1) + "h old"}</small>`
+      : '<small class="table-subline">No fresh quote in the active league</small>';
     return `<tr><td>${escapeHtml(p.item_name)}</td><td>${Number(p.quantity).toLocaleString()}</td><td>${div(p.average_cost_divine)}</td><td>${p.market_value_divine == null ? "—" : div(p.market_value_divine)}${quoteMeta}</td><td>${pnl == null ? "—" : `<span class="${lossWarning ? "type-pill estimate" : ""}" title="${lossWarning ? "Loss warning: below -" + lossLimit + " DIV. No automatic sale." : ""}">${div(pnl)}${lossWarning ? " · WARNING" : ""}</span>`}</td></tr>`;
   }).join("") : '<tr><td colspan="5" class="table-empty">No open paper positions.</td></tr>';
   const trades = paper.transactions || [];
