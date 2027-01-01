@@ -608,6 +608,7 @@ async function refreshData() {
     if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok || !regimeResponse.ok) throw new Error("The local API returned an error.");
     state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json(); renderData();
     await reloadAlerts();
+    await loadResearchQueue();
     await loadLeagueChoices();
     if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();
     if (!state.profile.configured) $("#first-run-overlay").hidden = false;
