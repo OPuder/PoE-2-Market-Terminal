@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
