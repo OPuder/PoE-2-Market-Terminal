@@ -1,8 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-const niceDate = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); };
-const titleCase = (value) => String(value || "other").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -38,14 +36,6 @@ function exactComboFor(item) {
   const name = String(item?.item_name || "").trim().toLowerCase();
   return state.modValuations.find((combo) => String(combo.item_name || "").trim().toLowerCase() === name) || null;
 }
-function freshnessLabel(item) {
-  const observed = new Date(item?.observed_at).getTime();
-  if (!Number.isFinite(observed)) return "Unknown";
-  const age = Math.max(0, Date.now() - observed);
-  if (age <= 60 * 60 * 1000) return "Fresh";
-  if (age <= 24 * 60 * 60 * 1000) return "Aging";
-  return "Stale";
-}
 function renderItemPreview(index) {
   const item = state.observations[index];
   if (!item) return;
@@ -80,9 +70,6 @@ function renderItemPreview(index) {
   $("#market-preview-compare").disabled = false;
   $("#market-preview-compare").textContent = state.comparison.some((entry) => observationKey(entry.item) === observationKey(item)) ? "Already comparing" : "Add to compare";
   panel.hidden = false;
-}
-function observationKey(item) {
-  return [item.source, item.source_id || "", item.item_name, item.league, item.observed_at].join("|").toLowerCase();
 }
 function addSelectedToCompare() {
   const item = state.selectedObservation;
