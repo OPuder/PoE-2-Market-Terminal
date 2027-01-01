@@ -4,7 +4,7 @@ from poe2_market_terminal.poe_ninja import EXCHANGE_TYPES, ITEM_TYPES, PoeNinjaC
 def test_collect_continues_after_one_category_returns_invalid_json(monkeypatch):
     client = PoeNinjaClient()
     requested = []
-    failed_type = EXCHANGE_TYPES[0]
+    failed_type = EXCHANGE_TYPES[1]
 
     def get_json(path, params=None):
         requested.append((path, params["type"]))
