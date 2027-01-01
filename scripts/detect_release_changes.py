@@ -12,10 +12,7 @@ RELEASE_PREFIXES = ("src/poe2_market_terminal/", "installer/")
 
 def requires_release(paths: list[str]) -> bool:
     """Return true only when shipped application or installer inputs changed."""
-    return any(
-        path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES)
-        for path in paths
-    )
+    return any(path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES) for path in paths)
 
 
 def changed_paths(before: str, head: str) -> list[str]:
@@ -36,8 +33,7 @@ def write_github_output(path: Path, required: bool) -> None:
 def main() -> None:
     paths = changed_paths(os.environ.get("BEFORE_SHA", ""), os.environ["HEAD_SHA"])
     relevant = [
-        path for path in paths
-        if path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES)
+        path for path in paths if path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES)
     ]
     print("Application files requiring a Windows release:")
     print("\n".join(relevant) if relevant else "(none)")
