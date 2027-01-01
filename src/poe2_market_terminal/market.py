@@ -41,6 +41,10 @@ class MarketObservation(BaseModel):
     max_volume_currency: str | None = None
     max_volume_rate: float | None = Field(default=None, gt=0)
     sparkline: object | None = None
+    item_base: str | None = None
+    item_family: str | None = None
+    tier: int | None = Field(default=None, ge=1, le=20)
+    mods: list[str] = Field(default_factory=list, max_length=12)
     price_kind: PriceKind = PriceKind.LISTING
     observed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
