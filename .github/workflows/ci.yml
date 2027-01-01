@@ -69,7 +69,7 @@ jobs:
       - name: Detect changes that affect the shipped application
         id: changed
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.sha }}
         run: python scripts/detect_release_changes.py
 

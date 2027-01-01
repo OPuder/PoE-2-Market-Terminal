@@ -697,7 +697,7 @@ The main-branch release workflow must enforce, as applicable:
 
 A check that is required for a changed component must not be silently skipped. If a test layer is not yet available (for example full game-driven E2E), record that gap explicitly, add the strongest automated fixture/integration substitute, and retain the manual acceptance step. Expand automation over time; do not treat a documented gap as a permanent exemption.
 
-Keep the quality gate running for code, tests and documentation, but publish a Windows release only when the pushed commit changes shipped application/runtime or installer inputs. Documentation-only, test-only and CI-only commits must never consume a product version.
+Keep the quality gate running for code, tests and documentation, but publish a Windows release only when the unreleased diff since the latest published stable release contains shipped application/runtime or installer inputs. This must preserve pending app changes across failed CI runs and later test-only fix commits. Documentation-only, test-only and CI-only changes after an already published app commit must never consume a product version.
 
 ### Current rollout — audit and expand existing coverage
 
