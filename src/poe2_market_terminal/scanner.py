@@ -27,6 +27,7 @@ def scan_price_deviations(
     if not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500")
 
+    now = datetime.now(UTC)
     grouped: dict[tuple[object, ...], list[tuple[MarketObservation, float]]] = defaultdict(list)
     for observation in observations:
         if observation.price_kind.value not in SUPPORTED_KINDS:
@@ -42,13 +43,20 @@ def scan_price_deviations(
             observation.tier,
             tuple(sorted(mod.casefold() for mod in observation.mods)),
             observation.price_kind.value,
+            observation.category.value,
+            observation.source.casefold(),
         )
         grouped[key].append((observation, value))
-
-    now = datetime.now(UTC)
     opportunities: list[dict[str, object]] = []
     for history in grouped.values():
-        history.sort(key=lambda entry: entry[0].observed_at, reverse=True)
+        history.sort(
+            key=lambda entry: (
+                entry[0].observed_at.replace(tzinfo=UTC)
+                if entry[0].observed_at.tzinfo is None
+                else entry[0].observed_at.astimezone(UTC)
+            ),
+            reverse=True,
+        )
         if len(history) < min_history + 1:
             continue
         latest, current_price = history[0]
@@ -67,7 +75,10 @@ def scan_price_deviations(
         observed_at = latest.observed_at
         if observed_at.tzinfo is None:
             observed_at = observed_at.replace(tzinfo=UTC)
-        age_hours = max(0.0, (now - observed_at.astimezone(UTC)).total_seconds() / 3600)
+        observed_at = observed_at.astimezone(UTC)
+        if observed_at > now + __import__("datetime").timedelta(minutes=5):
+            continue
+        age_hours = max(0.0, (now - observed_at).total_seconds() / 3600)
         if age_hours <= 1:
             freshness_score = 25.0
         elif age_hours <= 6:
