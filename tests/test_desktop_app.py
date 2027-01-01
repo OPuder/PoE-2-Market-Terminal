@@ -118,9 +118,7 @@ def test_desktop_main_starts_backend_and_window_then_shuts_backend_down(monkeypa
 
 
 def test_desktop_main_reports_port_conflict_without_starting_backend(monkeypatch, tmp_path):
-    errors, windows, servers, threads = install_shell_mocks(
-        monkeypatch, tmp_path, occupied=True
-    )
+    errors, windows, servers, threads = install_shell_mocks(monkeypatch, tmp_path, occupied=True)
 
     result = desktop_app.main()
 
@@ -132,9 +130,7 @@ def test_desktop_main_reports_port_conflict_without_starting_backend(monkeypatch
 
 
 def test_desktop_main_stops_backend_when_health_check_never_succeeds(monkeypatch, tmp_path):
-    errors, windows, servers, _threads = install_shell_mocks(
-        monkeypatch, tmp_path, health_ok=False
-    )
+    errors, windows, servers, _threads = install_shell_mocks(monkeypatch, tmp_path, health_ok=False)
     clock = iter((0.0, 0.0, 31.0))
     monkeypatch.setattr(desktop_app.time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(desktop_app.time, "sleep", lambda _seconds: None)
