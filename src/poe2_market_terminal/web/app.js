@@ -141,7 +141,7 @@ function renderOpportunityCockpit() {
         ? "Momentum " + (entry.momentumPct > 0 ? "+" : "") + entry.momentumPct.toFixed(1) + "% · " + entry.samples + " snapshots"
         : entry.samples + " snapshots · " + entry.confidence + " confidence";
     const action = entry.kind === "item"
-      ? '<button class="button button-secondary" type="button" data-opportunity-market="' + escapeHtml(entry.title) + '">Inspect market</button>'
+      ? '<button class="button button-secondary" type="button" data-opportunity-market="' + escapeHtml(entry.title) + '">Inspect market</button><button class="button button-secondary" type="button" data-opportunity-review="' + entry.scannerIndex + '">Review candidate ↗</button>'
       : '<button class="button button-secondary" type="button" data-open-view="market">Explore market</button>';
     return '<article class="opportunity-card opportunity-' + entry.kind + '">' +
       '<div class="opportunity-card-top"><span>' + kindLabel + '</span><b>' + escapeHtml(entry.action) + '</b></div>' +
@@ -171,14 +171,14 @@ function renderScanner() {
   $("#scanner-status").textContent = rows.length
     ? `${rows.length} candidates · ranked by evidence quality, freshness and available volume`
     : "No qualifying deviations yet. More hourly snapshots improve the baseline.";
-  $("#scanner-rows").innerHTML = rows.length ? rows.map((row) => {
+  $("#scanner-rows").innerHTML = rows.length ? rows.map((row, index) => {
     const isDiscount = row.signal === "below_baseline";
     const deviation = Number(row.deviation_pct);
     const identity = [row.item_base, row.item_family, row.tier == null ? "" : `T${row.tier}`].filter(Boolean).join(" · ");
     const mods = row.mods?.length ? `<small class="table-subline">${row.mods.map(escapeHtml).join(" · ")}</small>` : "";
     const volume = row.reported_volume_primary == null ? "Volume unavailable" : `Reported volume ${Number(row.reported_volume_primary).toFixed(1)}`;
-    return `<tr><td>${escapeHtml(row.item_name)}<small class="table-subline">${escapeHtml(identity || row.category)} · ${escapeHtml(row.league)}</small>${mods}</td><td class="value-cell">${Number(row.current_price_divine).toFixed(2)} DIV</td><td>${Number(row.historical_median_divine).toFixed(2)} DIV<small class="table-subline">Gap: ${Number(row.potential_discount_divine).toFixed(2)} DIV</small></td><td><span class="type-pill ${isDiscount ? "completed_trade" : "estimate"}">${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</span></td><td>${row.history_samples}<small class="table-subline">MAD ${Number(row.median_absolute_deviation_pct).toFixed(1)}%</small></td><td><b>${escapeHtml(row.action)}</b><small class="table-subline">${row.quality_score}/100 · ${escapeHtml(titleCase(row.confidence))}</small></td><td>${escapeHtml(titleCase(row.price_kind))}<small class="table-subline">${escapeHtml(row.source)} · ${Number(row.data_age_hours).toFixed(1)}h old</small><small class="table-subline">${escapeHtml(volume)}</small></td></tr>`;
-  }).join("") : '<tr><td colspan="7" class="table-empty">No price deviations meet the selected threshold. Keep collecting snapshots or lower the threshold.</td></tr>';
+    return `<tr><td>${escapeHtml(row.item_name)}<small class="table-subline">${escapeHtml(identity || row.category)} · ${escapeHtml(row.league)}</small>${mods}</td><td class="value-cell">${Number(row.current_price_divine).toFixed(2)} DIV</td><td>${Number(row.historical_median_divine).toFixed(2)} DIV<small class="table-subline">Gap: ${Number(row.potential_discount_divine).toFixed(2)} DIV</small></td><td><span class="type-pill ${isDiscount ? "completed_trade" : "estimate"}">${deviation > 0 ? "+" : ""}${deviation.toFixed(1)}%</span></td><td>${row.history_samples}<small class="table-subline">MAD ${Number(row.median_absolute_deviation_pct).toFixed(1)}%</small></td><td><b>${escapeHtml(row.action)}</b><small class="table-subline">${row.quality_score}/100 · ${escapeHtml(titleCase(row.confidence))}</small></td><td>${escapeHtml(titleCase(row.price_kind))}<small class="table-subline">${escapeHtml(row.source)} · ${Number(row.data_age_hours).toFixed(1)}h old</small><small class="table-subline">${escapeHtml(volume)}</small></td><td><button class="button button-secondary" type="button" data-scanner-review="${index}">Review candidate ↗</button></td></tr>`;
+  }).join("") : '<tr><td colspan="8" class="table-empty">No price deviations meet the selected threshold. Keep collecting snapshots or lower the threshold.</td></tr>';
 }
 async function loadScanner() {
   const threshold = Number($("#scanner-threshold")?.value || 15);
@@ -583,6 +583,32 @@ async function syncPoeNinja(showToast = true) {
     if (showToast) toast(String(error.message || "Market sync failed."));
   } finally { if (button) button.disabled = false; }
 }
+function openScannerCandidateReview(row) {
+  if (!row || !["listing", "completed_trade"].includes(row.price_kind)) return;
+  if (!Number.isFinite(Number(row.current_price_amount)) || Number(row.current_price_amount) <= 0 ||
+      !String(row.item_base || "").trim() || !String(row.league || "").trim()) {
+    toast("This scanner signal lacks the exact raw price or item identity required for a safe review.");
+    return;
+  }
+  const form = $("#price-listing-form");
+  form.elements.item_name.value = row.item_name || "";
+  form.elements.item_base.value = row.item_base || "";
+  form.elements.item_family.value = ["equipment", "tablet", "waystone"].includes(row.item_family) ? row.item_family : "equipment";
+  form.elements.tier.value = row.tier == null ? "" : String(row.tier);
+  form.elements.league.value = row.league;
+  form.elements.price_amount.value = String(row.current_price_amount);
+  form.elements.price_currency.value = row.price_currency;
+  form.elements.mods.value = (row.mods || []).join("\n");
+  form.dataset.item_family = form.elements.item_family.value;
+  form.dataset.tier = row.tier == null ? "" : String(row.tier);
+  form.dataset.mods = JSON.stringify(row.mods || []);
+  for (const name of ["sale_price", "fee_pct", "fixed_fee_sale_currency"]) form.elements[name].value = "";
+  form.elements.additional_cost_divine.value = "0";
+  $("#price-listing-feedback").textContent = "Scanner candidate loaded. Review the exact stored asking price and market evidence below.";
+  setView("price-check");
+  $("#price-sniper-evaluate").click();
+}
+
 document.addEventListener("click", async (event) => {
   const queueButton = event.target.closest(".queue-combo-button");
   if (queueButton) {
@@ -638,7 +664,17 @@ document.addEventListener("click", async (event) => {
       await loadResearchQueue();
     } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not remove task."); }
     return;
-  }  const previewRow = event.target.closest("#market-rows tr[data-preview-index]");
+  }  const scannerReview = event.target.closest("[data-scanner-review]");
+  if (scannerReview) {
+    openScannerCandidateReview(state.scanner[Number(scannerReview.dataset.scannerReview)]);
+    return;
+  }
+  const opportunityReview = event.target.closest("[data-opportunity-review]");
+  if (opportunityReview) {
+    openScannerCandidateReview(state.scanner[Number(opportunityReview.dataset.opportunityReview)]);
+    return;
+  }
+  const previewRow = event.target.closest("#market-rows tr[data-preview-index]");
   if (previewRow) { renderItemPreview(Number(previewRow.dataset.previewIndex)); return; }
   if (event.target.closest("#market-preview-compare")) { addSelectedToCompare(); return; }
   if (event.target.closest("#market-preview-close")) { $("#market-item-preview").hidden = true; return; }

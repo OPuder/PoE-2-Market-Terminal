@@ -47,6 +47,7 @@ def test_scanner_flags_latest_price_below_prior_median():
     assert len(result) == 1
     assert result[0]["item_name"] == "Example Unique"
     assert result[0]["current_price_divine"] == 6
+    assert result[0]["current_price_amount"] == 6
     assert result[0]["historical_median_divine"] == 10
     assert result[0]["deviation_pct"] == -40
     assert result[0]["signal"] == "below_baseline"

@@ -835,6 +835,14 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [ ] Interactive acceptance in the packaged Windows app remains required.
 
 
+## Implemented increment — Scanner-to-candidate review handoff (2027-01-01)
+
+- Scanner responses now retain the original quoted amount and quote currency alongside the Divine-normalized comparison value.
+- Item cards in the Opportunity Cockpit and rows in the full Scanner expose **Review candidate**. The action pre-fills the existing Price Checker review with exact item base, family, tier, modifiers, league, raw asking price and currency.
+- The handoff reuses the established Listing Sniper + Mod Intelligence + fee-aware Profit Calculator review; it does not create a second valuation path or silently save the listing.
+- Currency and exchange signals remain outside this item review because they do not represent an exact item candidate.
+- Regression tests cover preservation of raw quote values and their frontend handoff metadata. Full CI / packaged Windows verification pending.
+
 ## 16. UX/UI overhaul — final roadmap workstream
 
 Priority: **P1 after core correctness and test hardening**. This section intentionally sits at the end of the roadmap so the broad visual and interaction cleanup remains visible and is not mistaken for completed work.

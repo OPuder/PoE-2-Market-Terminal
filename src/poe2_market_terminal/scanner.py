@@ -118,6 +118,7 @@ def scan_price_deviations(
                 "price_kind": latest.price_kind.value,
                 "price_currency": latest.price_currency,
                 "current_price_divine": current_price,
+                "current_price_amount": latest.price_amount,
                 "historical_median_divine": baseline,
                 "potential_discount_divine": max(0.0, baseline - current_price),
                 "deviation_pct": deviation_pct,

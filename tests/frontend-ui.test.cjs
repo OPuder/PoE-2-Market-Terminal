@@ -136,7 +136,9 @@ test("buildOpportunityFeed merges item, currency and exchange evidence without u
   const { buildOpportunityFeed } = require("../src/poe2_market_terminal/web/ui-utils.js");
   const feed = buildOpportunityFeed({
     scanner: [
-      { item_name: "Doom Grip", price_kind: "listing", source: "poe.ninja", current_price_divine: 8,
+      { item_name: "Doom Grip", item_base: "Expert Ring", item_family: "equipment", league: "Standard",
+        price_amount: 8, price_currency: "Divine", mods: ["Life"], price_kind: "listing", source: "poe.ninja", current_price_divine: 8,
+        current_price_amount: 8,
         historical_median_divine: 10, deviation_pct: -20, action: "BUY WATCH", signal: "below_baseline",
         confidence: "high", quality_score: 82, history_samples: 8, observed_at: "2027-01-01T00:00:00Z" },
       { item_name: "Estimated Ring", price_kind: "estimate", source: "manual", current_price_divine: 2,
@@ -155,6 +157,11 @@ test("buildOpportunityFeed merges item, currency and exchange evidence without u
   assert.deepEqual(feed.map((entry) => entry.kind), ["item", "currency", "exchange"]);
   assert.equal(feed[0].title, "Doom Grip");
   assert.equal(feed[0].priceKind, "listing");
+  assert.equal(feed[0].priceAmount, 8);
+  assert.equal(feed[0].priceCurrency, "Divine");
+  assert.equal(feed[0].itemBase, "Expert Ring");
+  assert.equal(feed[0].itemFamily, "equipment");
+  assert.equal(feed[0].scannerIndex, 0);
   assert.equal(feed[1].action, "MOMENTUM UP");
   assert.equal(feed[1].priceKind, "listing");
   assert.equal(feed[2].signal, "indicative");

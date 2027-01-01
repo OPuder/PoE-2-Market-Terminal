@@ -58,7 +58,7 @@
 
   const buildOpportunityFeed = ({ scanner = [], currencyPulse = [], exchangeMatrix = {}, filter = "all" } = {}) => {
     const opportunities = [];
-    for (const row of scanner) {
+    for (const [scannerIndex, row] of scanner.entries()) {
       if (!["listing", "completed_trade"].includes(row.price_kind)) continue;
       opportunities.push({
         id: ["item", row.item_name, row.source, row.observed_at].join(":"),
@@ -71,6 +71,13 @@
         source: String(row.source || "Unknown source"), priceKind: String(row.price_kind),
         ageHours: Number(row.data_age_hours), observedAt: row.observed_at || null,
         mods: Array.isArray(row.mods) ? row.mods : [],
+        scannerIndex,
+        priceAmount: Number(row.current_price_amount),
+        priceCurrency: String(row.price_currency || ""),
+        itemBase: String(row.item_base || ""),
+        itemFamily: String(row.item_family || "equipment"),
+        tier: row.tier == null ? null : Number(row.tier),
+        league: String(row.league || ""),
       });
     }
     const pulseLabels = {

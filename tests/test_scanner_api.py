@@ -39,6 +39,8 @@ def test_scanner_api_returns_historical_price_deviation(tmp_path, monkeypatch):
     assert result["count"] == 1
     assert result["opportunities"][0]["signal"] == "below_baseline"
     assert result["opportunities"][0]["deviation_pct"] == -40
+    assert result["opportunities"][0]["current_price_amount"] == 6
+    assert result["opportunities"][0]["price_currency"] == "Divine"
     assert "not measurable" in result["arbitrage_status"].lower()
 
 
@@ -118,6 +120,8 @@ def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leag
     assert len(opportunities) == 1
     opportunity = opportunities[0]
     assert opportunity["price_kind"] == "listing"
+    assert opportunity["current_price_amount"] == 6
+    assert opportunity["price_currency"] == "Divine"
     context = opportunity["mod_market_context"]
     assert context["sample_count"] == 1
     assert context["median_divine"] == 6
