@@ -273,3 +273,31 @@ def test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped(
     assert rows["listing"]["sample_count"] == 1
     assert rows["completed_trade"]["median_divine"] == 10
     assert rows["completed_trade"]["premium_vs_base_divine"] == 6
+
+
+def test_crafting_ev_supports_the_full_ten_outcome_model():
+    outcomes = [
+        {
+            "label": f"Outcome {index + 1}",
+            "probability_pct": 10,
+            "expected_sale_divine": float(index + 1),
+            "is_valuable_hit": index >= 7,
+        }
+        for index in range(10)
+    ]
+    request = CraftingEVRequest(
+        item_family="tablet",
+        item_base="Precursor Tablet",
+        tier=5,
+        batch_size=20,
+        base_cost_divine=0.5,
+        crafting_cost_divine=0.1,
+        outcomes=outcomes,
+    )
+
+    result = calculate_crafting_ev(request)
+
+    assert len(result["outcomes"]) == 10
+    assert result["expected_sale_per_item_divine"] == pytest.approx(5.5)
+    assert result["valuable_hit_probability_pct"] == 30
+    assert result["expected_valuable_hits"] == 6

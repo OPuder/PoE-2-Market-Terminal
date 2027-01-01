@@ -119,3 +119,18 @@ def test_interface_preferences_and_data_source_labels_match_actual_capabilities(
     assert styles.status_code == 200
     assert ".league-start-guide[hidden]" in styles.text
     assert ".experience-pro .settings-help" in styles.text
+
+
+def test_crafting_outcome_editor_supports_dynamic_two_to_ten_outcomes_and_saved_recipes():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="crafting-add-outcome"' in dashboard.text
+    assert dashboard.text.count("data-remove-crafting-outcome") == 3
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert "function addCraftingOutcome" in script.text
+    assert "function resetCraftingOutcomeRows(outcomes)" in script.text
+    assert "rows.length >= 10" in script.text
+    assert "const outcomes = [...form.querySelectorAll(\".crafting-outcome-row\")]" in script.text
+    assert "resetCraftingOutcomeRows(request.outcomes || [])" in script.text

@@ -972,8 +972,93 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
     feedback.textContent = String(error.message || "Could not calculate batch EV.");
   }
 });
+function craftingOutcomeContainer() {
+  return $("#crafting-ev-form .crafting-outcomes");
+}
+function reindexCraftingOutcomeRows() {
+  const container = craftingOutcomeContainer();
+  if (!container) return;
+  const rows = [...container.querySelectorAll(".crafting-outcome-row")];
+  rows.forEach((row, index) => {
+    row.dataset.outcomeIndex = String(index);
+    const names = [
+      ["outcome_label_", "outcome_label_"],
+      ["probability_pct_", "probability_pct_"],
+      ["expected_sale_divine_", "expected_sale_divine_"],
+    ];
+    for (const [prefix, name] of names) {
+      const field = row.querySelector(`[name^="${prefix}"]`);
+      if (field) field.name = name + index;
+    }
+    const hit = row.querySelector('input[type="checkbox"]');
+    if (hit) hit.name = "is_valuable_hit_" + index;
+    const remove = row.querySelector("[data-remove-crafting-outcome]");
+    if (remove) {
+      remove.disabled = rows.length <= 2;
+      remove.hidden = rows.length <= 2;
+      remove.setAttribute("aria-label", "Remove outcome " + (index + 1));
+    }
+  });
+  const add = $("#crafting-add-outcome");
+  if (add) {
+    add.disabled = rows.length >= 10;
+    add.textContent = rows.length >= 10 ? "Maximum 10 outcomes" : "Add outcome (" + rows.length + "/10)";
+  }
+}
+function addCraftingOutcome(outcome = {}) {
+  const container = craftingOutcomeContainer();
+  if (!container) return;
+  const rows = container.querySelectorAll(".crafting-outcome-row");
+  if (rows.length >= 10) return;
+  const index = rows.length;
+  const row = document.createElement("div");
+  row.className = "crafting-outcome-row";
+  row.dataset.outcomeIndex = String(index);
+  const label = String(outcome.label || ("Outcome " + (index + 1)));
+  const probability = Number(outcome.probability_pct ?? 0);
+  const sale = Number(outcome.expected_sale_divine ?? 0);
+  row.innerHTML = `
+    <label>Outcome<input name="outcome_label_${index}" value="${escapeHtml(label)}" maxlength="80" required></label>
+    <label>Chance %<input name="probability_pct_${index}" type="number" min="0" max="100" step="any" value="${probability}" required></label>
+    <label>Expected sale (DIV)<input name="expected_sale_divine_${index}" type="number" min="0" step="any" value="${sale}" required></label>
+    <label class="hit-toggle"><input name="is_valuable_hit_${index}" type="checkbox" ${outcome.is_valuable_hit ? "checked" : ""}> Valuable hit</label>
+    <button class="outcome-remove" type="button" data-remove-crafting-outcome aria-label="Remove outcome ${index + 1}">Remove</button>`;
+  const add = $("#crafting-add-outcome");
+  container.insertBefore(row, add);
+  reindexCraftingOutcomeRows();
+}
+function resetCraftingOutcomeRows(outcomes) {
+  const container = craftingOutcomeContainer();
+  if (!container) return;
+  container.querySelectorAll(".crafting-outcome-row").forEach((row) => row.remove());
+  const safeOutcomes = Array.isArray(outcomes) ? outcomes.slice(0, 10) : [];
+  for (const outcome of safeOutcomes) addCraftingOutcome(outcome);
+  while (container.querySelectorAll(".crafting-outcome-row").length < 2) {
+    addCraftingOutcome();
+  }
+  reindexCraftingOutcomeRows();
+}
+craftingOutcomeContainer()?.addEventListener("click", (event) => {
+  const remove = event.target.closest("[data-remove-crafting-outcome]");
+  if (remove) {
+    const rows = craftingOutcomeContainer().querySelectorAll(".crafting-outcome-row");
+    if (rows.length <= 2) return;
+    remove.closest(".crafting-outcome-row")?.remove();
+    reindexCraftingOutcomeRows();
+    return;
+  }
+  if (event.target.closest("#crafting-add-outcome")) addCraftingOutcome();
+});
+reindexCraftingOutcomeRows();
+
 function craftingRequestFromForm(form) {
   const data = new FormData(form);
+  const outcomes = [...form.querySelectorAll(".crafting-outcome-row")].map((row) => ({
+    label: String(row.querySelector('[name^="outcome_label_"]')?.value || "").trim(),
+    probability_pct: Number(row.querySelector('[name^="probability_pct_"]')?.value),
+    expected_sale_divine: Number(row.querySelector('[name^="expected_sale_divine_"]')?.value),
+    is_valuable_hit: Boolean(row.querySelector('input[type="checkbox"]')?.checked),
+  }));
   return {
     item_family: String(data.get("item_family")),
     item_base: String(data.get("item_base") || "").trim(),
@@ -985,12 +1070,7 @@ function craftingRequestFromForm(form) {
     crafting_cost_divine: Number(data.get("crafting_cost_divine")),
     target_profit_per_item_divine: Number(data.get("target_profit_per_item_divine")),
     probability_source: String(data.get("probability_source") || "Manual assumption").trim(),
-    outcomes: [0, 1, 2].map((index) => ({
-      label: String(data.get("outcome_label_" + index) || "").trim(),
-      probability_pct: Number(data.get("probability_pct_" + index)),
-      expected_sale_divine: Number(data.get("expected_sale_divine_" + index)),
-      is_valuable_hit: form.elements["is_valuable_hit_" + index].checked,
-    })),
+    outcomes,
   };
 }
 async function loadSavedCraftingRecipes() {
@@ -1023,13 +1103,7 @@ function loadCraftingRecipeIntoForm(recipe) {
   form.elements.crafting_cost_divine.value = request.crafting_cost_divine;
   form.elements.target_profit_per_item_divine.value = request.target_profit_per_item_divine;
   form.elements.probability_source.value = request.probability_source;
-  for (let index = 0; index < 3; index += 1) {
-    const outcome = request.outcomes[index] || {label: "Outcome " + (index + 1), probability_pct: 0, expected_sale_divine: 0, is_valuable_hit: false};
-    form.elements["outcome_label_" + index].value = outcome.label;
-    form.elements["probability_pct_" + index].value = outcome.probability_pct;
-    form.elements["expected_sale_divine_" + index].value = outcome.expected_sale_divine;
-    form.elements["is_valuable_hit_" + index].checked = Boolean(outcome.is_valuable_hit);
-  }
+  resetCraftingOutcomeRows(request.outcomes || []);
   $("#crafting-strategy-name").value = recipe.name;
 }
 $("#crafting-save-strategy")?.addEventListener("click", async () => {

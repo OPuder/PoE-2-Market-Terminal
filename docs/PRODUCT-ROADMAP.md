@@ -530,7 +530,7 @@ Verified increment — Mod Intelligence market context (workflow #533; quality g
 - Regression test: `test_crafting_ev_market_context_is_exact_fresh_league_and_price_kind_scoped`.
 
 Remaining:
-- Reliable mechanics/empirical probability source and exact affix eligibility/joint probability model.
+- Reliable mechanics/empirical probability source and exact affix eligibility/joint probability model. The frontend now exposes the backend's full 2–10 mutually exclusive outcome capacity; saved strategies preserve all outcomes.
 - [x] Frontend exact-mod input, saved-strategy persistence, and separate listing/completed-trade market-context display; regression assertion added to `test_ui.py` (CI verification pending).
 
 
@@ -914,7 +914,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [x] Create a feature acceptance matrix: implemented + connected, implemented but unverified on desktop, partially connected, placeholder/not connected, or broken.
 - [ ] Trace every workspace action through frontend handler, API, backend, persistence/data source and rendered result; identify dead buttons and static/mock values.
 - [ ] Complete portfolio/risk/FX cross-workspace behavior and dashboard values.
-- [ ] Complete Crafting EV and Farm Research evidence, probability, cost and yield limitations; never invent missing data.
+- [ ] Complete Crafting EV and Farm Research evidence, probability, cost and yield limitations; never invent missing data. Latest increment: outcome editor supports 2–10 scenarios, including full save/load round-trip; automated regression tests added.
 - [x] Finish Guided/Pro behavior and optional league-start guide content without broad redesign.
 - [ ] Complete alert/audio/minimized-window behavior and Windows desktop acceptance.
 - [ ] Complete historical DB migration fixtures, backup/restore and real update/data-preservation acceptance.
