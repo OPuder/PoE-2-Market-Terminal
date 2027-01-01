@@ -2,13 +2,13 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `c953ce7a56c39a6afb1ea18058563a5db1e91f3f`
+Audit baseline commit: `db87fca99bb186d565ffc24641b25608b8241dcb`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53203082961**), commit `c953ce7a56c39a6afb1ea18058563a5db1e91f3f`: **303 Python tests passed**, 5 warnings, in 8.08s.
+- Latest verified quality gate (workflow run **53205497447**), commit `db87fca99bb186d565ffc24641b25608b8241dcb`: **312 Python tests passed**, 5 warnings, in 6.44s.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
