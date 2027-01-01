@@ -16,9 +16,10 @@ def observation(
     tier=None,
     mods=None,
     volume=None,
+    source="test-feed",
 ):
     return MarketObservation(
-        source="test-feed",
+        source=source,
         league=league,
         item_name=name,
         item_base=item_base,
@@ -111,3 +112,14 @@ def test_scanner_uses_volume_as_quality_hint_but_not_profit():
     assert result[0]["reported_volume_primary"] == 50000
     assert result[0]["volume_currency"] is None
     assert result[0]["potential_discount_divine"] == 4
+
+
+
+def test_scanner_does_not_mix_different_sources_for_the_same_item():
+    rows = [
+        observation("Same Unique", 10, hour, source="poe.ninja")
+        for hour in range(3)
+    ]
+    rows.append(observation("Same Unique", 6, 3, source="manual listing"))
+
+    assert scan_price_deviations(rows) == []
