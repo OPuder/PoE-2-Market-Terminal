@@ -99,7 +99,7 @@ def test_store_reopen_preserves_trading_settings_history_and_research(tmp_path):
     database = tmp_path / "restart-preservation.db"
     store = MarketStore(database)
 
-    profile = store.save_player_profile(100, 25, 5000)
+    profile = store.save_player_profile(100, 0, 0)
     settings = store.save_app_settings(
         league_selection="Standard",
         game_mode="hardcore",
