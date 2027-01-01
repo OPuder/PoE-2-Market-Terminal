@@ -401,3 +401,21 @@ def test_watchlist_discount_threshold_waits_for_three_historical_samples(tmp_pat
     store.add_observation(make_observation(price=10))
     store.add_observation(make_observation(price=8))
     assert store.list_price_alert_events() == []
+
+
+def test_watchlist_discount_alert_rearms_when_discount_condition_clears(tmp_path):
+    store = MarketStore(tmp_path / "watch-discount-rearm.db")
+    store.create_price_alert(
+        item_query="Temporalis",
+        league="Standard",
+        target_divine=20,
+        min_discount_pct=20,
+    )
+    for price in (10, 11, 12, 8.5):
+        store.add_observation(make_observation(price=price))
+    assert len(store.list_price_alert_events()) == 1
+    assert store.list_price_alerts()[0]["armed"] is False
+    store.add_observation(make_observation(price=10))
+    assert store.list_price_alerts()[0]["armed"] is True
+    store.add_observation(make_observation(price=8))
+    assert len(store.list_price_alert_events()) == 2

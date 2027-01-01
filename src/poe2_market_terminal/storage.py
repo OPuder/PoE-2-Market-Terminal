@@ -464,6 +464,12 @@ class MarketStore:
                     continue
                 discount_pct = (historical_median - price_divine) / historical_median * 100
                 if discount_pct < float(min_discount_pct):
+                    if not bool(alert["armed"]):
+                        connection.execute(
+                            "UPDATE price_alerts SET armed = 1, updated_at = CURRENT_TIMESTAMP "
+                            "WHERE id = ?",
+                            (alert["id"],),
+                        )
                     continue
             if not bool(alert["armed"]):
                 continue
