@@ -550,4 +550,3 @@ def test_settings_api_league_change_flows_through_worker_into_market_api(monkeyp
     assert len(observations) == 1
     assert observations[0]["league"] == "Hardcore"
     assert observations[0]["item_name"] == "League-specific Dread Tablet"
-
