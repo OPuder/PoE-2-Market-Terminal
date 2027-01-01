@@ -14,9 +14,10 @@ def row(
     category=MarketCategory.CURRENCY,
     kind=PriceKind.LISTING,
     league="Standard",
+    source="test-exchange-feed",
 ):
     return MarketObservation(
-        source="test-exchange-feed",
+        source=source,
         league=league,
         item_name=name,
         category=category,
@@ -114,3 +115,35 @@ def test_currency_pulse_includes_exchange_category_items():
 
     assert results
     assert results[0]["exchange_type"] == "Breach"
+
+
+
+def test_currency_pulse_does_not_mix_sources_for_the_same_item():
+    now = datetime.now(UTC)
+    rows = [
+        MarketObservation(
+            source="poe.ninja economy API",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=10,
+            price_currency="Divine",
+            observed_at=now - timedelta(hours=hour),
+        )
+        for hour in range(7, 0, -1)
+    ]
+    rows.append(
+        MarketObservation(
+            source="manual listing",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=8,
+            price_currency="Divine",
+            observed_at=now,
+        )
+    )
+
+    result = scan_currency_pulse(rows, league="Standard", now=now)
+
+    assert result == []
