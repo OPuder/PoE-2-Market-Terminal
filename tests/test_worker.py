@@ -473,3 +473,25 @@ def test_worker_stop_can_wait_for_full_background_exit(monkeypatch, tmp_path):
     assert worker.stop(timeout=None) is True
     assert threads[0].join_timeout is None
     assert worker.status()["state"] == "stopped"
+
+
+
+def test_manual_sync_returns_structured_json_error_when_provider_fails(monkeypatch):
+    message = (
+        "poe.ninja returned invalid JSON for exchange/current/overview "
+        "(HTTP 500, content-type text/plain); response: Internal Server"
+    )
+
+    def fail_sync():
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(main.market_worker, "start", lambda: None)
+    monkeypatch.setattr(main.market_worker, "stop", lambda: True)
+    monkeypatch.setattr(main.market_worker, "run_once", fail_sync)
+
+    with TestClient(main.app) as client:
+        response = client.post("/api/sources/poe-ninja/sync")
+
+    assert response.status_code == 502
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.json()["detail"] == message
