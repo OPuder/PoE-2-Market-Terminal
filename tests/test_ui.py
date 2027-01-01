@@ -104,7 +104,10 @@ def test_shared_refresh_reloads_scanner_for_every_workspace_and_clears_stale_res
     refresh_flow = source[refresh_start:refresh_end]
     assert "await loadScanner();" in refresh_flow
     assert refresh_flow.index("await loadScanner();") < refresh_flow.index("renderData();")
-    assert 'if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();' not in refresh_flow
+    assert (
+        'if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();'
+        not in refresh_flow
+    )
     loader_start = source.index("async function loadScanner()")
     loader_end = source.index("function renderMods()", loader_start)
     loader = source[loader_start:loader_end]
