@@ -106,3 +106,189 @@ def test_worker_settings_enforce_hourly_minimum(monkeypatch, tmp_path):
     monkeypatch.setenv("POE2_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("POE2_REFRESH_SECONDS", "180")
     assert Settings.from_env().refresh_seconds == 3600
+
+
+def test_worker_rejects_overlapping_manual_refresh(tmp_path):
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "overlap.db"), make_settings(tmp_path), SuccessfulClient
+    )
+    worker._run_lock.acquire()
+    try:
+        with pytest.raises(RuntimeError, match="already running"):
+            worker.run_once()
+    finally:
+        worker._run_lock.release()
+
+
+def test_worker_uses_saved_league_selection_when_current_is_not_selected(monkeypatch, tmp_path):
+    store = MarketStore(tmp_path / "league.db")
+    monkeypatch.setattr(store, "get_app_settings", lambda: {"league_selection": "Hardcore"})
+
+    class LeagueClient:
+        def current_league(self):
+            raise AssertionError("current league should not be queried")
+
+        def collect(self, league):
+            assert league == "Hardcore"
+            return [], [], {}
+
+    worker = MarketBackgroundWorker(
+        store,
+        make_settings(tmp_path).model_copy(update={"league": None}),
+        LeagueClient,
+    )
+
+    result = worker.run_once()
+
+    assert result["league"] == "Hardcore"
+
+
+def test_worker_settings_league_override_takes_precedence_over_saved_selection(
+    monkeypatch, tmp_path
+):
+    store = MarketStore(tmp_path / "league-override.db")
+    monkeypatch.setattr(store, "get_app_settings", lambda: {"league_selection": "Hardcore"})
+
+    class LeagueClient:
+        def current_league(self):
+            raise AssertionError("explicit settings league should take precedence")
+
+        def collect(self, league):
+            assert league == "Dawn of the Hunt"
+            return [], [], {}
+
+    worker = MarketBackgroundWorker(
+        store,
+        make_settings(tmp_path).model_copy(update={"league": "Dawn of the Hunt"}),
+        LeagueClient,
+    )
+
+    assert worker.run_once()["league"] == "Dawn of the Hunt"
+
+
+def test_worker_success_rearms_status_after_previous_failure(tmp_path):
+    class FlakyClient:
+        attempts = 0
+
+        def collect(self, league):
+            self.attempts += 1
+            if self.attempts == 1:
+                raise RuntimeError("temporary failure")
+            return [], [], {}
+
+    client = FlakyClient()
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "recovery.db"),
+        make_settings(tmp_path),
+        lambda: client,
+    )
+
+    with pytest.raises(RuntimeError):
+        worker.run_once()
+    assert worker.status()["consecutive_failures"] == 1
+
+    worker.run_once()
+
+    status = worker.status()
+    assert status["state"] == "idle"
+    assert status["consecutive_failures"] == 0
+    assert status["last_error"] is None
+    assert status["last_success_at"] is not None
+
+
+def test_worker_caps_exponential_backoff_at_six_hours(tmp_path):
+    class BrokenClient:
+        def collect(self, league):
+            raise RuntimeError("offline")
+
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "backoff-cap.db"), make_settings(tmp_path), BrokenClient
+    )
+
+    for _ in range(5):
+        with pytest.raises(RuntimeError):
+            worker.run_once()
+
+    status = worker.status()
+    next_run = datetime.fromisoformat(status["next_run_at"])
+    assert status["consecutive_failures"] == 5
+    assert next_run <= datetime.now(UTC) + timedelta(hours=6, seconds=1)
+
+
+def test_worker_start_is_idempotent_and_can_restart_after_stop(monkeypatch, tmp_path):
+    threads = []
+
+    class FakeThread:
+        def __init__(self, *, target, name, daemon):
+            self.target = target
+            self.name = name
+            self.daemon = daemon
+            self.alive = False
+            self.join_timeout = None
+            threads.append(self)
+
+        def is_alive(self):
+            return self.alive
+
+        def start(self):
+            self.alive = True
+
+        def join(self, timeout=None):
+            self.join_timeout = timeout
+            self.alive = False
+
+    monkeypatch.setattr("poe2_market_terminal.worker.threading.Thread", FakeThread)
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "lifecycle.db"), make_settings(tmp_path), SuccessfulClient
+    )
+
+    worker.start()
+    worker.start()
+    assert len(threads) == 1
+
+    worker.stop()
+    assert threads[0].join_timeout == 3
+    assert worker.status()["state"] == "stopped"
+
+    worker.start()
+    assert len(threads) == 2
+    worker.stop()
+
+
+def test_worker_refresh_triggers_matching_price_alert(tmp_path):
+    store = MarketStore(tmp_path / "worker-alert.db")
+    store.create_price_alert(
+        item_query="Dread Tablet",
+        league="Standard",
+        target_divine=3,
+        max_age_hours=24,
+    )
+    worker = MarketBackgroundWorker(store, make_settings(tmp_path), SuccessfulClient)
+
+    worker.run_once()
+
+    events = store.list_price_alert_events()
+    assert len(events) == 1
+    assert events[0]["price_divine"] == 2.0
+    assert events[0]["item_name"] == "Dread Tablet"
+
+
+def test_worker_rate_limit_uses_refresh_interval_when_retry_hint_is_short(tmp_path):
+    class LimitedClient:
+        def current_league(self):
+            return "Standard"
+
+        def collect(self, league):
+            raise PoeNinjaRateLimitError("currency", 60)
+
+    worker = MarketBackgroundWorker(
+        MarketStore(tmp_path / "short-cooldown.db"),
+        make_settings(tmp_path),
+        LimitedClient,
+    )
+
+    with pytest.raises(PoeNinjaRateLimitError):
+        worker.run_once()
+
+    next_run = datetime.fromisoformat(worker.status()["next_run_at"])
+    assert next_run >= datetime.now(UTC) + timedelta(seconds=3590)
