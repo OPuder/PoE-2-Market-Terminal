@@ -1237,8 +1237,10 @@ class MarketStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def get_currency_rates(self, max_age_hours: float = 24.0) -> dict[str, float]:
-        """Return fresh observed Divine rates; estimates and stale quotes are excluded."""
+    def get_currency_rates(
+        self, max_age_hours: float = 24.0, *, league: str | None = None
+    ) -> dict[str, float]:
+        """Return fresh observed Divine rates, optionally scoped to one league."""
         if not math.isfinite(max_age_hours) or max_age_hours <= 0:
             raise ValueError("max_age_hours must be finite and greater than zero.")
         now = datetime.now(UTC)
@@ -1253,13 +1255,13 @@ class MarketStore:
         }
         rates = {"divine": 1.0}
         with self._connect() as connection:
-            rows = connection.execute(
-                """
-                SELECT payload FROM market_observations
-                WHERE category = 'currency'
-                ORDER BY observed_at DESC, id DESC
-                """
-            ).fetchall()
+            query = "SELECT payload FROM market_observations WHERE category = 'currency'"
+            params: tuple[str, ...] = ()
+            if league:
+                query += " AND league = ?"
+                params = (league,)
+            query += " ORDER BY observed_at DESC, id DESC"
+            rows = connection.execute(query, params).fetchall()
         for row in rows:
             observation = MarketObservation.model_validate_json(row["payload"])
             name = observation.item_name.strip().casefold()

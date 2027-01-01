@@ -296,7 +296,8 @@ def save_paper_risk_settings(request: PaperRiskSettingsRequest) -> dict[str, obj
 @app.get("/api/paper")
 def get_paper_portfolio() -> dict[str, object]:
     wallet = store.get_paper_wallet()
-    rates = store.get_currency_rates()
+    active_league = str(_settings_response()["active_league"]).strip()
+    rates = store.get_currency_rates(league=active_league)
     positions = store.paper_positions()
     transactions = store.paper_transactions()
     cash_divine = None
@@ -312,7 +313,6 @@ def get_paper_portfolio() -> dict[str, object]:
                 + float(wallet["chaos_balance"]) * rates.get("chaos", 0.0)
             )
     market_quotes: dict[str, dict[str, object]] = {}
-    active_league = str(_settings_response()["active_league"]).strip()
     now = datetime.now(UTC)
     for observation in store.recent_observations(limit=10000):
         key = observation.item_name.casefold()
@@ -422,7 +422,8 @@ def initialize_paper_portfolio() -> dict[str, object]:
 
 @app.post("/api/paper/trades", status_code=201)
 def create_paper_trade(trade: PaperTradeRequest) -> dict[str, object]:
-    rates = store.get_currency_rates()
+    active_league = str(_settings_response()["active_league"]).strip()
+    rates = store.get_currency_rates(league=active_league)
     try:
         result = store.execute_paper_trade(
             action=trade.action.casefold(),
@@ -851,8 +852,9 @@ def crafting_ev(request: CraftingEVRequest) -> dict[str, object]:
 
 @app.post("/api/profit/calculate")
 def calculate_single_item_profit(request: ProfitCalculationRequest) -> dict[str, object]:
-    """Calculate gross/net scenario using only fresh locally observed currency rates."""
-    rates = store.get_currency_rates(max_age_hours=24)
+    """Calculate gross/net scenario using fresh currency rates from the active league."""
+    active_league = str(_settings_response()["active_league"]).strip()
+    rates = store.get_currency_rates(max_age_hours=24, league=active_league)
     return calculate_profit(request, rates)
 
 
