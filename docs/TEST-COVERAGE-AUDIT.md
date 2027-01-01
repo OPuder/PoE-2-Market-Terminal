@@ -2,22 +2,23 @@
 
 Last audited: 2027-01-01  
 Branch: `main`  
-Audit baseline commit: `bf31915a6ccd09529445956190334b1db06b8976`
+Audit baseline commit: `6635f474f9b5b9cfff75532ebaee3f8b666558c2`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate **#563**, commit `bf31915a6ccd09529445956190334b1db06b8976`: **243 Python tests passed**, 5 warnings, in 6.32s.
-- Total measured Python coverage: **85%**.
-- Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distributions and metadata validation passed.
-- Worker → SQLite → scanner → price-alert end-to-end integration is covered, including exclusion of estimate-only values from scanner opportunities.
-- poe.ninja request diagnostics now include the exact request path and query parameters. Stash-item overview values are recorded as estimates; exchange overview values are classified as completed-trade observations.
-- Windows native build, portable/installer assembly, package smoke tests and release publication passed in workflow **#563** (v0.1.59).
-- Latest published release is **v0.1.59** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.59)).
-  - Portable ZIP SHA-256: `e659b6744bc2b3aa4f7c3f866dd32ddd82c4a6941de16fb0e6af0c720677ee0f`
-  - Installer EXE SHA-256: `e5e913856a0f4b79cf40bea48ecb6a23cc70a47f561cdea21f33d732e97054a8`
-- These CI checks do not prove interactive GUI startup, real PoE clipboard behavior, live provider availability or an in-place update on the user's own Windows installation.
+- Latest verified quality gate (workflow run **53189986228**), commit `6635f474f9b5b9cfff75532ebaee3f8b666558c2`: **276 Python tests passed**, 5 warnings, in 5.28s.
+- Total measured Python coverage: **86%**.
+- Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
+- Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
+- Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint.
+- poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
+- Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53189986228**.
+- Latest published release is **v0.1.79** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.79)).
+  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.79/PoE2MarketTerminal-Portable-win-x64.zip)
+  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.79/PoE2MarketTerminal-Setup-win-x64.exe)
+- These CI checks include package smoke tests and an upgrade/data-preservation path, but do not prove interactive GUI behavior, real PoE clipboard/hotkey behavior, live provider availability or notification/audio delivery while minimized on the user's own Windows installation.
 
 ## Backend modules and test mapping
 
