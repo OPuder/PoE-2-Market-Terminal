@@ -144,7 +144,6 @@ def test_exchange_matrix_compares_currency_and_catalyst_types():
     assert primary_rate["rate"] == pytest.approx(0.02)
 
 
-
 def test_exchange_matrix_ignores_non_finite_quotes():
     now = datetime.now(UTC)
     rows = [
