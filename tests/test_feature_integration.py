@@ -367,9 +367,7 @@ def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end
     scanner_response = client.get("/api/scanner/opportunities?min_deviation_pct=15")
     assert scanner_response.status_code == 200
     opportunity = next(
-        row
-        for row in scanner_response.json()["opportunities"]
-        if row["item_name"] == item_name
+        row for row in scanner_response.json()["opportunities"] if row["item_name"] == item_name
     )
     assert opportunity["current_price_divine"] == 6
     assert opportunity["historical_median_divine"] == 10
