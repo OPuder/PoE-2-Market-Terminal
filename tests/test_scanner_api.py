@@ -57,8 +57,6 @@ def test_scanner_api_rejects_invalid_threshold(tmp_path, monkeypatch):
 
     assert response.status_code == 422
 
-
-
 def test_scanner_api_enriches_exact_mod_combo_without_mixing_price_kinds_or_leagues(
     tmp_path, monkeypatch
 ):
