@@ -4,16 +4,33 @@ from poe2_market_terminal.market import MarketCategory, MarketObservation, Price
 from poe2_market_terminal.scanner import scan_price_deviations
 
 
-def observation(name, price, hour, *, kind=PriceKind.LISTING, league="Standard"):
+def observation(
+    name,
+    price,
+    hour,
+    *,
+    kind=PriceKind.LISTING,
+    league="Standard",
+    item_base=None,
+    item_family=None,
+    tier=None,
+    mods=None,
+    volume=None,
+):
     return MarketObservation(
         source="test-feed",
         league=league,
         item_name=name,
+        item_base=item_base,
+        item_family=item_family,
+        tier=tier,
+        mods=mods or [],
+        volume_primary_value=volume,
         category=MarketCategory.UNIQUE,
         price_amount=price,
         price_currency="Divine",
         price_kind=kind,
-        observed_at=datetime(2026, 12, 31, tzinfo=UTC) + timedelta(hours=hour),
+        observed_at=datetime.now(UTC) - timedelta(hours=max(0, 4 - hour)),
     )
 
 
@@ -34,6 +51,9 @@ def test_scanner_flags_latest_price_below_prior_median():
     assert result[0]["deviation_pct"] == -40
     assert result[0]["signal"] == "below_baseline"
     assert result[0]["history_samples"] == 3
+    assert result[0]["potential_discount_divine"] == 4
+    assert result[0]["quality_score"] > 0
+    assert result[0]["action"] in {"BUY WATCH", "WATCH"}
 
 
 def test_scanner_does_not_mix_leagues_or_price_kinds_or_estimates():
@@ -63,3 +83,30 @@ def test_scanner_requires_three_prior_observations_and_honors_threshold():
     result = scan_price_deviations(rows, min_deviation_pct=5)
     assert len(result) == 1
     assert result[0]["signal"] == "below_baseline"
+
+
+def test_scanner_keeps_exact_family_tier_and_modifier_combinations_separate():
+    rows = [
+        observation("Tablet", 10, 0, item_base="Tablet", item_family="tablet", tier=5, mods=["A"]),
+        observation("Tablet", 10, 1, item_base="Tablet", item_family="tablet", tier=5, mods=["A"]),
+        observation("Tablet", 10, 2, item_base="Tablet", item_family="tablet", tier=5, mods=["A"]),
+        observation("Tablet", 2, 3, item_base="Tablet", item_family="tablet", tier=10, mods=["A"]),
+    ]
+
+    assert scan_price_deviations(rows) == []
+
+
+def test_scanner_uses_volume_as_quality_hint_but_not_profit():
+    rows = [
+        observation("High Volume Unique", 10, 0, volume=50000),
+        observation("High Volume Unique", 10, 1, volume=50000),
+        observation("High Volume Unique", 10, 2, volume=50000),
+        observation("High Volume Unique", 6, 3, volume=50000),
+    ]
+
+    result = scan_price_deviations(rows)
+
+    assert len(result) == 1
+    assert result[0]["reported_volume_primary"] == 50000
+    assert result[0]["volume_currency"] is None
+    assert result[0]["potential_discount_divine"] == 4
