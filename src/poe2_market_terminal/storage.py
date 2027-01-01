@@ -317,9 +317,7 @@ class MarketStore:
                 continue
             if alert["tier"] is not None and int(alert["tier"]) != observation.tier:
                 continue
-            required_mods = {
-                str(mod).strip().casefold() for mod in json.loads(alert["mods_json"])
-            }
+            required_mods = {str(mod).strip().casefold() for mod in json.loads(alert["mods_json"])}
             observed_mods = {str(mod).strip().casefold() for mod in observation.mods}
             if required_mods:
                 if alert["mods_match"] == "exact" and observed_mods != required_mods:
