@@ -273,9 +273,7 @@ def test_selected_league_filters_scanner_and_mod_intelligence_apis(tmp_path, mon
     assert [row["league"] for row in scanner.json()["opportunities"]] == ["Hardcore"]
     assert scanner.json()["opportunities"][0]["current_price_divine"] == 6
 
-    standard_scanner = client.get(
-        "/api/scanner/opportunities?min_deviation_pct=15&league=Standard"
-    )
+    standard_scanner = client.get("/api/scanner/opportunities?min_deviation_pct=15&league=Standard")
     assert standard_scanner.status_code == 200
     assert standard_scanner.json()["league"] == "Standard"
     standard_leagues = [row["league"] for row in standard_scanner.json()["opportunities"]]
