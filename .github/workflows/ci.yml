@@ -163,6 +163,7 @@ jobs:
       - name: Smoke-test portable and installer packages
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          GITHUB_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $portableRoot = Join-Path $env:RUNNER_TEMP "poe2-portable-smoke"
@@ -184,14 +185,35 @@ jobs:
             $version = Get-Content $portableVersion -Raw | ConvertFrom-Json
             if ($version.version -ne ($env:RELEASE_TAG).TrimStart("v")) { throw "Portable package version metadata does not match the release tag." }
 
-            $installer = (Resolve-Path "dist/PoE2MarketTerminal-Setup-win-x64.exe").Path
-            $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
-            if ($install.ExitCode -ne 0) { throw "Silent installer exited with code $($install.ExitCode)." }
+            $headers = @{
+              Authorization = "Bearer $env:GITHUB_TOKEN"
+              "X-GitHub-Api-Version" = "2022-11-28"
+              "User-Agent" = "PoE2MarketTerminal-CI"
+            }
+            $previousRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/OPuder/PoE-2-Market-Terminal/releases/latest" -Headers $headers
+            $previousAsset = $previousRelease.assets | Where-Object { $_.name -eq "PoE2MarketTerminal-Setup-win-x64.exe" } | Select-Object -First 1
+            if (-not $previousAsset) { throw "Latest published release has no Windows installer for upgrade testing." }
+            $previousInstaller = Join-Path $env:RUNNER_TEMP "poe2-previous-setup.exe"
+            Invoke-WebRequest -Uri $previousAsset.browser_download_url -OutFile $previousInstaller
+            $previousInstall = Start-Process -FilePath $previousInstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
+            if ($previousInstall.ExitCode -ne 0) { throw "Previous-version installer exited with code $($previousInstall.ExitCode)." }
 
             $installedApp = Join-Path (Join-Path $installRoot "app") "poe2-market-terminal.exe"
             $installedLauncher = Join-Path $installRoot "PoE2MarketTerminalLauncher.exe"
-            if (-not (Test-Path $installedApp)) { throw "Installer did not install the application executable." }
-            if (-not (Test-Path $installedLauncher)) { throw "Installer did not install the launcher." }
+            $installedVersionFile = Join-Path (Join-Path $installRoot "app") "version.json"
+            if (-not (Test-Path $installedApp)) { throw "Previous installer did not install the application executable." }
+            if (-not (Test-Path $installedLauncher)) { throw "Previous installer did not install the launcher." }
+            if (-not (Test-Path $installedVersionFile)) { throw "Previous installer did not install version metadata." }
+            $previousVersion = Get-Content $installedVersionFile -Raw | ConvertFrom-Json
+            if ($previousVersion.version -ne $previousRelease.tag_name.TrimStart("v")) { throw "Previous installation version metadata does not match the published release." }
+
+            $installer = (Resolve-Path "dist/PoE2MarketTerminal-Setup-win-x64.exe").Path
+            $upgrade = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installRoot") -Wait -PassThru
+            if ($upgrade.ExitCode -ne 0) { throw "Upgrade installer exited with code $($upgrade.ExitCode)." }
+            if (-not (Test-Path $installedApp)) { throw "Upgrade removed the application executable." }
+            $upgradedVersion = Get-Content $installedVersionFile -Raw | ConvertFrom-Json
+            if ($upgradedVersion.version -ne ($env:RELEASE_TAG).TrimStart("v")) { throw "Upgrade did not replace the installed version metadata." }
+            if (-not (Test-Path $sentinel)) { throw "Upgrade removed user data; user data must be preserved." }
 
             $uninstaller = Get-ChildItem -LiteralPath $installRoot -Filter "unins*.exe" | Select-Object -First 1
             if (-not $uninstaller) { throw "Installer did not create an uninstaller." }
@@ -203,6 +225,7 @@ jobs:
           finally {
             Remove-Item -LiteralPath $portableRoot -Recurse -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $installRoot -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $previousInstaller -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $sentinel -Force -ErrorAction SilentlyContinue
           }
 
