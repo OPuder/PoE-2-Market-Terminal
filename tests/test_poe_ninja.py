@@ -463,7 +463,6 @@ def test_poe_ninja_retries_transient_500_without_stale_conditional_headers(monke
     poe_ninja._HTTP_CACHE.clear()
 
 
-
 @pytest.mark.parametrize(
     "invalid",
     [float("nan"), float("inf"), float("-inf")],
@@ -510,6 +509,7 @@ def test_overview_parsers_reject_non_finite_market_values(invalid):
     assert exchanges[0].volume_primary_value == 0
     assert exchanges[0].max_volume_rate == 2
 
+
 def test_exchange_parser_drops_non_finite_optional_liquidity_values():
     from poe2_market_terminal.poe_ninja import exchange_observations_from_overview
 
@@ -533,6 +533,7 @@ def test_exchange_parser_drops_non_finite_optional_liquidity_values():
     assert rows[0].price_amount == 0.4
     assert rows[0].volume_primary_value is None
     assert rows[0].max_volume_rate is None
+
 
 def test_collect_reports_malformed_secondary_category_payloads_as_partial_errors():
     from poe2_market_terminal.poe_ninja import EXCHANGE_TYPES, ITEM_TYPES, PoeNinjaClient
@@ -561,6 +562,7 @@ def test_collect_reports_malformed_secondary_category_payloads_as_partial_errors
     assert set(client.last_collection_errors) == {"Breach", "UniqueWeapons"}
     assert "lines array" in client.last_collection_errors["Breach"]
     assert "lines array" in client.last_collection_errors["UniqueWeapons"]
+
 
 def test_collect_fails_when_required_currency_payload_has_wrong_shape():
     from poe2_market_terminal.poe_ninja import PoeNinjaClient
