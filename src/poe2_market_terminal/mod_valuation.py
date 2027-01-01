@@ -74,12 +74,13 @@ def summarize_mod_observations(
 ) -> list[dict[str, object]]:
     """Summarize exact base + mod combinations; never infer a price for an unseen combo."""
     groups: dict[
-        tuple[str, str, str, str, str, int | None, tuple[str, ...]], list[ModComboObservation]
+        tuple[str, str, str, str, str, str, int | None, tuple[str, ...]], list[ModComboObservation]
     ] = defaultdict(list)
     for observation in observations:
         key = (
             observation.item_base.casefold(),
             observation.league.casefold(),
+            observation.source.casefold(),
             observation.price_kind.value,
             observation.price_currency.casefold(),
             observation.item_family.casefold(),
@@ -89,10 +90,11 @@ def summarize_mod_observations(
         groups[key].append(observation)
 
     summaries: list[dict[str, object]] = []
-    base_medians: dict[tuple[str, str, str, str, str, int | None], float] = {}
+    base_medians: dict[tuple[str, str, str, str, str, str, int | None], float] = {}
     for (
         base_key,
         league_key,
+        source_key,
         price_kind,
         currency_key,
         family_key,
@@ -101,7 +103,7 @@ def summarize_mod_observations(
     ), records in groups.items():
         values = [value for record in records if (value := record.normalized_divine()) is not None]
         if not mods_key and values:
-            base_medians[(base_key, league_key, price_kind, currency_key, family_key, tier)] = (
+            base_medians[(base_key, league_key, source_key, price_kind, currency_key, family_key, tier)] = (
                 median(values)
             )
 
@@ -119,7 +121,7 @@ def summarize_mod_observations(
         native_values = [record.price_amount for record in records]
         mods = sorted(latest.mods, key=str.casefold)
         baseline = (
-            base_medians.get((base_key, league_key, price_kind, currency_key, family_key, tier))
+            base_medians.get((base_key, league_key, source_key, price_kind, currency_key, family_key, tier))
             if mods
             else None
         )
