@@ -126,7 +126,7 @@ def test_schema_v2_settings_migrate_to_guided_defaults_without_losing_preference
     assert settings["experience_mode"] == "guided"
     assert settings["league_start_guide_enabled"] is True
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
 
 
 def test_settings_api_rejects_unknown_experience_mode(tmp_path, monkeypatch):
