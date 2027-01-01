@@ -22,3 +22,14 @@ def test_dashboard_api_health_is_available():
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_settings_exposes_database_backup_and_restore_controls():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'href="/api/data/backup"' in dashboard.text
+    assert 'id="database-restore-form"' in dashboard.text
+    assert 'id="database-restore-feedback"' in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'fetch("/api/data/restore"' in script.text

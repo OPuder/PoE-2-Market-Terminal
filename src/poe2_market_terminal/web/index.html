@@ -404,6 +404,15 @@
             <div class="setting-row"><span>Backend status</span><b id="settings-status">Checking…</b></div>
             <div class="setting-row"><span>Application version</span><b id="settings-version">—</b></div>
             <div class="setting-row"><span>Stored observations</span><b id="settings-observations">—</b></div>
+            <div class="settings-data-tools">
+              <a class="button button-primary" href="/api/data/backup">Download database backup <span>↓</span></a>
+              <form id="database-restore-form" class="profile-form">
+                <label>Restore from backup<input name="backup" type="file" accept=".sqlite3,.sqlite,.db" required></label>
+                <button class="button button-secondary" type="submit">Restore database <span>↥</span></button>
+                <p class="settings-help">Restore replaces the current local database. A safety backup of the current data is created automatically first. The market refresh pauses during restoration.</p>
+                <p class="form-feedback" id="database-restore-feedback" aria-live="polite"></p>
+              </form>
+            </div>
           </article>
           <article class="panel setting-card settings-risk-card">
             <h3>Paper portfolio risk</h3><p>These limits are validated and enforced by the local backend before each simulated purchase. Changing them never alters balances or trade history.</p>

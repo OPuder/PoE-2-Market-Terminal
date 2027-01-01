@@ -1031,6 +1031,40 @@ $("#profile-form")?.addEventListener("submit", (event) => {
 });
 
 
+$("#database-restore-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const file = form.elements.backup.files?.[0];
+  const feedback = $("#database-restore-feedback");
+  if (!file) {
+    feedback.textContent = "Choose a database backup file first.";
+    return;
+  }
+  if (!window.confirm("Restore this backup? Current local data will be replaced. A safety backup will be created automatically.")) {
+    return;
+  }
+  feedback.textContent = "Validating backup and creating a safety copy…";
+  try {
+    const response = await fetch("/api/data/restore", {
+      method: "POST",
+      headers: {"Content-Type": "application/octet-stream"},
+      body: file,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Database restore failed.");
+    feedback.textContent = result.safety_backup
+      ? "Database restored. Previous data saved as " + result.safety_backup
+      : "Database restored.";
+    form.reset();
+    await refreshData();
+    await loadResearchQueue();
+    toast("Database restore completed.");
+  } catch (error) {
+    feedback.textContent = String(error.message || "Database restore failed.");
+  }
+});
+
+
 $("#paper-trade-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
