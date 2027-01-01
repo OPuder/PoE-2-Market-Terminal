@@ -43,7 +43,15 @@ def test_scanner_api_returns_historical_price_deviation(tmp_path, monkeypatch):
 
 
 def test_scanner_api_rejects_invalid_threshold(tmp_path, monkeypatch):
-    monkeypatch.setattr(main, "store", MarketStore(tmp_path / "scanner-invalid.db"))
+    store = MarketStore(tmp_path / "scanner-invalid.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
 
     response = TestClient(main.app).get("/api/scanner/opportunities?min_deviation_pct=120")
 

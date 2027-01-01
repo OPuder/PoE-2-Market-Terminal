@@ -388,16 +388,38 @@ def market_observations(limit: int = 100) -> list[dict[str, object]]:
 
 
 @app.get("/api/scanner/opportunities")
-def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> dict[str, object]:
+def scanner_opportunities(
+    min_deviation_pct: float = 15.0,
+    limit: int = 100,
+    league: str | None = None,
+) -> dict[str, object]:
     try:
+        # Validate query limits even when the selected league is unavailable.
+        scan_price_deviations([], min_deviation_pct=min_deviation_pct, limit=limit)
+        active_league = (league or str(_settings_response()["active_league"])).strip()
+        if not active_league or active_league == "Current league unavailable":
+            return {
+                "league": active_league,
+                "opportunities": [],
+                "count": 0,
+                "method": "Scanner requires an available active league.",
+                "minimum_history": 3,
+                "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
+            }
+        observations = [
+            observation
+            for observation in store.recent_observations(limit=10000)
+            if observation.league.casefold() == active_league.casefold()
+        ]
         opportunities = scan_price_deviations(
-            store.recent_observations(limit=10000),
+            observations,
             min_deviation_pct=min_deviation_pct,
             limit=limit,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
+        "league": active_league,
         "opportunities": opportunities,
         "count": len(opportunities),
         "method": "Latest quote versus the prior median for the same exact item identity, league and price kind; ranked by evidence quality, freshness, dispersion and reported volume where available.",
@@ -604,9 +626,20 @@ def mark_price_alert_event_read(event_id: int) -> dict[str, bool]:
 
 
 @app.get("/api/mods/valuations")
-def mod_valuations(limit: int = 500) -> list[dict[str, object]]:
+def mod_valuations(
+    limit: int = 500,
+    league: str | None = None,
+) -> list[dict[str, object]]:
     observations = store.recent_mod_observations(limit)
-    return summarize_mod_observations(observations)
+    active_league = (league or str(_settings_response()["active_league"])).strip()
+    if not active_league or active_league == "Current league unavailable":
+        return []
+    selected = [
+        observation
+        for observation in observations
+        if observation.league.casefold() == active_league.casefold()
+    ]
+    return summarize_mod_observations(selected)
 
 
 @app.on_event("startup")

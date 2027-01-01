@@ -278,7 +278,8 @@ def test_selected_league_filters_scanner_and_mod_intelligence_apis(tmp_path, mon
     )
     assert standard_scanner.status_code == 200
     assert standard_scanner.json()["league"] == "Standard"
-    assert [row["league"] for row in standard_scanner.json()["opportunities"]] == ["Standard"]
+    standard_leagues = [row["league"] for row in standard_scanner.json()["opportunities"]]
+    assert standard_leagues == ["Standard"]
     assert standard_scanner.json()["opportunities"][0]["current_price_divine"] == 4
 
     valuations = client.get("/api/mods/valuations")
