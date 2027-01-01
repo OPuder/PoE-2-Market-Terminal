@@ -132,5 +132,5 @@ def test_crafting_outcome_editor_supports_dynamic_two_to_ten_outcomes_and_saved_
     assert "function addCraftingOutcome" in script.text
     assert "function resetCraftingOutcomeRows(outcomes)" in script.text
     assert "rows.length >= 10" in script.text
-    assert "const outcomes = [...form.querySelectorAll(\".crafting-outcome-row\")]" in script.text
+    assert 'const outcomes = [...form.querySelectorAll(".crafting-outcome-row")]' in script.text
     assert "resetCraftingOutcomeRows(request.outcomes || [])" in script.text
