@@ -132,6 +132,9 @@
           <form id="price-listing-form" class="profile-form">
             <label>Item name<input name="item_name" required maxlength="200"></label>
             <label>Item base<input name="item_base" required maxlength="200"></label>
+            <label>Item family<select name="item_family"><option value="equipment">Equipment</option><option value="tablet">Tablet</option><option value="waystone">Waystone</option></select></label>
+            <label>Tier <span class="optional-label">Tablets / Waystones</span><input name="tier" type="number" min="1" max="20" step="1" placeholder="Optional"></label>
+            <label>Modifiers <span class="optional-label">one per line · up to 12</span><textarea name="mods" rows="3" placeholder="Paste verified modifiers"></textarea></label>
             <label>Active league<input name="league" id="price-listing-league" value="poe2" required maxlength="100" readonly></label>
             <label>Price<input name="price_amount" type="number" min="0.000001" step="any" required></label>
             <label>Currency<select name="price_currency"><option>Divine</option><option>Exalted</option><option>Chaos</option></select></label>
@@ -312,6 +315,10 @@
             <div class="panel-head"><div><h3>Create a price alert</h3><p>Match an item name in one league. Target prices are normalized to Divine.</p></div></div>
             <form id="price-alert-form" class="profile-form">
               <label>Item name contains<input name="item_query" minlength="2" maxlength="160" placeholder="e.g. Temporalis" required></label>
+              <label>Exact item base <span class="optional-label">optional</span><input name="item_base" maxlength="200" placeholder="e.g. Expert Ring"></label>
+              <div class="form-row"><label>Item family<select name="item_family"><option value="">Any family</option><option value="equipment">Equipment</option><option value="tablet">Tablet</option><option value="waystone">Waystone</option></select></label><label>Exact tier <span class="optional-label">optional</span><input name="tier" type="number" min="1" max="20" step="1" placeholder="Any"></label></div>
+              <label>Required modifiers <span class="optional-label">one per line · up to 12</span><textarea name="mods" rows="4" maxlength="2400" placeholder="e.g. +120 to maximum Life&#10;+35% to Fire Resistance"></textarea></label>
+              <label>Modifier matching<select name="mods_match"><option value="contains">Must contain all listed modifiers (may have extras)</option><option value="exact">Exact modifier set only</option></select></label>
               <label>League<input id="alert-league" name="league" maxlength="120" required></label>
               <label>Target price (DIV)<input name="target_divine" type="number" min="0.0001" step="any" placeholder="e.g. 8.5" required></label>
               <div class="form-row"><label>Accepted price type<select name="price_kind"><option value="any">Listings or completed trades</option><option value="listing">Listings only</option><option value="completed_trade">Completed trades only</option></select></label><label>Maximum data age<select name="max_age_hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24" selected>24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></label></div>
@@ -319,7 +326,7 @@
               <button class="button button-primary" type="submit">Save price alert ↗</button>
               <p class="form-feedback" id="price-alert-feedback" aria-live="polite"></p>
             </form>
-            <p class="settings-help">Matching is based on a case-insensitive item-name fragment and exact league. Exact modifier, tier and rarity matching will follow in a later slice.</p>
+            <p class="settings-help">Optional base, family, tier and modifier filters are strict. Modifier text is matched case-insensitively against verified saved item records; missing metadata never counts as a match.</p>
           </section>
           <section class="panel">
             <div class="panel-head"><div><h3>Delivery & test</h3><p>Notifications are delivered while the terminal is running.</p></div></div>
