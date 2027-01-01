@@ -50,3 +50,46 @@ def test_farm_research_history_api_create_edit_delete_and_validation(tmp_path, m
 
     invalid = client.post("/api/farm-research/runs", json={**payload, "runs_completed": 0})
     assert invalid.status_code == 422
+
+
+
+def test_farm_research_summary_api_aggregates_persisted_samples_by_activity_and_league(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "farm-summary.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    payload = {
+        "activity_name": "Breachstone",
+        "league": "Current",
+        "runs_completed": 10,
+        "duration_minutes": 60,
+        "entry_cost_per_run_divine": 0.1,
+        "additional_cost_total_divine": 0,
+        "rewards": [
+            {
+                "name": "Splinter",
+                "quantity": 100,
+                "unit_value_divine": 0.02,
+                "value_basis": "completed_trade",
+            }
+        ],
+    }
+    for _ in range(5):
+        response = client.post("/api/farm-research/runs", json=payload)
+        assert response.status_code == 201
+
+    summary = client.get("/api/farm-research/summary")
+    assert summary.status_code == 200
+    groups = summary.json()
+    assert len(groups) == 1
+    assert groups[0]["activity_name"] == "Breachstone"
+    assert groups[0]["league"] == "Current"
+    assert groups[0]["sample_count"] == 5
+    assert groups[0]["priced_sample_count"] == 5
+    assert groups[0]["confidence_interval_95"]["confidence_level"] == 0.95
+    assert "not a forecast" in groups[0]["interpretation"]
+
+
+def test_farm_research_summary_api_validates_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "store", MarketStore(tmp_path / "farm-summary-limit.db"))
+    response = TestClient(main.app).get("/api/farm-research/summary?limit=501")
+    assert response.status_code == 422
