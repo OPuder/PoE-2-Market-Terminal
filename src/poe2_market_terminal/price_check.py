@@ -91,8 +91,6 @@ class CandidateReviewRequest(PriceSniperRequest):
     fixed_fee_sale_currency: float | None = Field(default=None, ge=0, le=1_000_000_000)
 
 
-
-
 def review_candidate(
     request: CandidateReviewRequest,
     market_observations: list[MarketObservation],
