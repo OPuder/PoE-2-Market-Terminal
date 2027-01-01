@@ -15,6 +15,7 @@ from . import __version__
 from .config import Settings
 from .crafting_ev import CraftingEVRequest, calculate_crafting_ev
 from .currency_pulse import scan_currency_pulse
+from .market_regime import summarize_market_regime
 from .exchange_matrix import build_exchange_matrix
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
@@ -445,6 +446,37 @@ def market_currency_pulse(
             "The public feed does not expose a complete order book or guaranteed sale proceeds.",
         ],
     }
+
+
+@app.get("/api/market/regime")
+def market_regime(
+    league: str | None = None,
+    max_age_hours: int = 36,
+    min_samples: int = 4,
+) -> dict[str, object]:
+    active_league = league or str(_settings_response()["active_league"])
+    if not active_league or active_league == "Current league unavailable":
+        return {
+            "league": active_league,
+            "status": "insufficient",
+            "tracked_assets": 0,
+            "up": 0,
+            "down": 0,
+            "flat": 0,
+            "breadth_pct": None,
+            "categories": [],
+            "assets": [],
+            "limitations": ["The active league could not be resolved; no regime was calculated."],
+        }
+    try:
+        return summarize_market_regime(
+            store.recent_observations(limit=10000),
+            league=active_league,
+            max_age_hours=max_age_hours,
+            min_samples=min_samples,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/market/exchange-matrix")
