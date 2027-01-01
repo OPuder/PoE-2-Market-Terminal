@@ -95,6 +95,26 @@ def test_saving_settings_refreshes_league_dependent_workspace_data():
     assert "await refreshData();" in settings_submit
 
 
+def test_shared_refresh_reloads_scanner_for_every_workspace_and_clears_stale_results():
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    refresh_start = source.index("async function refreshData()")
+    refresh_end = source.index("async function loadWorkerStatus()", refresh_start)
+    refresh_flow = source[refresh_start:refresh_end]
+    assert "await loadScanner();" in refresh_flow
+    assert refresh_flow.index("await loadScanner();") < refresh_flow.index("renderData();")
+    assert 'if (["scanner", "opportunities"].includes(state.activeView)) await loadScanner();' not in refresh_flow
+    loader_start = source.index("async function loadScanner()")
+    loader_end = source.index("function renderMods()", loader_start)
+    loader = source[loader_start:loader_end]
+    assert "state.scannerError = null;" in loader
+    assert "state.scanner = [];" in loader
+    cockpit_start = source.index("function renderOpportunityCockpit()")
+    cockpit_end = source.index("async function loadOpportunityCockpit()", cockpit_start)
+    assert "state.scannerError" in source[cockpit_start:cockpit_end]
+
+
 def test_market_refresh_reloads_evidence_driven_research_queue():
     script = client.get("/assets/app.js")
     assert script.status_code == 200
