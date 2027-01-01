@@ -182,4 +182,4 @@ def test_alert_history_unread_badge_uses_unbounded_count_endpoint():
     assert script.status_code == 200
     assert 'fetch("/api/alerts/events/unread-count")' in script.text
     assert "state.alertUnreadCount = Number(unreadCount.unread_count || 0)" in script.text
-    assert 'String(state.alertUnreadCount)' in script.text
+    assert "String(state.alertUnreadCount)" in script.text
