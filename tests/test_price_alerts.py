@@ -473,7 +473,7 @@ def test_legacy_price_alert_tables_migrate_watch_and_event_evidence_columns(tmp_
     assert event["historical_median_divine"] is None
     assert event["discount_pct"] is None
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
     new_alert = store.create_price_alert(
         item_query="Headhunter",
         league="Standard",
