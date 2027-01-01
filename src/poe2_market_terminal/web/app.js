@@ -1324,6 +1324,9 @@ $("#app-settings-form")?.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(result.detail || "Could not save settings.");
     state.settings = result;
     renderSettings();
+    // A league change affects scanner, portfolio valuation, regime and currency views.
+    // Reload the dependent workspaces immediately instead of leaving stale league data visible.
+    await refreshData();
     feedback.textContent = result.hotkey_status === "restart_required"
       ? "Settings saved. Restart the Windows app to activate the new hotkey."
       : "Settings saved locally.";
