@@ -100,21 +100,28 @@ class MarketBackgroundWorker:
                 self.store.add_observation(observation)
             for combination in combinations:
                 self.store.add_mod_observation(combination)
+            category_errors = dict(getattr(client, "last_collection_errors", {}))
             result: dict[str, object] = {
                 "source": "poe.ninja economy API",
                 "league": league,
                 "market_observations_added": len(observations),
                 "mod_combinations_added": len(combinations),
                 "categories": category_counts,
+                "category_errors": category_errors,
+                "partial": bool(category_errors),
             }
             now = datetime.now(UTC)
             with self._lock:
                 self._last_success = now.isoformat()
-                self._last_error = None
+                self._last_error = (
+                    f"Partial poe.ninja sync: {len(category_errors)} categories failed."
+                    if category_errors
+                    else None
+                )
                 self._last_result = result
                 self._consecutive_failures = 0
                 self._next_run = now + timedelta(seconds=self.settings.refresh_seconds)
-                self._state = "idle"
+                self._state = "partial" if category_errors else "idle"
             return result
         except PoeNinjaRateLimitError as exc:
             now = datetime.now(UTC)
