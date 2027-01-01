@@ -8,7 +8,7 @@ This is a working inventory, not a claim that every behavior is fully tested. A 
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53189986228**), commit `6635f474f9b5b9cfff75532ebaee3f8b666558c2`: **276 Python tests passed**, 5 warnings, in 5.28s.
+- Latest verified quality gate (workflow run **53192112382**), commit `0f51eed9623317db8997c0944466d771777248ff`: **279 Python tests passed**, 5 warnings, in 5.28s.
 - Total measured Python coverage: **86%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
