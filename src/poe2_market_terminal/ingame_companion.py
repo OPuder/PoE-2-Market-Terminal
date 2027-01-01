@@ -82,18 +82,31 @@ def _read_windows_clipboard() -> str:
 
     user32 = ctypes.windll.user32
     kernel32 = ctypes.windll.kernel32
+
+    # Declare pointer-sized Win32 signatures explicitly. ctypes otherwise assumes
+    # a 32-bit int return value, which truncates clipboard handles on 64-bit Windows.
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    user32.GetClipboardData.restype = ctypes.c_void_p
+    user32.CloseClipboard.argtypes = []
+    user32.CloseClipboard.restype = wintypes.BOOL
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalUnlock.restype = wintypes.BOOL
+
     if not user32.OpenClipboard(None):
         return ""
     try:
         handle = user32.GetClipboardData(13)  # CF_UNICODETEXT
         if not handle:
             return ""
-        kernel32.GlobalLock.restype = wintypes.LPCWSTR
-        text = kernel32.GlobalLock(handle)
-        if not text:
+        pointer = kernel32.GlobalLock(handle)
+        if not pointer:
             return ""
         try:
-            return str(text)
+            return ctypes.wstring_at(pointer)
         finally:
             kernel32.GlobalUnlock(handle)
     finally:
