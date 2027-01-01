@@ -399,7 +399,7 @@ def scanner_opportunities(min_deviation_pct: float = 15.0, limit: int = 100) -> 
     return {
         "opportunities": opportunities,
         "count": len(opportunities),
-        "method": "Latest quote versus the median of prior observations for the same item, league and price type.",
+        "method": "Latest quote versus the prior median for the same exact item identity, league and price kind; ranked by evidence quality, freshness, dispersion and reported volume where available.",
         "minimum_history": 3,
         "arbitrage_status": "Not measurable from current one-sided aggregate listing snapshots; no executable buy/sell spread is assumed.",
     }
