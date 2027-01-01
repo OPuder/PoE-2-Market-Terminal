@@ -843,6 +843,17 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - Currency and exchange signals remain outside this item review because they do not represent an exact item candidate.
 - Regression tests cover preservation of raw quote values and their frontend handoff metadata. Full CI / packaged Windows verification pending.
 
+## Implemented increment — Item and currency watchlist foundation (2027-01-01)
+
+- [x] Replace the non-functional Watchlist placeholder with a persisted watch workspace for item and currency targets.
+- [x] Reuse the existing SQLite-backed alert/event infrastructure and existing market observations; no new polling worker, provider request or trade-site query is created.
+- [x] Currency watches match only currency-category observations; item watches exclude currency-category observations. League, price kind and freshness constraints remain enforced.
+- [x] Show target in Divine-equivalent units, latest matching observed price, source, timestamp, freshness, active/paused/triggered state and allow pause/resume/remove.
+- [x] Add storage migration for watch type while preserving existing alerts as item watches.
+- [x] Add storage regression tests for currency-vs-item isolation, persistence and invalid currency filters.
+- [ ] Percentage-deviation thresholds, richer currency quote display and packaged Windows interactive acceptance remain follow-up work.
+- [ ] CI quality gate and Windows packaging for this increment pending.
+
 ## 16. UX/UI overhaul — final roadmap workstream
 
 Priority: **P1 after core correctness and test hardening**. This section intentionally sits at the end of the roadmap so the broad visual and interaction cleanup remains visible and is not mistaken for completed work.

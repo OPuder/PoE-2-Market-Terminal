@@ -359,6 +359,7 @@ async function loadLeagueChoices() {
   }
 }
 function renderAlerts() {
+  renderWatchlist();
   const rules = $("#alerts-rules");
   const events = $("#alerts-events");
   if (!rules || !events) return;
@@ -378,7 +379,26 @@ function renderAlerts() {
     </article>`).join("") : '<div class="empty-state"><strong>No alert hits recorded</strong><p>Matches will appear here when a fresh eligible observation reaches your target.</p></div>';
   const league = $("#alert-league");
   if (league && state.settings && document.activeElement?.form !== $("#price-alert-form")) league.value = state.settings.active_league || state.settings.league_selection;
+  const watchLeague = $("#watchlist-league");
+  if (watchLeague && state.settings && document.activeElement?.form !== $("#watchlist-form")) watchLeague.value = state.settings.active_league || state.settings.league_selection;
+  const watchLeague = $("#watchlist-league");
+  if (watchLeague && state.settings && document.activeElement?.form !== $("#watchlist-form")) watchLeague.value = state.settings.active_league || state.settings.league_selection;
   $("#alerts-unread-count").textContent = String(state.alertEvents.filter((entry) => !entry.read).length);
+}
+function renderWatchlist() {
+  const container = $("#watchlist-entries");
+  if (!container) return;
+  const entries = state.alerts || [];
+  if (!entries.length) { container.innerHTML = '<div class="empty-state"><strong>Your watchlist is empty</strong><p>Add an item or currency above. Existing market history appears when a matching observation is available.</p></div>'; return; }
+  container.innerHTML = entries.map((entry) => {
+    const kind = entry.watch_type === "currency" ? "Currency" : "Item";
+    const last = entry.last_observed;
+    const price = !last ? "No observation yet" : (last.price_divine == null ? Number(last.price_amount).toLocaleString() + " " + escapeHtml(last.price_currency) : Number(last.price_divine).toFixed(3) + " DIV");
+    const freshness = last ? titleCase(last.freshness) : "Unavailable";
+    const source = last ? " · " + escapeHtml(last.source) + " · " + escapeHtml(niceDate(last.observed_at)) : "";
+    const status = !entry.enabled ? "Paused" : (entry.armed ? "Active · waiting for target" : "Triggered · re-arms after price rises above target");
+    return '<article class="panel" style="padding:14px;margin-bottom:8px"><div class="panel-head"><div><span class="optional-label">' + kind.toUpperCase() + '</span><h3>' + escapeHtml(entry.item_query) + '</h3><p>' + escapeHtml(entry.league) + ' · ' + escapeHtml(titleCase(entry.price_kind)) + '</p></div><strong>' + Number(entry.target_divine).toFixed(3) + ' DIV</strong></div><p class="settings-help">Last price: <b>' + price + '</b> · ' + freshness + source + '</p><p class="settings-help">' + status + ' · max age ' + entry.max_age_hours + 'h</p><div class="preview-actions"><button class="button button-secondary" type="button" data-alert-toggle="' + entry.id + '" data-enabled="' + (entry.enabled ? "true" : "false") + '">' + (entry.enabled ? "Pause" : "Resume") + '</button><button class="button button-secondary" type="button" data-alert-delete="' + entry.id + '">Remove</button></div></article>';
+  }).join("");
 }
 function playAlertSound() {
   try {
@@ -1065,6 +1085,24 @@ $("#crafting-delete-strategies")?.addEventListener("click", async () => {
     feedback.textContent = "Selected strategies deleted."; 
     await loadSavedCraftingRecipes();
   } catch (error) { feedback.textContent = String(error.message || "Could not delete strategies."); }
+});
+$("#watchlist-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget; const data = new FormData(form);
+  const payload = {watch_type:String(data.get("watch_type") || "item"),item_query:String(data.get("item_query") || "").trim(),league:String(data.get("league") || "").trim(),target_divine:Number(data.get("target_divine")),max_age_hours:Number(data.get("max_age_hours") || 24),price_kind:String(data.get("price_kind") || "any")};
+  const feedback = $("#watchlist-feedback"); feedback.textContent = "Saving watch…";
+  try {
+    const response = await fetch("/api/alerts", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result = await response.json(); if (!response.ok) throw new Error(result.detail || "Could not save watch.");
+    form.elements.item_query.value = ""; form.elements.target_divine.value = "";
+    feedback.textContent = "Watch saved. It will use the next qualifying observation; no extra polling was started.";
+    await reloadAlerts(); toast("Watchlist entry saved.");
+  } catch (error) { feedback.textContent = String(error.message || "Could not save watch."); }
+});
+$("#watchlist-form")?.elements.watch_type.addEventListener("change", (event) => {
+  const currency = event.target.value === "currency";
+  $("#watchlist-name-label").childNodes[0].textContent = currency ? "Currency name contains" : "Item name contains";
+  $("#watchlist-form").elements.item_query.placeholder = currency ? "e.g. Divine Orb" : "e.g. Temporalis";
 });
 $("#price-alert-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();

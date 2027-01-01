@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from poe2_market_terminal.alerts import matches_price_alert
-from poe2_market_terminal.market import MarketObservation, PriceKind
+from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
 from poe2_market_terminal.storage import MarketStore
 
 
@@ -305,3 +305,22 @@ def test_watch_target_matches_identity_without_applying_target_price():
     assert matches_price_alert({**alert, "target_divine": 10}, observation) is False
     assert matches_watch_target({**alert, "mods_match": "exact"}, observation) is False
     assert matches_watch_target({**alert, "league": "Hardcore"}, observation) is False
+
+
+def test_currency_watch_only_matches_currency_observations_and_persists_type(tmp_path):
+    store = MarketStore(tmp_path / "currency-watch.db")
+    watch = store.create_price_alert(item_query="Divine Orb", league="Standard", target_divine=1.5, watch_type="currency")
+    assert watch["watch_type"] == "currency"
+    store.add_observation(MarketObservation(source="unique-feed", league="Standard", item_name="Divine Orb", category=MarketCategory.UNIQUE, price_amount=1, price_currency="Divine", price_kind=PriceKind.LISTING))
+    store.add_observation(MarketObservation(source="currency-feed", league="Standard", item_name="Divine Orb", category=MarketCategory.CURRENCY, price_amount=1, price_currency="Divine", price_kind=PriceKind.LISTING))
+    events = store.list_price_alert_events()
+    assert len(events) == 1 and events[0]["source"] == "currency-feed"
+    reopened = MarketStore(tmp_path / "currency-watch.db")
+    assert reopened.list_price_alerts()[0]["watch_type"] == "currency"
+
+
+def test_currency_watch_rejects_item_specific_filters(tmp_path):
+    import pytest
+    store = MarketStore(tmp_path / "currency-watch-invalid.db")
+    with pytest.raises(ValueError, match="Currency watches cannot include item-specific filters"):
+        store.create_price_alert(item_query="Divine Orb", league="Standard", target_divine=1.5, watch_type="currency", item_base="Expert Ring")

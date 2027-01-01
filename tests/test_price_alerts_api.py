@@ -75,3 +75,16 @@ def test_alert_watchlist_exposes_latest_matching_observation_and_freshness(tmp_p
     result = next(item for item in refreshed if item["id"] == alert["id"])
     assert result["last_observed"]["source"] == "fresh but above target"
     assert result["last_observed"]["price_divine"] == 25
+
+
+def test_currency_watch_api_isolates_currency_observations(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "currency-watch-api.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    response = client.post("/api/alerts", json={"watch_type":"currency","item_query":"Divine Orb","league":"Standard","target_divine":1.5,"price_kind":"listing"})
+    assert response.status_code == 201
+    assert response.json()["watch_type"] == "currency"
+    store.add_observation(MarketObservation(source="unique-feed", league="Standard", item_name="Divine Orb", category=MarketCategory.UNIQUE, price_amount=1, price_currency="Divine", price_kind=PriceKind.LISTING))
+    store.add_observation(MarketObservation(source="currency-feed", league="Standard", item_name="Divine Orb", category=MarketCategory.CURRENCY, price_amount=1, price_currency="Divine", price_kind=PriceKind.LISTING))
+    events = client.get("/api/alerts/events").json()
+    assert len(events) == 1 and events[0]["source"] == "currency-feed"
