@@ -967,6 +967,6 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - **Scanner:** baselines are isolated by exact item identity, source, league and price kind. Estimates, non-finite normalized values and observations more than five minutes in the future are excluded. Category metadata differences do not split the same exact item identity.
 - **Opportunity Cockpit:** item, currency and exchange cards preserve their real source, league, price kind, quote basis, sample count, timestamp and age. Card identity includes the source and relevant league/quote dimensions.
 - **Shared refresh:** Scanner is refreshed on every dashboard data cycle before rendering the cockpit, even when Overview is active. Scanner failures clear old results and surface an unavailable state instead of leaving stale candidates.
-- **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows package publication is tracked by the release workflow.
+- **Validation:** workflow `53205497447` passed 312 Python tests at 87% coverage, Ruff, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation. Windows v0.1.93 is published after successful native build, portable/installer assembly and package smoke tests; interactive runtime acceptance remains open.
 - **Limits remain explicit:** aggregate listing snapshots are not executable bids/asks, do not guarantee sale proceeds, and do not establish arbitrage or profit.
 
