@@ -61,7 +61,7 @@
     for (const [scannerIndex, row] of scanner.entries()) {
       if (!["listing", "completed_trade"].includes(row.price_kind)) continue;
       opportunities.push({
-        id: ["item", row.item_name, row.source, row.observed_at].join(":"),
+        id: ["item", row.item_name, row.source, row.league, row.price_kind, row.observed_at].join(":"),
         kind: "item", title: String(row.item_name || "Unknown item"),
         subtitle: [row.item_base, row.item_family, row.tier == null ? "" : "T" + row.tier, row.league].filter(Boolean).join(" · "),
         action: String(row.action || "WATCH"), signal: String(row.signal || "neutral"),
@@ -89,27 +89,27 @@
     for (const row of currencyPulse) {
       if (!row || row.signal === "neutral" || !Number.isFinite(Number(row.price))) continue;
       opportunities.push({
-        id: ["currency", row.item_name, row.observed_at].join(":"),
+        id: ["currency", row.item_name, row.source, row.league, row.quote_currency, row.observed_at].join(":"),
         kind: "currency", title: String(row.item_name || "Unknown currency"),
-        subtitle: String(row.exchange_type || "Currency"), action: pulseLabels[row.signal] || "WATCH",
+        subtitle: [row.exchange_type || "Currency", row.league].filter(Boolean).join(" · "), action: pulseLabels[row.signal] || "WATCH",
         signal: String(row.signal), price: Number(row.price), reference: null,
         quote: String(row.quote_currency || ""), deltaPct: Number(row.deviation_pct || 0),
         momentumPct: row.momentum_pct == null ? null : Number(row.momentum_pct),
         confidence: String(row.confidence || "low"), quality: 0, samples: Number(row.sample_count || 0),
-        source: "Stored exchange snapshots", priceKind: "listing",
+        source: String(row.source || "Unknown source"), priceKind: "listing",
         ageHours: Number(row.age_hours), observedAt: row.observed_at || null,
       });
     }
     for (const pair of (exchangeMatrix?.pairs || [])) {
       if (!Number.isFinite(Number(pair.rate)) || Number(pair.rate) <= 0) continue;
       opportunities.push({
-        id: ["exchange", pair.from_currency, pair.to_currency, pair.observed_at].join(":"),
+        id: ["exchange", pair.from_currency, pair.to_currency, pair.source, pair.league, pair.quote_currency, pair.observed_at].join(":"),
         kind: "exchange", title: String(pair.from_currency) + " → " + String(pair.to_currency),
-        subtitle: "Indicative rate · quote basis " + String(pair.quote_currency || "unknown"),
+        subtitle: ["Indicative rate · quote basis " + String(pair.quote_currency || "unknown"), pair.league].filter(Boolean).join(" · "),
         action: "EXCHANGE WATCH", signal: "indicative", price: Number(pair.rate),
         reference: null, quote: "per 1 " + String(pair.from_currency), deltaPct: null,
         confidence: String(pair.confidence || "low"), quality: 0, samples: Number(pair.sample_count || 0),
-        source: "Aggregate listing snapshots", priceKind: "listing", ageHours: null,
+        source: String(pair.source || "Unknown source"), priceKind: String(pair.price_kind || "listing"), ageHours: Number(pair.age_hours),
         observedAt: pair.observed_at || null,
       });
     }
