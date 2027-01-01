@@ -16,7 +16,7 @@ from .mod_valuation import ModComboObservation
 
 
 class MarketStore:
-    SCHEMA_VERSION = 4
+    SCHEMA_VERSION = 5
 
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
@@ -155,10 +155,27 @@ class MarketStore:
                     divine_rate REAL NOT NULL,
                     total_divine REAL NOT NULL,
                     realized_pnl_divine REAL,
+                    fx_source TEXT NOT NULL DEFAULT 'legacy/unknown',
+                    fx_price_kind TEXT NOT NULL DEFAULT 'unknown',
+                    fx_observed_at TEXT,
+                    fx_league TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
+            transaction_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(paper_transactions)")
+            }
+            for column, definition in (
+                ("fx_source", "TEXT NOT NULL DEFAULT 'legacy/unknown'"),
+                ("fx_price_kind", "TEXT NOT NULL DEFAULT 'unknown'"),
+                ("fx_observed_at", "TEXT"),
+                ("fx_league", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if column not in transaction_columns:
+                    connection.execute(
+                        f"ALTER TABLE paper_transactions ADD COLUMN {column} {definition}"
+                    )
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS market_observations (
@@ -1455,50 +1472,141 @@ class MarketStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def get_currency_rates(
-        self, max_age_hours: float = 24.0, *, league: str | None = None
-    ) -> dict[str, float]:
-        """Return fresh observed Divine rates, optionally scoped to one league."""
+    def get_currency_rate_evidence(
+        self,
+        max_age_hours: float = 24.0,
+        *,
+        league: str | None = None,
+        required_currencies: list[str] | None = None,
+    ) -> dict[str, dict[str, object]]:
+        """Return FX evidence from one provider and one price basis, never a mixed basket."""
         if not math.isfinite(max_age_hours) or max_age_hours <= 0:
             raise ValueError("max_age_hours must be finite and greater than zero.")
         now = datetime.now(UTC)
         cutoff = now - timedelta(hours=max_age_hours)
         aliases = {
+            "divine": "divine",
             "divine orb": "divine",
             "divine orbs": "divine",
+            "exalted": "exalted",
             "exalted orb": "exalted",
             "exalted orbs": "exalted",
+            "chaos": "chaos",
             "chaos orb": "chaos",
             "chaos orbs": "chaos",
         }
-        rates = {"divine": 1.0}
+        required = {
+            aliases[value.strip().casefold()]
+            for value in (required_currencies or [])
+            if value.strip().casefold() in aliases
+        } - {"divine"}
         with self._connect() as connection:
             query = "SELECT payload FROM market_observations WHERE category = 'currency'"
             params: tuple[str, ...] = ()
             if league:
-                query += " AND league = ?"
+                query += " AND league = ? COLLATE NOCASE"
                 params = (league,)
             query += " ORDER BY observed_at DESC, id DESC"
             rows = connection.execute(query, params).fetchall()
+
+        grouped: dict[tuple[str, str], dict[str, dict[str, object]]] = {}
         for row in rows:
             observation = MarketObservation.model_validate_json(row["payload"])
-            name = observation.item_name.strip().casefold()
-            key = aliases.get(name)
+            key = aliases.get(observation.item_name.strip().casefold())
             observed_at = observation.observed_at
             if observed_at.tzinfo is None:
                 observed_at = observed_at.replace(tzinfo=UTC)
             observed_at = observed_at.astimezone(UTC)
+            quote_currency = observation.price_currency.strip().casefold()
             if (
-                key
-                and key not in rates
-                and cutoff <= observed_at <= now + timedelta(minutes=5)
-                and observation.price_kind in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}
-                and observation.price_currency.casefold() in {"divine", "divine orb", "divine-orb"}
-                and math.isfinite(observation.price_amount)
-                and observation.price_amount > 0
+                key is None
+                or key == "divine"
+                or observed_at < cutoff
+                or observed_at > now + timedelta(minutes=5)
+                or observation.price_kind not in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}
+                or quote_currency not in {"divine", "divine orb", "divine-orb"}
+                or not math.isfinite(observation.price_amount)
+                or observation.price_amount <= 0
             ):
-                rates[key] = observation.price_amount
-        return rates
+                continue
+            group_key = (observation.source.casefold(), observation.price_kind.value)
+            group = grouped.setdefault(group_key, {})
+            if key not in group:
+                age_hours = max(0.0, (now - observed_at).total_seconds() / 3600.0)
+                group[key] = {
+                    "rate": float(observation.price_amount),
+                    "source": observation.source,
+                    "price_kind": observation.price_kind.value,
+                    "observed_at": observation.observed_at.isoformat(),
+                    "age_hours": round(age_hours, 3),
+                    "league": observation.league,
+                    "quote_currency": observation.price_currency,
+                }
+
+        if required:
+            ranked = sorted(
+                grouped.values(),
+                key=lambda group: (
+                    len(required.intersection(group)),
+                    min(
+                        (
+                            datetime.fromisoformat(str(group[key]["observed_at"])).timestamp()
+                            for key in required.intersection(group)
+                        ),
+                        default=0.0,
+                    ),
+                    max(
+                        (
+                            datetime.fromisoformat(str(value["observed_at"])).timestamp()
+                            for value in group.values()
+                        ),
+                        default=0.0,
+                    ),
+                ),
+                reverse=True,
+            )
+        else:
+            ranked = sorted(
+                grouped.values(),
+                key=lambda group: (
+                    len(group),
+                    min(
+                        (
+                            datetime.fromisoformat(str(value["observed_at"])).timestamp()
+                            for value in group.values()
+                        ),
+                        default=0.0,
+                    ),
+                ),
+                reverse=True,
+            )
+        selected = ranked[0] if ranked else {}
+        evidence: dict[str, dict[str, object]] = {
+            "divine": {
+                "rate": 1.0,
+                "source": "identity",
+                "price_kind": "identity",
+                "observed_at": None,
+                "age_hours": 0.0,
+                "league": league or "",
+                "quote_currency": "Divine",
+            }
+        }
+        evidence.update(selected)
+        return evidence
+
+    def get_currency_rates(
+        self,
+        max_age_hours: float = 24.0,
+        *,
+        league: str | None = None,
+        required_currencies: list[str] | None = None,
+    ) -> dict[str, float]:
+        """Return Divine rates from one source and one price basis."""
+        evidence = self.get_currency_rate_evidence(
+            max_age_hours, league=league, required_currencies=required_currencies
+        )
+        return {key: float(value["rate"]) for key, value in evidence.items()}
 
     def execute_paper_trade(
         self,
@@ -1509,6 +1617,7 @@ class MarketStore:
         unit_price: float,
         price_currency: str,
         rates: dict[str, float],
+        rate_evidence: dict[str, dict[str, object]] | None = None,
     ) -> dict[str, object]:
         """Book a simulated buy/sell atomically; risk limits use Divine equivalents."""
         currency = price_currency.strip().casefold()
@@ -1678,8 +1787,9 @@ class MarketStore:
                 """
                 INSERT INTO paper_transactions (
                     action, item_name, quantity, unit_price, price_currency,
-                    divine_rate, total_divine, realized_pnl_divine
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    divine_rate, total_divine, realized_pnl_divine,
+                    fx_source, fx_price_kind, fx_observed_at, fx_league
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     action,
@@ -1690,6 +1800,10 @@ class MarketStore:
                     divine_rate,
                     total_divine,
                     realized,
+                    str((rate_evidence or {}).get(currency_key, {}).get("source", "legacy/unknown")),
+                    str((rate_evidence or {}).get(currency_key, {}).get("price_kind", "unknown")),
+                    (rate_evidence or {}).get(currency_key, {}).get("observed_at"),
+                    str((rate_evidence or {}).get(currency_key, {}).get("league", "")),
                 ),
             )
             transaction_id = int(cursor.lastrowid)
