@@ -30,7 +30,7 @@ def changed_paths(before: str, head: str) -> list[str]:
 def write_github_output(path: Path, required: bool) -> None:
     """Write a valid GitHub Actions output value."""
     with path.open("a", encoding="utf-8") as output:
-        output.write(f"release_required={str(required).lower()}\\n")
+        output.write(f"release_required={str(required).lower()}\n")
 
 
 def main() -> None:
@@ -40,7 +40,7 @@ def main() -> None:
         if path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES)
     ]
     print("Application files requiring a Windows release:")
-    print("\\n".join(relevant) if relevant else "(none)")
+    print("\n".join(relevant) if relevant else "(none)")
     write_github_output(Path(os.environ["GITHUB_OUTPUT"]), bool(relevant))
 
 

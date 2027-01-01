@@ -198,7 +198,9 @@ def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, m
     assert regime["tracked_assets"] == 1
     assert regime["status"] == "broad_downtrend"
     regime_asset = next(
-        row for row in regime["assets"] if row["item_name"] == item_name
+        row
+        for row in regime["assets"]
+        if row["item_name"] == item_name
     )
     assert regime_asset["latest_price"] == 6
     assert regime_asset["baseline_price"] == 10
