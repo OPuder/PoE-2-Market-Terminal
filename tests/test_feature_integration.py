@@ -3,8 +3,11 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 
 from poe2_market_terminal import main
+from poe2_market_terminal.config import RiskProfile, Settings
 from poe2_market_terminal.market import MarketCategory, MarketObservation, PriceKind
+from poe2_market_terminal.mod_valuation import ModComboObservation
 from poe2_market_terminal.storage import MarketStore
+from poe2_market_terminal.worker import MarketBackgroundWorker
 
 
 def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_portfolio(
@@ -112,3 +115,82 @@ def test_verified_price_check_flows_into_scanner_mod_intelligence_and_paper_port
     assert position["market_price_source"] == "Exiled-style ingame price check (user verified)"
     assert position["unrealized_pnl_divine"] == -2
     assert portfolio["summary"]["unrealized_pnl_divine"] == -2
+
+
+
+def test_worker_snapshot_flows_into_scanner_and_mod_intelligence_api(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "worker-feature-flow.db")
+    monkeypatch.setattr(main, "store", store)
+    client = TestClient(main.app)
+    now = datetime.now(UTC)
+    item_name = "Expert Crossbow of Ruin"
+    item_base = "Expert Crossbow"
+    mods = ["Attack Speed", "+4 to Projectile Skills"]
+
+    class SnapshotClient:
+        def collect(self, league):
+            observations = [
+                MarketObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_name=item_name,
+                    category=MarketCategory.RARE,
+                    price_amount=price,
+                    price_currency="Divine",
+                    item_base=item_base,
+                    item_family="equipment",
+                    mods=mods,
+                    price_kind=PriceKind.LISTING,
+                    observed_at=now - timedelta(hours=hours_ago),
+                )
+                for hours_ago, price in ((3, 10), (2, 11), (1, 9), (0, 6))
+            ]
+            combinations = [
+                ModComboObservation(
+                    source="poe.ninja economy API",
+                    league=league,
+                    item_base=item_base,
+                    item_name=item_name,
+                    item_family="equipment",
+                    mods=mods,
+                    price_amount=6,
+                    price_currency="Divine",
+                    divine_value=6,
+                    price_kind=PriceKind.LISTING,
+                    observed_at=now,
+                )
+            ]
+            return observations, combinations, {"UniqueWeapons": 4}
+
+    settings = Settings(
+        data_dir=tmp_path,
+        database_path=tmp_path / "worker-feature-flow.db",
+        league="Standard",
+        refresh_seconds=3600,
+        risk=RiskProfile(),
+    )
+    worker = MarketBackgroundWorker(store, settings, SnapshotClient)
+
+    result = worker.run_once()
+
+    assert result["market_observations_added"] == 4
+    assert result["mod_combinations_added"] == 1
+    assert store.count() == 4
+    assert store.mod_observation_count() == 1
+
+    scanner = client.get("/api/scanner/opportunities?min_deviation_pct=15")
+    assert scanner.status_code == 200
+    opportunity = next(
+        row for row in scanner.json()["opportunities"] if row["item_name"] == item_name
+    )
+    assert opportunity["current_price_divine"] == 6
+    assert opportunity["historical_median_divine"] == 10
+    assert opportunity["deviation_pct"] == -40
+
+    valuations_response = client.get("/api/mods/valuations")
+    assert valuations_response.status_code == 200
+    valuation = next(
+        row for row in valuations_response.json() if row["item_base"] == item_base
+    )
+    assert valuation["sample_count"] == 1
+    assert valuation["median_divine"] == 6
