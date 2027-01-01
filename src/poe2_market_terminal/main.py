@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-import tempfile
 from time import monotonic
 
 import uvicorn
@@ -112,13 +112,12 @@ async def restore_database_backup(request: Request) -> dict[str, object]:
 
     backup_dir = settings.data_dir / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    handle = tempfile.NamedTemporaryFile(
+    with tempfile.NamedTemporaryFile(
         mode="wb", suffix=".sqlite3", prefix=".restore-upload-", dir=backup_dir, delete=False
-    )
-    temp_path = Path(handle.name)
+    ) as handle:
+        temp_path = Path(handle.name)
+        handle.write(payload)
     try:
-        with handle:
-            handle.write(payload)
         worker_was_running = market_worker.is_running
         if worker_was_running:
             market_worker.stop()

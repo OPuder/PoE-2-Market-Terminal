@@ -298,6 +298,7 @@ def test_database_schema_version_is_set_and_initialization_is_idempotent(tmp_pat
 
 def test_database_rejects_newer_schema_without_modifying_it(tmp_path):
     import sqlite3
+
     import pytest
 
     database = tmp_path / "future-schema.db"
