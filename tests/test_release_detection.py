@@ -55,9 +55,12 @@ def test_latest_published_release_tag_ignores_drafts_prereleases_and_orders_vers
 
 
 def test_latest_published_release_tag_returns_none_without_stable_release():
-    assert latest_published_release_tag(
-        [{"tagName": "v0.1.44", "isDraft": True, "isPrerelease": False}]
-    ) is None
+    assert (
+        latest_published_release_tag(
+            [{"tagName": "v0.1.44", "isDraft": True, "isPrerelease": False}]
+        )
+        is None
+    )
 
 
 def test_changed_paths_are_compared_with_published_release_not_last_push(monkeypatch):
