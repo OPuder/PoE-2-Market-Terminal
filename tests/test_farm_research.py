@@ -121,8 +121,7 @@ def test_farm_sample_api_returns_explicitly_measured_result():
     assert "No drop rates" in payload["limitations"][1]
 
 
-
-def test_farm_history_summary_requires_five_fully_priced_batches_for_interval():
+def test_farm_history_summary_interval_requires_five_priced_batches():
     from poe2_market_terminal.farm_research import summarize_farm_research_history
 
     samples = [
