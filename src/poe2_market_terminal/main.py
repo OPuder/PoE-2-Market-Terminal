@@ -556,11 +556,17 @@ def market_observations(limit: int = 100) -> list[dict[str, object]]:
 def scanner_opportunities(
     min_deviation_pct: float = 15.0,
     limit: int = 100,
+    max_age_hours: int = 72,
     league: str | None = None,
 ) -> dict[str, object]:
     try:
         # Validate query limits even when the selected league is unavailable.
-        scan_price_deviations([], min_deviation_pct=min_deviation_pct, limit=limit)
+        scan_price_deviations(
+            [],
+            min_deviation_pct=min_deviation_pct,
+            max_age_hours=max_age_hours,
+            limit=limit,
+        )
         active_league = (league or str(_settings_response()["active_league"])).strip()
         if not active_league or active_league == "Current league unavailable":
             return {
@@ -579,6 +585,7 @@ def scanner_opportunities(
         opportunities = scan_price_deviations(
             observations,
             min_deviation_pct=min_deviation_pct,
+            max_age_hours=max_age_hours,
             limit=limit,
         )
         now = datetime.now(UTC)
