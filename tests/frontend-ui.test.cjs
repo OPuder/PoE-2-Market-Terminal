@@ -10,6 +10,7 @@ const {
   readJsonResponse,
   syncResultSummary,
   portfolioGuardrailSummary,
+  experiencePresentation,
 } = require("../src/poe2_market_terminal/web/ui-utils.js");
 
 test("escapeHtml encodes every HTML-sensitive character and handles nullish values", () => {
@@ -215,4 +216,20 @@ test("portfolioGuardrailSummary reflects configured risk limits and unknown wall
   assert.equal(uninitialized.initialized, false);
   assert.equal(uninitialized.equity, null);
   assert.equal(uninitialized.maxInvested, 75);
+});
+
+
+test("experience preferences drive Guided/Pro presentation and optional league-start guide visibility", () => {
+  assert.deepEqual(experiencePresentation({ experience_mode: "guided", league_start_guide_enabled: true }), {
+    mode: "guided",
+    leagueStartGuideEnabled: true,
+  });
+  assert.deepEqual(experiencePresentation({ experience_mode: "pro", league_start_guide_enabled: false }), {
+    mode: "pro",
+    leagueStartGuideEnabled: false,
+  });
+  assert.deepEqual(experiencePresentation({}), {
+    mode: "guided",
+    leagueStartGuideEnabled: true,
+  });
 });

@@ -1,6 +1,6 @@
 const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null };
 const $ = (selector) => document.querySelector(selector);
-const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary } = window.PoeMarketUI;
+const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
 function setView(view) {
   const target = document.getElementById(`view-${view}`);
@@ -304,6 +304,13 @@ async function loadResearchQueue() {
 function renderSettings() {
   if (!state.settings) return;
   const settings = state.settings;
+  const presentation = experiencePresentation(settings);
+  document.body.classList.toggle("experience-pro", presentation.mode === "pro");
+  document.body.classList.toggle("experience-guided", presentation.mode === "guided");
+  const leagueGuide = $("#league-start-guide");
+  if (leagueGuide) leagueGuide.hidden = !presentation.leagueStartGuideEnabled;
+  const guideLeague = $("#league-guide-league");
+  if (guideLeague) guideLeague.textContent = String(settings.active_league || settings.league_selection || "CURRENT LEAGUE").toUpperCase();
   const leagueName = settings.active_league || settings.league_selection || "League unavailable";
   const modeName = titleCase(settings.game_mode || "softcore");
   const chip = $("#league-name");

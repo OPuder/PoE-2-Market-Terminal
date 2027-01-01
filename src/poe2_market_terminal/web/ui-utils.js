@@ -154,7 +154,12 @@
       reserveCoveragePct: cash == null || reserve == null ? null : percent(cash, reserve) };
   };
 
-  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary });
+  const experiencePresentation = (settings) => ({
+    mode: settings?.experience_mode === "pro" ? "pro" : "guided",
+    leagueStartGuideEnabled: settings?.league_start_guide_enabled !== false,
+  });
+
+  const api = Object.freeze({ escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, experiencePresentation });
   root.PoeMarketUI = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

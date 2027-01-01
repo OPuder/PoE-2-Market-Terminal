@@ -314,3 +314,19 @@
 .price-sniper-grid strong{font:600 17px var(--display);color:#e2d0a1}
 .price-sniper-grid small{font-size:9px;color:#929d8a}
 @media(max-width:600px){.price-sniper-grid{grid-template-columns:1fr}}
+
+
+/* Functional presentation preferences (kept intentionally subtle until final UX pass) */
+.league-start-guide[hidden]{display:none}
+.league-start-guide{margin:0 0 22px}
+.league-guide-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none;counter-reset:league-step}
+.league-guide-steps li{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:12px;border:1px solid #30372d;border-radius:6px;background:#151a13;counter-increment:league-step}
+.league-guide-steps li:before{content:counter(league-step,decimal-leading-zero);color:var(--gold);font:600 11px var(--display)}
+.league-guide-steps b{font-size:10px;color:#d7ddce}
+.league-guide-steps span{font-size:9px;line-height:1.55;color:var(--muted)}
+.league-guide-steps .text-button{margin-top:auto;text-align:left}
+.experience-pro .settings-help:not(#hotkey-status),.experience-pro .settings-note{display:none}
+.experience-pro .panel{padding:14px}
+.experience-guided .settings-help{display:block}
+@media(max-width:1050px){.league-guide-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.league-guide-steps{grid-template-columns:1fr}}

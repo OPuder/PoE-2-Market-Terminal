@@ -66,6 +66,17 @@
           </div>
         </div>
 
+        <section class="panel league-start-guide" id="league-start-guide" aria-labelledby="league-guide-title" hidden>
+          <div class="panel-head"><div><div class="eyebrow">OPTIONAL STARTER PLAN · <span id="league-guide-league">CURRENT LEAGUE</span></div><h3 id="league-guide-title">Your league-start checklist</h3><p>Set up your stash, collect a market baseline and verify opportunities before committing currency. This guide is shown whenever it is enabled in Settings.</p></div><span class="live-label">LOCAL CHECKLIST</span></div>
+          <ol class="league-guide-steps">
+            <li><b>Set your stash and risk limits</b><span>Enter Divine, Exalted and Chaos balances, then configure the paper portfolio reserve.</span><button class="text-button" type="button" data-open-view="settings">Open Settings ↗</button></li>
+            <li><b>Collect the first market snapshot</b><span>Sync supported poe.ninja categories and check the source status for partial failures.</span><button class="text-button" type="button" data-open-view="sources">Open Data Sources ↗</button></li>
+            <li><b>Build a comparable baseline</b><span>Let hourly snapshots accumulate; thin history is not a reliable price signal.</span><button class="text-button" type="button" data-open-view="market">Open Market Explorer ↗</button></li>
+            <li><b>Review candidates and verify asks</b><span>Use scanner signals as leads, then inspect current offers manually on the official trade site.</span><button class="text-button" type="button" data-open-view="opportunities">Open Opportunity Cockpit ↗</button></li>
+            <li><b>Track targets without auto-trading</b><span>Create watch rules and alerts; every match still needs a manual availability and value check.</span><button class="text-button" type="button" data-open-view="alerts">Open Alerts ↗</button></li>
+          </ol>
+        </section>
+
         <div class="stats-grid">
           <article class="stat-card"><div class="stat-top"><span>TRACKED OBSERVATIONS</span><span class="stat-icon">◉</span></div><strong id="stat-observations">—</strong><small>Market records stored locally</small></article>
           <article class="stat-card"><div class="stat-top"><span>PAPER BALANCE</span><span class="stat-icon gold">◈</span></div><strong id="overview-paper-balance">— <small class="unit">DIV</small></strong><small>Paper wallet · current liquid value</small></article>
@@ -446,7 +457,7 @@
               <p class="settings-help">This is a local interface preference only. No AI, cloud processing or extra market requests are used.</p>
               <p class="settings-help">Use a modifier plus one key, for example CTRL+SHIFT+D, ALT+Q or CTRL+F8. In game, copy the item with Ctrl+C first.</p>
               <div class="settings-toggles">
-                <label class="toggle-setting"><input type="checkbox" name="notifications_enabled" checked><span><b>Desktop notifications</b><small>Preference for the upcoming Alerts delivery system.</small></span></label>
+                <label class="toggle-setting"><input type="checkbox" name="notifications_enabled" checked><span><b>Desktop notifications</b><small>Send a desktop notification when a saved alert matches and permission is granted.</small></span></label>
                 <label class="toggle-setting"><input type="checkbox" name="sound_enabled" checked><span><b>Alert sounds</b><small>Play a short local sound for matching alerts.</small></span></label>
                 <label class="toggle-setting"><input type="checkbox" name="league_start_guide_enabled" checked><span><b>League-start guide</b><small>Show the optional step-by-step starter plan when a new league begins.</small></span></label>
               </div>
