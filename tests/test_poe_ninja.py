@@ -222,7 +222,7 @@ def test_poe_ninja_http_errors_and_network_errors_are_normalized(monkeypatch):
         raise HTTPError(request.full_url, 503, "Unavailable", {}, None)
 
     monkeypatch.setattr(poe_ninja, "urlopen", server_error)
-    with pytest.raises(RuntimeError, match="invalid JSON"):
+    with pytest.raises(RuntimeError, match="request failed"):
         poe_ninja.PoeNinjaClient()._get_json("leagues")
 
     def network_error(request, timeout):
@@ -251,7 +251,7 @@ def test_poe_ninja_invalid_json_is_reported_as_runtime_error(monkeypatch):
 
     monkeypatch.setattr(poe_ninja, "urlopen", lambda *_args, **_kwargs: Response())
 
-    with pytest.raises(RuntimeError, match="request failed"):
+    with pytest.raises(RuntimeError, match="invalid JSON"):
         poe_ninja.PoeNinjaClient()._get_json("leagues")
 
 
