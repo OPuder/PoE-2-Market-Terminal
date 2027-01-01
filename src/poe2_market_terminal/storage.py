@@ -408,8 +408,10 @@ class MarketStore:
             raise ValueError("Target must be positive and maximum data age must be 1–720 hours.")
         if price_kind not in {"any", "listing", "completed_trade"}:
             raise ValueError("Unsupported alert price type.")
-        if item_family not in {"", "equipment", "tablet", "waystone"} or (tier is not None and not 1 <= tier <= 20):
-            raise ValueError("Invalid item family or tier.")
+        if item_family not in {"", "equipment", "tablet", "waystone"}:
+            raise ValueError("Invalid item family.")
+        if tier is not None and not 1 <= tier <= 20:
+            raise ValueError("Tier must be between 1 and 20.")
         if mods_match not in {"contains", "exact"}:
             raise ValueError("Modifier matching must be contains or exact.")
         clean_mods = list(dict.fromkeys(str(mod).strip() for mod in (mods or []) if str(mod).strip()))
