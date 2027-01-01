@@ -12,7 +12,10 @@ def test_market_regime_api_summarizes_stored_listing_history(tmp_path, monkeypat
     monkeypatch.setattr(main, "store", store)
     client = TestClient(main.app)
     now = datetime.now(UTC)
-    for name, prices in (("Rising Orb", [10, 10, 10, 10, 10, 12]), ("Falling Orb", [10, 10, 10, 10, 10, 8])):
+    for name, prices in (
+        ("Rising Orb", [10, 10, 10, 10, 10, 12]),
+        ("Falling Orb", [10, 10, 10, 10, 10, 8]),
+    ):
         for index, price in enumerate(prices):
             store.add_observation(
                 MarketObservation(
@@ -40,8 +43,6 @@ def test_market_regime_api_summarizes_stored_listing_history(tmp_path, monkeypat
 def test_market_regime_api_rejects_invalid_minimum_samples(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "store", MarketStore(tmp_path / "market-regime-invalid.db"))
 
-    response = TestClient(main.app).get(
-        "/api/market/regime?league=Standard&min_samples=2"
-    )
+    response = TestClient(main.app).get("/api/market/regime?league=Standard&min_samples=2")
 
     assert response.status_code == 422
