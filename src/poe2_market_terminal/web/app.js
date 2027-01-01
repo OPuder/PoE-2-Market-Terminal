@@ -1747,7 +1747,8 @@ async function loadFarmResearchSummary() {
       return '<section class="farm-summary-group">' +
         '<div class="panel-head"><div><h4>' + escapeHtml(group.activity_name) + '</h4>' +
         '<p>' + escapeHtml(group.league) + ' · ' + group.sample_count + ' saved batches · ' +
-        group.priced_sample_count + ' fully priced · ' + group.total_runs_recorded + ' recorded runs</p></div>' +
+        group.priced_sample_count + ' fully priced · ' + group.total_runs_recorded + ' recorded runs</p>' +
+        '<p class="settings-help">Price basis: ' + escapeHtml(group.valuation_basis) + '</p></div>' +
         '<span class="source-status">' + (interval ? "REPEATED SAMPLE" : "MORE DATA NEEDED") + '</span></div>' +
         '<div class="crafting-ev-metrics">' +
         '<div><span>Mean net / run</span><strong>' + money(group.mean_net_per_run_divine) + '</strong></div>' +
