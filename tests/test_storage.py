@@ -287,7 +287,7 @@ def test_database_schema_version_is_set_and_initialization_is_idempotent(tmp_pat
     database = tmp_path / "versioned.db"
     first = MarketStore(database)
     with sqlite3.connect(database) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
     first.save_player_profile(7, 8, 9)
 
     second = MarketStore(database)

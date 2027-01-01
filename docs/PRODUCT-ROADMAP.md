@@ -860,6 +860,14 @@ The repository-wide inventory is maintained in [`docs/TEST-COVERAGE-AUDIT.md`](T
 - [ ] Interactive acceptance on a real user Windows desktop (launch, notifications, minimized behavior and recovery) remains follow-up work.
 - [ ] CI quality gate and Windows packaging for this increment pending.
 
+### Implemented settings foundation (2027-01-01)
+
+- [x] Add persisted Guided / Pro interface preference. Guided keeps explanations and next steps; Pro is intended for a compact, low-guidance presentation.
+- [x] Add a separately switchable league-start guide preference; it defaults on but can be disabled.
+- [x] Keep both settings local-only; no AI features, cloud processing or additional market polling are involved.
+- [x] Migrate existing databases to schema version 3 and test defaults, persistence and API round-trip.
+- [ ] Apply Guided / Pro consistently across workspaces and implement the optional league-start guide content.
+
 ## 16. UX/UI overhaul — final roadmap workstream
 
 Priority: **P1 after core correctness and test hardening**. This section intentionally sits at the end of the roadmap so the broad visual and interaction cleanup remains visible and is not mistaken for completed work.

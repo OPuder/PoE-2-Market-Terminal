@@ -426,7 +426,7 @@
         <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Your alert rules</h3><p>Pause, resume or delete saved rules.</p></div><span class="muted-caption">PERSISTED LOCALLY</span></div><div id="alerts-rules"><div class="empty-state">Loading alerts…</div></div></section>
         <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Alert history</h3><p>New matches · <span id="alerts-unread-count">0</span> unread</p></div><span class="muted-caption">SOURCE ATTRIBUTED</span></div><div id="alerts-events"><div class="empty-state">Loading alert history…</div></div></section>
       </section>
-      
+
       <section class="view" id="view-sources"><div class="page-heading"><div><div class="eyebrow">DATA IN. INSIGHT OUT.</div><h1>Data <em>sources.</em></h1><p>Transparent market intelligence starts with knowing where every price came from.</p></div><span class="page-icon">◉</span></div><div class="panel source-sync-panel">
           <div><div class="eyebrow">SUPPORTED LIVE ECONOMY FEED</div><h2>poe.ninja · PoE 2</h2><p>Automatic hourly snapshots for supported currency, tablet and unique-item feeds. The worker respects cooldowns and stores source-attributed listing observations.</p><span class="source-status" id="poe-ninja-sync-status">BACKGROUND WORKER STARTING…</span></div>
           <button class="button button-primary" id="poe-ninja-sync" type="button">Sync market data <span>↻</span></button>
@@ -442,10 +442,13 @@
               <label>League<select name="league_selection" id="settings-league"><option value="current">Current challenge league (auto)</option><option value="Standard">Standard</option></select></label>
               <label>Game mode<select name="game_mode"><option value="softcore">Softcore</option><option value="hardcore">Hardcore</option></select></label>
               <label>Global price-check hotkey<input name="hotkey" type="text" value="CTRL+SHIFT+D" maxlength="40" placeholder="CTRL+SHIFT+D" required></label>
+              <label>Interface experience<select name="experience_mode"><option value="guided">Guided · explanations and next steps</option><option value="pro">Pro · compact, less guidance</option></select></label>
+              <p class="settings-help">This is a local interface preference only. No AI, cloud processing or extra market requests are used.</p>
               <p class="settings-help">Use a modifier plus one key, for example CTRL+SHIFT+D, ALT+Q or CTRL+F8. In game, copy the item with Ctrl+C first.</p>
               <div class="settings-toggles">
                 <label class="toggle-setting"><input type="checkbox" name="notifications_enabled" checked><span><b>Desktop notifications</b><small>Preference for the upcoming Alerts delivery system.</small></span></label>
-                <label class="toggle-setting"><input type="checkbox" name="sound_enabled" checked><span><b>Alert sounds</b><small>Preference for the upcoming Alerts delivery system.</small></span></label>
+                <label class="toggle-setting"><input type="checkbox" name="sound_enabled" checked><span><b>Alert sounds</b><small>Play a short local sound for matching alerts.</small></span></label>
+                <label class="toggle-setting"><input type="checkbox" name="league_start_guide_enabled" checked><span><b>League-start guide</b><small>Show the optional step-by-step starter plan when a new league begins.</small></span></label>
               </div>
               <button class="button button-primary" type="submit">Save settings <span>↗</span></button>
               <p class="form-feedback" id="app-settings-feedback" aria-live="polite"></p>

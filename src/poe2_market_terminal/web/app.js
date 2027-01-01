@@ -309,6 +309,8 @@ function renderSettings() {
     form.elements.hotkey.value = settings.hotkey;
     form.elements.notifications_enabled.checked = Boolean(settings.notifications_enabled);
     form.elements.sound_enabled.checked = Boolean(settings.sound_enabled);
+    form.elements.experience_mode.value = settings.experience_mode || "guided";
+    form.elements.league_start_guide_enabled.checked = settings.league_start_guide_enabled !== false;
   }
   const risk = state.paper?.risk_settings;
   const riskForm = $("#paper-risk-form");
@@ -637,7 +639,7 @@ document.addEventListener("click", async (event) => {
       const response = await fetch("/api/research-queue", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Could not queue combination.");
-      $("#research-queue-feedback").textContent = "Queued " + result.item_base + " · Tier " + result.tier + ". Official trade searches remain manual."; 
+      $("#research-queue-feedback").textContent = "Queued " + result.item_base + " · Tier " + result.tier + ". Official trade searches remain manual.";
       await loadResearchQueue();
     } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not queue combination."); }
     return;
@@ -647,7 +649,7 @@ document.addEventListener("click", async (event) => {
     const task = state.researchQueue.find((entry) => entry.id === Number(openResearch.dataset.researchOpen));
     if (task) {
       window.open("https://www.pathofexile.com/trade2/search/" + encodeURIComponent(task.league), "_blank", "noopener");
-      $("#research-queue-feedback").textContent = "Opened the league search. Enter the queued base, tier and modifiers manually; no background trade query was sent."; 
+      $("#research-queue-feedback").textContent = "Opened the league search. Enter the queued base, tier and modifiers manually; no background trade query was sent.";
     }
     return;
   }
@@ -669,7 +671,7 @@ document.addEventListener("click", async (event) => {
       const response = await fetch("/api/research-queue/" + id, {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status})});
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Could not update task.");
-      $("#research-queue-feedback").textContent = "Research task updated."; 
+      $("#research-queue-feedback").textContent = "Research task updated.";
       await loadResearchQueue();
     } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not update task."); }
     return;
@@ -680,7 +682,7 @@ document.addEventListener("click", async (event) => {
     try {
       const response = await fetch("/api/research-queue/" + id, {method:"DELETE"});
       if (!response.ok) throw new Error("Could not remove research task.");
-      $("#research-queue-feedback").textContent = "Research task removed."; 
+      $("#research-queue-feedback").textContent = "Research task removed.";
       await loadResearchQueue();
     } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not remove task."); }
     return;
@@ -888,11 +890,11 @@ $("#fill-batch-from-slots")?.addEventListener("click", () => {
   const height = Number(form.elements.item_height.value);
   const batchSize = Math.floor(slots / (width * height));
   if (!Number.isFinite(batchSize) || batchSize < 1) {
-    $("#crafting-ev-feedback").textContent = "Enter enough free slots for at least one item. The helper uses your manual slot and item-size inputs."; 
+    $("#crafting-ev-feedback").textContent = "Enter enough free slots for at least one item. The helper uses your manual slot and item-size inputs.";
     return;
   }
   form.elements.batch_size.value = batchSize;
-  $("#crafting-ev-feedback").textContent = "Batch size set to " + batchSize + " from your manual inventory dimensions. You can still override it."; 
+  $("#crafting-ev-feedback").textContent = "Batch size set to " + batchSize + " from your manual inventory dimensions. You can still override it.";
 });
 
 function renderCraftingMarketContext(context) {
@@ -948,7 +950,7 @@ $("#crafting-ev-form")?.addEventListener("submit", async (event) => {
       <p class="settings-help">Probability source: ${escapeHtml(result.probability_source)}. ${escapeHtml(result.data_basis)}</p>
       <p class="settings-help">${escapeHtml(result.listing_price_warning)}</p>`;
     resultNode.hidden = false;
-    feedback.textContent = "Calculation complete. Results are estimates based only on the assumptions you entered."; 
+    feedback.textContent = "Calculation complete. Results are estimates based only on the assumptions you entered.";
   } catch (error) {
     feedback.textContent = String(error.message || "Could not calculate batch EV.");
   }
@@ -983,7 +985,7 @@ async function loadSavedCraftingRecipes() {
     state.savedCraftingRecipes = await response.json();
     select.innerHTML = state.savedCraftingRecipes.map((recipe) => `<option value="${recipe.id}">${escapeHtml(recipe.name)} · ${escapeHtml(recipe.request.item_family)} · T${recipe.request.tier} · ${escapeHtml(recipe.request.item_base)}</option>`).join("");
   } catch (error) {
-    $("#crafting-recipe-feedback").textContent = error.message || "Saved strategies unavailable."; 
+    $("#crafting-recipe-feedback").textContent = error.message || "Saved strategies unavailable.";
   }
 }
 function selectedCraftingRecipes() {
@@ -1030,7 +1032,7 @@ $("#crafting-save-strategy")?.addEventListener("click", async () => {
       const detail = Array.isArray(result.detail) ? result.detail.map((entry) => entry.msg).join("; ") : result.detail;
       throw new Error(detail || "Could not save strategy.");
     }
-    feedback.textContent = "Strategy saved locally. Saving an existing name updates that strategy."; 
+    feedback.textContent = "Strategy saved locally. Saving an existing name updates that strategy.";
     await loadSavedCraftingRecipes();
     const select = $("#crafting-saved-recipes");
     if (select) for (const option of select.options) option.selected = Number(option.value) === result.id;
@@ -1041,7 +1043,7 @@ $("#crafting-load-strategy")?.addEventListener("click", () => {
   const selected = selectedCraftingRecipes();
   if (selected.length !== 1) { $("#crafting-recipe-feedback").textContent = "Select exactly one strategy to load."; return; }
   loadCraftingRecipeIntoForm(selected[0]);
-  $("#crafting-recipe-feedback").textContent = "Loaded " + selected[0].name + ". Review assumptions before calculating."; 
+  $("#crafting-recipe-feedback").textContent = "Loaded " + selected[0].name + ". Review assumptions before calculating.";
 });
 $("#crafting-compare-strategies")?.addEventListener("click", async () => {
   const selected = selectedCraftingRecipes();
@@ -1069,7 +1071,7 @@ $("#crafting-compare-strategies")?.addEventListener("click", async () => {
     ];
     $("#crafting-recipe-comparison").innerHTML = `<div class="panel-head"><div><h4>Strategy comparison</h4><p>All values use each saved strategy’s own manual probability and resale assumptions.</p></div></div><div class="table-wrap"><table class="comparison-table"><thead><tr><th>METRIC</th>${results.map((r) => `<th>${escapeHtml(r.recipe.name)}</th>`).join("")}</tr></thead><tbody>${fields.map(([label, getter]) => `<tr><th>${escapeHtml(label)}</th>${results.map((r) => `<td>${escapeHtml(getter(r))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     $("#crafting-recipe-comparison").hidden = false;
-    feedback.textContent = "Compared " + selected.length + " saved strategies."; 
+    feedback.textContent = "Compared " + selected.length + " saved strategies.";
   } catch (error) { feedback.textContent = String(error.message || "Could not compare strategies."); }
 });
 $("#crafting-delete-strategies")?.addEventListener("click", async () => {
@@ -1082,7 +1084,7 @@ $("#crafting-delete-strategies")?.addEventListener("click", async () => {
       if (!response.ok) throw new Error("Could not delete " + recipe.name);
     }
     $("#crafting-recipe-comparison").hidden = true;
-    feedback.textContent = "Selected strategies deleted."; 
+    feedback.textContent = "Selected strategies deleted.";
     await loadSavedCraftingRecipes();
   } catch (error) { feedback.textContent = String(error.message || "Could not delete strategies."); }
 });
@@ -1162,6 +1164,8 @@ $("#app-settings-form")?.addEventListener("submit", async (event) => {
     hotkey: String(data.get("hotkey") || ""),
     notifications_enabled: form.elements.notifications_enabled.checked,
     sound_enabled: form.elements.sound_enabled.checked,
+    experience_mode: String(data.get("experience_mode") || "guided"),
+    league_start_guide_enabled: form.elements.league_start_guide_enabled.checked,
   };
   const feedback = $("#app-settings-feedback");
   feedback.textContent = "Saving settings…";

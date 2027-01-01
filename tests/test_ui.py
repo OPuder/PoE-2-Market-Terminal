@@ -82,3 +82,17 @@ def test_opportunity_workspace_exposes_manual_fee_aware_profit_calculator():
     assert script.status_code == 200
     assert "/api/profit/calculate" in script.text
     assert "fee_assumptions_missing" in script.text or "net_profit_total_divine" in script.text
+
+
+def test_settings_expose_guided_pro_and_optional_league_start_guide():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'name="experience_mode"' in dashboard.text
+    assert 'value="guided"' in dashboard.text
+    assert 'value="pro"' in dashboard.text
+    assert 'name="league_start_guide_enabled"' in dashboard.text
+    assert "No AI, cloud processing or extra market requests" in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'experience_mode: String(data.get("experience_mode") || "guided")' in script.text
+    assert "league_start_guide_enabled: form.elements.league_start_guide_enabled.checked" in script.text

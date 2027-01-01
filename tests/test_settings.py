@@ -27,6 +27,8 @@ def test_app_settings_persist_and_hotkey_change_requires_restart(tmp_path):
     assert defaults["league_selection"] == "current"
     assert defaults["game_mode"] == "softcore"
     assert defaults["hotkey"] == "CTRL+SHIFT+D"
+    assert defaults["experience_mode"] == "guided"
+    assert defaults["league_start_guide_enabled"] is True
 
     saved = store.save_app_settings(
         league_selection="Standard",
@@ -34,10 +36,14 @@ def test_app_settings_persist_and_hotkey_change_requires_restart(tmp_path):
         hotkey="CTRL+SHIFT+D",
         notifications_enabled=False,
         sound_enabled=True,
+        experience_mode="pro",
+        league_start_guide_enabled=False,
     )
     assert saved["league_selection"] == "Standard"
     assert saved["game_mode"] == "hardcore"
     assert saved["notifications_enabled"] is False
+    assert saved["experience_mode"] == "pro"
+    assert saved["league_start_guide_enabled"] is False
 
     changed = store.save_app_settings(
         league_selection="Standard",
@@ -66,6 +72,8 @@ def test_settings_api_saves_selected_league_and_mode(tmp_path, monkeypatch):
             "hotkey": "ALT+Q",
             "notifications_enabled": True,
             "sound_enabled": False,
+            "experience_mode": "pro",
+            "league_start_guide_enabled": False,
         },
     )
 
@@ -75,3 +83,5 @@ def test_settings_api_saves_selected_league_and_mode(tmp_path, monkeypatch):
     assert result["game_mode"] == "hardcore"
     assert result["hotkey"] == "ALT+Q"
     assert result["sound_enabled"] is False
+    assert result["experience_mode"] == "pro"
+    assert result["league_start_guide_enabled"] is False
