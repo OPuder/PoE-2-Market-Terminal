@@ -117,7 +117,6 @@ def test_currency_pulse_includes_exchange_category_items():
     assert results[0]["exchange_type"] == "Breach"
 
 
-
 def test_currency_pulse_does_not_mix_sources_for_the_same_item():
     now = datetime.now(UTC)
     rows = [
@@ -147,7 +146,6 @@ def test_currency_pulse_does_not_mix_sources_for_the_same_item():
     result = scan_currency_pulse(rows, league="Standard", now=now)
 
     assert result == []
-
 
 
 def test_currency_pulse_ignores_non_finite_latest_prices():
