@@ -710,3 +710,31 @@ A check that is required for a changed component must not be silently skipped. I
 
 **Definition of release confidence:** all required automated checks pass; changed features and their interactions have regression coverage; packaged artifacts pass their smoke tests; known limitations and manual acceptance gaps are disclosed. This is the minimum bar for calling a release tested.
 
+
+
+## 15. Test coverage inventory and first audit — 2027-01-01
+
+The first repository-wide inventory is recorded in [`docs/TEST-COVERAGE-AUDIT.md`](TEST-COVERAGE-AUDIT.md). It maps production modules to the test files currently present and distinguishes existing test files from verified coverage.
+
+Initial findings:
+- [x] Inventory production Python modules, frontend assets, Windows entry points, installer files, CI workflow and existing test files.
+- [x] Add a dedicated test coverage audit document with current mappings and prioritized gaps.
+- [ ] Inspect existing assertions and identify uncovered branches/edge cases in every test suite.
+- [ ] Add dedicated `test_ingame_companion.py` coverage for hotkey normalization/key mapping and Price Checker handoff boundaries.
+- [ ] Add dedicated native desktop startup/shutdown tests (readiness, occupied port, failed health check and WebView failure).
+- [ ] Expand updater tests for mocked release metadata/download, checksum mismatch, rollback and data preservation.
+- [ ] Add cross-feature integration tests for settings/league propagation, worker/storage/scanner/alerts/mod intelligence, portfolio/FX/risk, and crafting EV/mod valuation.
+- [ ] Add migration tests from supported previous database schemas.
+- [ ] Add executable frontend behavior tests; Node syntax checks alone do not satisfy this requirement.
+- [ ] Add Windows CI smoke tests against the actual portable and installer artifacts.
+- [ ] Reproduce the user's reported Windows failures and the actual in-game clipboard/hotkey workflow. Real game-driven acceptance remains a manual gate.
+
+### First audit observations
+
+- The Price Checker already has parser, URL construction and API prepare/save tests in `tests/test_price_check.py`, but these do not prove that the Windows global hotkey listener successfully reads the real clipboard, registers the configured shortcut, opens the running desktop app, and carries the item into the correct UI state.
+- Hotkey normalization and Win32 key-code mapping have basic tests in `tests/test_settings.py`; listener lifecycle and OS interaction still need isolated tests/mocks and Windows CI coverage.
+- The desktop entry point `desktop_app.py` currently has no dedicated test module in the inventory.
+- The launcher has basic semantic-version and ZIP traversal tests, but update download/checksum/rollback and real packaged launch behavior need broader coverage.
+- Existing frontend CI runs JavaScript syntax checks. This is not equivalent to testing user interactions or end-to-end workflows.
+
+The audit is intentionally not marked complete. Every gap stays open until implemented and verified. Do not publish a release as fully tested while a required test gate is missing or failing.
