@@ -336,7 +336,7 @@ def test_database_backup_and_restore_preserve_data_and_create_safety_copy(tmp_pa
         quantity=1,
         unit_price=9,
         price_currency="Divine",
-        rates={"divine": 1},
+        rates={"divine": 1, "exalted": 0.1, "chaos": 0.01},
     )
     original.create_price_alert(
         item_query="Temporalis",
