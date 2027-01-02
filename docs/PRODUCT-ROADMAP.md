@@ -1019,5 +1019,5 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - The retention preview now counts old market observations referenced by `price_alert_events` and reports them separately from candidates that pass this reference check. Mod Intelligence observations remain explicitly protected.
 - A dedicated API regression inserts an old market observation and an alert event that references it, then verifies that it is excluded from the eligible cleanup count.
 - Validation: workflow `53317694329` passed **334 Python tests** at **88% coverage**, plus Ruff, frontend checks, dependency audit and Python distribution validation. Windows package job for this exact commit is pending; no new release is claimed.
-- The previous published release remains `v0.1.104` with Windows installer and portable ZIP. Interactive migration/restore acceptance on the user's Windows installation remains open.
+- The previous published release remains `v0.1.105` with Windows installer and portable ZIP. Interactive migration/restore acceptance on the user's Windows installation remains open.
 - No deletion endpoint exists. Any future cleanup still requires explicit confirmation, a safety backup, worker pause, transaction/rollback and a final reference audit.

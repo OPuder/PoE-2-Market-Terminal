@@ -2,7 +2,7 @@
 
 Last source audit: 2027-01-02  
 Branch: `main`  
-Current app source commit: `ef79412c3037b1c805a3fcf9417d5023ca6d5d78`
+Current app source commit: `7d88d267e363606a0a7f402220ff08d45c17e7b5`
 
 This is a source-level acceptance inventory, not a claim that every feature has been manually verified in the packaged Windows application. Statuses distinguish code wiring, automated evidence and desktop acceptance.
 
