@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null, scannerError: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, priceScenarios: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null, scannerError: null };
 const $ = (selector) => document.querySelector(selector);
 const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
@@ -124,6 +124,22 @@ function renderOpportunityCockpit() {
   $("#opportunity-currency-count").textContent = String(counts.currency);
   $("#opportunity-exchange-count").textContent = String(counts.exchange);
   $("#opportunity-summary").textContent = feed.length + " research candidates · " + all.length + " total signals";
+  const scenarios = state.priceScenarios || {};
+  const scenarioRows = $('#scenario-rows');
+  const scenarioCount = $('#scenario-count');
+  if (scenarioRows && scenarioCount) {
+    const rows = scenarios.scenarios || [];
+    scenarioCount.textContent = rows.length ? rows.length + ' QUALIFIED SERIES' : 'NO QUALIFIED HISTORY';
+    scenarioRows.innerHTML = rows.length ? rows.map((row) => {
+      const signed = (value) => (Number(value) > 0 ? '+' : '') + Number(value).toFixed(1) + '%';
+      return '<tr><td><strong>' + escapeHtml(row.item_name) + '</strong><small>' + escapeHtml(row.source) + ' · ' + escapeHtml(row.quote_currency) + '</small></td>' +
+        '<td>' + escapeHtml(titleCase(row.price_kind)) + '</td><td>' + signed(row.median_change_pct) + '</td>' +
+        '<td>' + signed(row.p10_change_pct) + ' – ' + signed(row.p90_change_pct) + '</td>' +
+        '<td>' + signed(row.worst_observed_change_pct) + ' / ' + signed(row.best_observed_change_pct) + '</td>' +
+        '<td>' + Number(row.change_intervals) + '</td><td>' + Number(row.history_span_hours).toFixed(1) + ' h</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="table-empty">Not enough fresh, comparable observations for historical ranges.</td></tr>';
+    $('#scenario-method').textContent = scenarios.method || 'Historical distribution only. No forward return, probability or fixed-time forecast is inferred.';
+  }
   const regime = state.marketRegime || {};
   const labels = { broad_uptrend: "Broad upward market", broad_downtrend: "Broad downward market", mixed: "Mixed / sideways market", insufficient: "Insufficient reliable history" };
   $("#opportunity-regime").textContent = "Market context: " + (labels[regime.status] || "Unavailable") + " · " + (regime.tracked_assets || 0) + " tracked series";
@@ -621,9 +637,9 @@ function renderData() {
 async function refreshData() {
   const button = $("#refresh-button"); button?.classList.add("spinning");
   try {
-    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse, regimeResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix"), fetch("/api/market/regime")]);
-    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok || !regimeResponse.ok) throw new Error("The local API returned an error.");
-    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json();
+    const [healthResponse, marketResponse, modsResponse, profileResponse, paperResponse, settingsResponse, pulseResponse, exchangeResponse, regimeResponse, scenarioResponse] = await Promise.all([fetch("/api/health"), fetch("/api/market/observations?limit=500"), fetch("/api/mods/valuations?limit=10000"), fetch("/api/profile"), fetch("/api/paper"), fetch("/api/settings"), fetch("/api/market/currency-pulse"), fetch("/api/market/exchange-matrix"), fetch("/api/market/regime"), fetch("/api/market/price-scenarios")]);
+    if (!healthResponse.ok || !marketResponse.ok || !modsResponse.ok || !profileResponse.ok || !paperResponse.ok || !settingsResponse.ok || !pulseResponse.ok || !exchangeResponse.ok || !regimeResponse.ok || !scenarioResponse.ok) throw new Error("The local API returned an error.");
+    state.health = await healthResponse.json(); state.observations = await marketResponse.json(); state.modValuations = await modsResponse.json(); state.profile = await profileResponse.json(); state.paper = await paperResponse.json(); state.settings = await settingsResponse.json(); state.currencyPulse = (await pulseResponse.json()).signals || []; state.exchangeMatrix = await exchangeResponse.json(); state.marketRegime = await regimeResponse.json(); state.priceScenarios = await scenarioResponse.json();
     await loadScanner();
     renderData();
     await reloadAlerts();
