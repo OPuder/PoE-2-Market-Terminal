@@ -99,6 +99,15 @@ def health() -> dict[str, str | int]:
     }
 
 
+@app.get("/api/data/retention")
+def data_retention_report(older_than_days: int = 90) -> dict[str, object]:
+    """Show database age and potential observation cleanup counts; never delete data."""
+    try:
+        return store.data_retention_report(older_than_days)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.get("/api/data/backup")
 def download_database_backup() -> FileResponse:
     backup_dir = settings.data_dir / "backups"

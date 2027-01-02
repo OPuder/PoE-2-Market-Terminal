@@ -109,3 +109,46 @@ def test_restore_waits_for_worker_to_stop_before_replacing_database(tmp_path, mo
     assert response.status_code == 200
     assert calls == [("stop", None), ("start",)]
     assert store.get_player_profile()["divine_orbs"] == 42
+
+
+def test_retention_report_is_read_only_and_only_marks_market_observations_as_candidates(
+    tmp_path, monkeypatch
+):
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    farm_request = {
+        "activity_name": "Breachstone",
+        "league": "Standard",
+        "runs_completed": 5,
+        "duration_minutes": 30,
+        "entry_cost_per_run_divine": 0.1,
+        "additional_cost_total_divine": 0,
+        "rewards": [
+            {
+                "name": "Splinter",
+                "quantity": 50,
+                "unit_value_divine": 0.02,
+                "value_basis": "completed_trade",
+                "source_note": "",
+            }
+        ],
+    }
+    store.create_farm_research_run(farm_request, {"net_result_divine": 0.5})
+
+    response = client.get("/api/data/retention?older_than_days=90")
+
+    assert response.status_code == 200
+    report = response.json()
+    assert report["deletion_performed"] is False
+    assert report["tables"]["farm_research_runs"]["rows"] == 1
+    assert report["tables"]["farm_research_runs"]["retention_candidate"] is False
+    assert report["tables"]["market_observations"]["retention_candidate"] is True
+    assert report["tables"]["mod_combo_observations"]["retention_candidate"] is True
+    assert store.list_farm_research_runs()[0]["activity_name"] == "Breachstone"
+
+
+def test_retention_report_rejects_out_of_range_age(tmp_path, monkeypatch):
+    _, client = _configure_backup_api(tmp_path, monkeypatch)
+
+    response = client.get("/api/data/retention?older_than_days=0")
+
+    assert response.status_code == 422

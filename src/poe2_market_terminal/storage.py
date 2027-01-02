@@ -1884,6 +1884,53 @@ class MarketStore:
             if float(value["quantity"]) > 1e-9
         ]
 
+    def data_retention_report(self, older_than_days: int = 90) -> dict[str, object]:
+        """Report database volume and old-observation candidates without deleting data."""
+        if not isinstance(older_than_days, int) or isinstance(older_than_days, bool):
+            raise ValueError("Retention age must be a whole number of days.")
+        if not 1 <= older_than_days <= 3650:
+            raise ValueError("Retention age must be between 1 and 3650 days.")
+        cutoff = (datetime.now(UTC) - timedelta(days=older_than_days)).isoformat()
+        table_specs = {
+            "market_observations": ("observed_at", True),
+            "mod_combo_observations": ("observed_at", True),
+            "price_alerts": ("created_at", False),
+            "price_alert_events": ("created_at", False),
+            "farm_research_runs": ("created_at", False),
+            "paper_transactions": ("created_at", False),
+            "mod_research_queue": ("updated_at", False),
+            "crafting_recipes": ("updated_at", False),
+        }
+        tables: dict[str, dict[str, object]] = {}
+        with self._connect() as connection:
+            for table, (time_column, retention_candidate) in table_specs.items():
+                row = connection.execute(
+                    f"SELECT COUNT(*) AS total, MIN({time_column}) AS oldest, "
+                    f"MAX({time_column}) AS newest FROM {table}"
+                ).fetchone()
+                old_count = 0
+                if retention_candidate:
+                    old_row = connection.execute(
+                        f"SELECT COUNT(*) AS total FROM {table} WHERE {time_column} < ?",
+                        (cutoff,),
+                    ).fetchone()
+                    old_count = int(old_row["total"])
+                tables[table] = {
+                    "rows": int(row["total"]),
+                    "oldest": row["oldest"],
+                    "newest": row["newest"],
+                    "older_than_cutoff": old_count,
+                    "retention_candidate": retention_candidate,
+                }
+        return {
+            "retention_days": older_than_days,
+            "cutoff": cutoff,
+            "total_rows": sum(int(value["rows"]) for value in tables.values()),
+            "tables": tables,
+            "deletion_performed": False,
+            "policy": "Read-only preview. No records are deleted automatically.",
+        }
+
     def count(self) -> int:
         with self._connect() as connection:
             row = connection.execute("SELECT COUNT(*) AS total FROM market_observations").fetchone()
