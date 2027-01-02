@@ -1021,3 +1021,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Validation: workflow `53317694329` passed **334 Python tests** at **88% coverage**, plus Ruff, frontend checks, dependency audit and Python distribution validation. Windows package job for this exact commit is pending; no new release is claimed.
 - The previous published release remains `v0.1.105` with Windows installer and portable ZIP. Interactive migration/restore acceptance on the user's Windows installation remains open.
 - No deletion endpoint exists. Any future cleanup still requires explicit confirmation, a safety backup, worker pause, transaction/rollback and a final reference audit.
+
+## Historical price scenario analysis
+
+- [x] Add an empirical scenario endpoint at `/api/market/price-scenarios`.
+- [x] Keep each series isolated by item, category, source, league, quote currency and price kind.
+- [x] Report median, P10/P25/P75/P90 and observed extremes from adjacent historical changes.
+- [x] Exclude stale/thin series and duplicate timestamps.
+- [x] Display the historical ranges in the Market Regime view.
+- [x] Explicitly label the output as historical evidence, not a forward forecast or fixed-horizon probability.
+- [ ] Validate the new feature in CI and publish the resulting Windows package after all release checks pass.
+
