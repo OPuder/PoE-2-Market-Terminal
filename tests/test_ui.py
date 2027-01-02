@@ -318,3 +318,18 @@ def test_paper_fx_ui_displays_source_basis_and_transaction_provenance():
     assert "evidence.price_kind" in source
     assert "t.fx_source" in source
     assert "t.fx_observed_at" in source
+
+def test_retention_preview_api_is_read_only_and_validates_age():
+    response = client.get("/api/data/retention", params={"older_than_days": 90})
+
+    assert response.status_code == 200
+    report = response.json()
+    assert report["retention_days"] == 90
+    assert report["deletion_performed"] is False
+    assert report["policy"].startswith("Read-only preview")
+    assert "market_observations" in report["tables"]
+    assert "mod_combo_observations" in report["tables"]
+    assert "paper_transactions" in report["tables"]
+
+    invalid = client.get("/api/data/retention", params={"older_than_days": 0})
+    assert invalid.status_code == 422
