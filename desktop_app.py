@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -26,14 +27,16 @@ def _error(title: str, message: str) -> None:
 
 
 def main() -> int:
-    try:
-        import webview
-    except ImportError:
-        _error(
-            "PoE 2 Market Terminal",
-            "The desktop runtime is missing. Please reinstall the latest release.",
-        )
-        return 1
+    smoke_test = "--smoke-test" in sys.argv
+    if not smoke_test:
+        try:
+            import webview
+        except ImportError:
+            _error(
+                "PoE 2 Market Terminal",
+                "The desktop runtime is missing. Please reinstall the latest release.",
+            )
+            return 1
 
     settings = Settings.from_env()
     webview_data = Path(settings.data_dir) / "webview2"
@@ -66,11 +69,12 @@ def main() -> int:
         name="poe2-api",
     )
     server_thread.start()
-    threading.Thread(
-        target=run_hotkey_listener,
-        daemon=True,
-        name="poe2-ingame-hotkey",
-    ).start()
+    if not smoke_test:
+        threading.Thread(
+            target=run_hotkey_listener,
+            daemon=True,
+            name="poe2-ingame-hotkey",
+        ).start()
 
     deadline = time.monotonic() + 30
     ready = False
@@ -87,11 +91,17 @@ def main() -> int:
 
     if not ready:
         server.should_exit = True
+        server_thread.join(timeout=10)
         _error(
             "PoE 2 Market Terminal",
             "The local market service did not start. Please restart the app.",
         )
         return 1
+
+    if smoke_test:
+        server.should_exit = True
+        server_thread.join(timeout=10)
+        return 0
 
     try:
         webview.create_window(
