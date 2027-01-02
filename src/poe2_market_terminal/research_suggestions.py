@@ -98,11 +98,15 @@ def suggest_research_candidates(
         elif priced_count == 0:
             reason = "unpriced_market_data"
             priority = 85
-            explanation = "No observation in this source/price-basis group has a trusted Divine value."
+            explanation = (
+                "No observation in this source/price-basis group has a trusted Divine value."
+            )
         elif len(records) < min_samples:
             reason = "low_sample_count"
             priority = 70
-            explanation = f"Only {len(records)} comparable observations; {min_samples} are required."
+            explanation = (
+                f"Only {len(records)} comparable observations; {min_samples} are required."
+            )
         else:
             continue
 
