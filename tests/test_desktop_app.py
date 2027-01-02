@@ -171,9 +171,7 @@ def test_desktop_main_reports_missing_webview_runtime(monkeypatch, tmp_path):
     assert "runtime is missing" in errors[0][1]
 
 
-def test_desktop_smoke_test_starts_api_without_webview_or_hotkey(
-    monkeypatch, tmp_path
-):
+def test_desktop_smoke_test_starts_api_without_webview_or_hotkey(monkeypatch, tmp_path):
     errors, windows, servers, threads = install_shell_mocks(monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", ["poe2-market-terminal.exe", "--smoke-test"])
     monkeypatch.setitem(sys.modules, "webview", None)
