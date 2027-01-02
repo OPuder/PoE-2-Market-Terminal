@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from poe2_market_terminal import main
 from poe2_market_terminal.main import app
+from poe2_market_terminal.market import MarketObservation
 from poe2_market_terminal.storage import MarketStore
 
 
@@ -213,7 +214,7 @@ def test_restore_api_migrates_v3_backup_and_preserves_existing_data(tmp_path, mo
     store, client = _configure_backup_api(tmp_path, monkeypatch)
     store.save_player_profile(31, 42, 53)
     store.add_observation(
-        main.MarketObservation(
+        MarketObservation(
             source="legacy v3",
             league="Standard",
             item_name="Divine Orb",
