@@ -749,3 +749,39 @@ def test_paper_risk_settings_survive_store_restart_and_reject_invalid_values(tmp
         else:
             raise AssertionError(f"Invalid risk settings were accepted: {override}")
         assert reopened.get_paper_risk_settings() == baseline
+
+def test_retention_report_is_read_only_and_counts_only_observation_candidates(tmp_path):
+    store = MarketStore(tmp_path / "retention.db")
+    store.add_observation(
+        MarketObservation(
+            source="test",
+            league="Standard",
+            item_name="Old Divine Orb",
+            price_amount=1.0,
+            price_currency="Divine",
+            observed_at="2025-01-01T00:00:00+00:00",
+        )
+    )
+
+    report = store.data_retention_report(older_than_days=90)
+
+    assert report["retention_days"] == 90
+    assert report["deletion_performed"] is False
+    assert report["policy"].startswith("Read-only preview")
+    assert report["tables"]["market_observations"]["older_than_cutoff"] == 1
+    assert report["tables"]["market_observations"]["retention_candidate"] is True
+    assert report["tables"]["price_alert_events"]["older_than_cutoff"] == 0
+    assert report["tables"]["price_alert_events"]["retention_candidate"] is False
+    assert store.count() == 1
+
+
+def test_retention_report_rejects_unsafe_age_values(tmp_path):
+    store = MarketStore(tmp_path / "retention-validation.db")
+
+    for invalid_age in (0, -1, 3651, True):
+        try:
+            store.data_retention_report(invalid_age)
+        except (TypeError, ValueError):
+            pass
+        else:
+            raise AssertionError(f"Invalid retention age was accepted: {invalid_age!r}")
