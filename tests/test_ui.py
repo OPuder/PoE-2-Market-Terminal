@@ -334,3 +334,15 @@ def test_retention_preview_api_is_read_only_and_validates_age():
 
     invalid = client.get("/api/data/retention", params={"older_than_days": 0})
     assert invalid.status_code == 422
+
+def test_settings_exposes_read_only_retention_preview_controls():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="retention-preview"' in dashboard.text
+    assert 'id="retention-age"' in dashboard.text
+    assert 'id="retention-refresh"' in dashboard.text
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert 'fetch("/api/data/retention?older_than_days="' in script.text
+    assert "Read-only preview" in script.text
+    assert "no deletion performed" in script.text
