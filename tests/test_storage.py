@@ -821,9 +821,7 @@ def test_store_upgrades_v4_database_with_missing_settings_and_fx_columns(tmp_pat
             """
         )
         connection.execute("ALTER TABLE app_settings DROP COLUMN experience_mode")
-        connection.execute(
-            "ALTER TABLE app_settings DROP COLUMN league_start_guide_enabled"
-        )
+        connection.execute("ALTER TABLE app_settings DROP COLUMN league_start_guide_enabled")
         for column in ("fx_source", "fx_price_kind", "fx_observed_at", "fx_league"):
             connection.execute(f"ALTER TABLE paper_transactions DROP COLUMN {column}")
         connection.execute("PRAGMA user_version = 4")
