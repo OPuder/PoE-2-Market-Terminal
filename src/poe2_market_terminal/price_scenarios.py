@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from statistics import median
 
 from .market import MarketObservation
@@ -86,7 +87,7 @@ def summarize_price_scenarios(
             continue
         changes = [
             (float(right.price_amount) / float(left.price_amount) - 1) * 100
-            for left, right in zip(distinct, distinct[1:])
+            for left, right in pairwise(distinct)
             if float(left.price_amount) > 0
         ]
         if len(changes) < min_samples - 1 or not all(math.isfinite(value) for value in changes):
