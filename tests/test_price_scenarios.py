@@ -48,8 +48,7 @@ def test_scenarios_keep_price_kinds_sources_quotes_and_leagues_separate():
     rows += [obs("Chaos Orb", 100 + i, i, source="other", now=now) for i in range(6)]
     rows += [obs("Chaos Orb", 200 + i, i, quote="Exalted", now=now) for i in range(6)]
     rows += [
-        obs("Chaos Orb", 300 + i, i, kind=PriceKind.COMPLETED_TRADE, now=now)
-        for i in range(6)
+        obs("Chaos Orb", 300 + i, i, kind=PriceKind.COMPLETED_TRADE, now=now) for i in range(6)
     ]
     rows += [obs("Chaos Orb", 400 + i, i, league="Hardcore", now=now) for i in range(6)]
     result = summarize_price_scenarios(rows, league="Standard", now=now)
