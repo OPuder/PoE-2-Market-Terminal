@@ -376,7 +376,9 @@ def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end
 
 
 
-def test_portfolio_risk_fx_and_league_settings_flow_across_workspaces(tmp_path, monkeypatch):
+def test_portfolio_risk_fx_and_league_settings_flow_across_workspaces(
+    tmp_path, monkeypatch
+):
     store = MarketStore(tmp_path / "portfolio-risk-fx-workspaces.db")
     monkeypatch.setattr(main, "store", store)
     store.save_app_settings(
@@ -470,20 +472,14 @@ def test_portfolio_risk_fx_and_league_settings_flow_across_workspaces(tmp_path, 
 
     standard = client.get("/api/paper").json()
     assert standard["rates"]["chaos"] == 0.001
-    assert standard["fx_rate_evidence"]["chaos"]["source"] == (
-        "Standard completed-trade FX"
-    )
+    assert standard["fx_rate_evidence"]["chaos"]["source"] == ("Standard completed-trade FX")
     assert standard["positions"][0]["market_price_divine"] == 0.2
     assert standard["positions"][0]["market_price_kind"] == "completed_trade"
     assert standard["positions"][0]["unrealized_pnl_divine"] == 0.1
     assert standard["summary"]["cash_divine"] == 100.9
     assert standard["summary"]["deployed_divine"] == 0.1
-    assert any(
-        "invested-capital limit" in warning for warning in standard["risk_warnings"]
-    )
-    assert any(
-        "per-position limit" in warning for warning in standard["risk_warnings"]
-    )
+    assert any("invested-capital limit" in warning for warning in standard["risk_warnings"])
+    assert any("per-position limit" in warning for warning in standard["risk_warnings"])
     assert any("protected reserve" in warning for warning in standard["risk_warnings"])
 
     # Changing the app's active league must invalidate both the old FX rate
