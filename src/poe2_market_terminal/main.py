@@ -768,7 +768,9 @@ def market_price_scenarios(
             "scenario_count": 0,
             "eligible_series": 0,
             "scenarios": [],
-            "limitations": ["The active league could not be resolved; no scenarios were calculated."],
+            "limitations": [
+                "The active league could not be resolved; no scenarios were calculated."
+            ],
         }
     try:
         return summarize_price_scenarios(
