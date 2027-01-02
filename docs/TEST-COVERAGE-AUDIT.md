@@ -227,3 +227,10 @@ The user has inspected the Windows application and considers its appearance broa
 - Regressions cover source/basis isolation, incomplete cross-provider coverage, active-league behavior, stored transaction provenance, UI presentation and schema migration.
 - Workflow `53208597260`: **316 Python tests passed**, **87% coverage**, Ruff, frontend utility/syntax checks, dependency audit and Python distribution validation passed.
 - Windows v0.1.97 native build, installer/portable assembly, package smoke tests and release publication passed. This does not replace interactive Windows acceptance.
+
+## Observation history and duplicate sync regression — 2027-01-02
+
+- `MarketStore.add_observation_if_new` and `add_mod_observation_if_new` now avoid inserting an exactly identical serialized payload twice. Existing row IDs are reused; a newly inserted market row alone triggers alert evaluation.
+- Worker sync results distinguish inserted records from exact duplicates for both market and Mod Intelligence observations.
+- Added storage tests for idempotent market/mod inserts and a worker regression that runs the same fixed snapshot twice and checks row counts and accounting.
+- CI status: pending for the implementation commits. No retention deletion has been introduced; safe retention policy and cleanup preview remain unimplemented and are not counted as covered.
