@@ -1887,7 +1887,7 @@ class MarketStore:
     def data_retention_report(self, older_than_days: int = 90) -> dict[str, object]:
         """Report database volume and old-observation candidates without deleting data."""
         if not isinstance(older_than_days, int) or isinstance(older_than_days, bool):
-            raise ValueError("Retention age must be a whole number of days.")
+            raise TypeError("Retention age must be a whole number of days.")
         if not 1 <= older_than_days <= 3650:
             raise ValueError("Retention age must be between 1 and 3650 days.")
         cutoff = (datetime.now(UTC) - timedelta(days=older_than_days)).isoformat()
