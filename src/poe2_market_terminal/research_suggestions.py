@@ -54,6 +54,8 @@ def suggest_research_candidates(
     for observation in observations:
         if observation.item_family.casefold() not in {"tablet", "waystone"}:
             continue
+        if observation.tier is None:
+            continue
         if observation.league.casefold() != league_key:
             continue
         if observation.price_kind not in {PriceKind.LISTING, PriceKind.COMPLETED_TRADE}:
