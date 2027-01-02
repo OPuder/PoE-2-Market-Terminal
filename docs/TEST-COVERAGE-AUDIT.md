@@ -2,22 +2,22 @@
 
 Last audited: 2027-01-02  
 Branch: `main`  
-Audit baseline commit: `29e1980befa543293d9c84d22167407a288d31fa`
+Latest quality verification: workflow `53320975154`, commit `b4361abf6c114ade773ef42747e969e502903367`
 
 This is a working inventory, not a claim that every behavior is fully tested. A listed test file proves only that a test area exists; its assertions and interaction coverage must still be reviewed. Items marked as gaps remain open until verified.
 
 ## Latest verified quality baseline
 
-- Latest verified quality gate (workflow run **53208597260**), commit `29e1980befa543293d9c84d22167407a288d31fa`: **316 Python tests passed**, 5 warnings; Ruff, frontend checks, dependency audit and distribution validation passed.
+- Latest verified quality gate (workflow run **53320975154**), commit `b4361abf6c114ade773ef42747e969e502903367`: **342 Python tests passed**, 5 warnings; total Python coverage **88%**; Ruff, frontend utility behavior, JavaScript syntax, dependency audit and distribution validation passed.
 - Total measured Python coverage: **87%**.
 - Ruff check/format, frontend utility behavior and JavaScript syntax checks, `pip-audit` (no known vulnerabilities), Python distribution build and metadata validation passed.
 - Worker → SQLite → scanner → Mod Intelligence / Market Regime and verified Price Checker → scanner / portfolio integration paths have regression coverage.
 - Alert history API coverage includes read-state updates, unread-only filtering, missing-event handling and an unread counter that remains accurate beyond the 100-event history page. Frontend contract coverage verifies the read action and the separate unread-count endpoint. A worker-to-market API regression also verifies that a saved league selection reaches the provider on the next sync and is reflected in persisted observations. Alert API lifecycle coverage verifies create/pause/resume/expiry/delete and event cascade behavior. Paper risk storage now rejects non-finite values in addition to invalid numeric bounds. Frontend contract coverage also verifies the paper trade submit path, loss-warning threshold, 60-second refresh-driven alert polling and notification click-through to the matching event.
 - poe.ninja request diagnostics include the exact request target, response preview and available server/CDN correlation headers. The reported live HTTP 500 still needs reproduction on the affected Windows machine.
 - Windows native build, portable/installer assembly, package smoke tests and release publication all passed in workflow run **53206812668**.
-- Latest published release is **v0.1.96** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.96)).
-  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.96/PoE2MarketTerminal-Portable-win-x64.zip)
-  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.96/PoE2MarketTerminal-Setup-win-x64.exe)
+- Latest published release is **v0.1.108** ([GitHub release](https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.108)).
+  - [Portable ZIP](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.108/PoE2MarketTerminal-Portable-win-x64.zip)
+  - [Windows installer](https://github.com/OPuder/PoE-2-Market-Terminal/releases/download/v0.1.108/PoE2MarketTerminal-Setup-win-x64.exe)
 - These CI checks include package smoke tests and an upgrade/data-preservation path, but do not prove interactive GUI behavior, real PoE clipboard/hotkey behavior, live provider availability or notification/audio delivery while minimized on the user's own Windows installation.
 
 ## Backend modules and test mapping
@@ -259,3 +259,11 @@ The user has inspected the Windows application and considers its appearance broa
 - Workflow `53317694329`: **334 Python tests passed**, **88% coverage**; Ruff, frontend utility checks, JavaScript syntax, dependency audit, Python distribution build and metadata validation all passed.
 - The Windows packaging job for the exact latest commit is pending. The last confirmed published release is v0.1.105; no later release is claimed.
 - Remaining acceptance: validate restore on a real Windows installation and, before any future deletion feature, test safety backup, worker pause/restart, transaction rollback and all reference paths.
+
+## Verified — historical price scenario integration (workflow 53320975154)
+
+- `tests/test_price_scenarios_api.py` covers persisted-observation API behavior, source and price-kind isolation, league selection, invalid query parameters and empty history.
+- `tests/test_ui.py` verifies the scenario table, API refresh contract, rendered state and empty-history fallback.
+- Workflow `53320975154`: **342 passed**, **88% coverage**, Ruff, frontend behavior/syntax, dependency audit and distribution checks passed.
+- The application implementation is in release `v0.1.108`; this test-only follow-up correctly skipped redundant Windows packaging.
+- Remaining: real stored-data review in the packaged app; no automated test can confirm the user's actual feed coverage or usefulness of the displayed scenario distribution.
