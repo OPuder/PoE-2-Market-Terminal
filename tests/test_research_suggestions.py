@@ -102,21 +102,19 @@ def test_suggestions_keep_tier_mod_league_and_price_kind_boundaries():
 def test_suggestions_skip_existing_queue_items_and_future_observations():
     now = datetime.now(UTC)
     row = observation(observed_at=now - timedelta(hours=60))
-    existing = [{
-        "item_family": "waystone",
-        "item_base": "Waystone",
-        "tier": 15,
-        "mods": ["Expedition"],
-        "league": "Standard",
-        "status": "queued",
-    }]
-    future = observation(
-        base="Future Waystone", observed_at=now + timedelta(hours=1)
-    )
+    existing = [
+        {
+            "item_family": "waystone",
+            "item_base": "Waystone",
+            "tier": 15,
+            "mods": ["Expedition"],
+            "league": "Standard",
+            "status": "queued",
+        }
+    ]
+    future = observation(base="Future Waystone", observed_at=now + timedelta(hours=1))
 
-    suggestions = suggest_research_candidates(
-        [row, future], existing, league="Standard", now=now
-    )
+    suggestions = suggest_research_candidates([row, future], existing, league="Standard", now=now)
 
     assert suggestions == []
 
@@ -124,12 +122,8 @@ def test_suggestions_skip_existing_queue_items_and_future_observations():
 def test_research_suggestions_api_uses_active_league_and_returns_evidence(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "research-suggestions.db")
     monkeypatch.setattr(main, "store", store)
-    monkeypatch.setattr(
-        main, "_settings_response", lambda: {"active_league": "Standard"}
-    )
-    store.add_mod_observation(
-        observation(observed_at=datetime.now(UTC) - timedelta(hours=48))
-    )
+    monkeypatch.setattr(main, "_settings_response", lambda: {"active_league": "Standard"})
+    store.add_mod_observation(observation(observed_at=datetime.now(UTC) - timedelta(hours=48)))
 
     response = TestClient(main.app).get("/api/research-queue/suggestions")
 
