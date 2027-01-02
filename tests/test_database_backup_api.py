@@ -152,3 +152,55 @@ def test_retention_report_rejects_out_of_range_age(tmp_path, monkeypatch):
     response = client.get("/api/data/retention?older_than_days=0")
 
     assert response.status_code == 422
+
+
+def test_restore_restarts_worker_when_validated_restore_fails(tmp_path, monkeypatch):
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    store.save_player_profile(42, 0, 0)
+    backup = client.get("/api/data/backup")
+    calls = []
+
+    class RunningWorker:
+        is_running = True
+
+        def stop(self, *, timeout):
+            calls.append(("stop", timeout))
+            return True
+
+        def start(self):
+            calls.append(("start",))
+
+    def reject_restore(_source):
+        raise ValueError("simulated schema validation failure")
+
+    monkeypatch.setattr(main, "market_worker", RunningWorker())
+    monkeypatch.setattr(store, "restore_from", reject_restore)
+    response = client.post(
+        "/api/data/restore",
+        content=backup.content,
+        headers={"content-type": "application/octet-stream"},
+    )
+
+    assert response.status_code == 422
+    assert "schema validation failure" in response.json()["detail"]
+    assert calls == [("stop", None), ("start",)]
+    assert store.get_player_profile()["divine_orbs"] == 42
+
+
+def test_restore_rejects_malformed_content_length_without_touching_database(
+    tmp_path, monkeypatch
+):
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    store.save_player_profile(73, 0, 0)
+
+    response = client.post(
+        "/api/data/restore",
+        content=b"not a database",
+        headers={
+            "content-type": "application/octet-stream",
+            "content-length": "not-a-number",
+        },
+    )
+
+    assert response.status_code == 400
+    assert store.get_player_profile()["divine_orbs"] == 73

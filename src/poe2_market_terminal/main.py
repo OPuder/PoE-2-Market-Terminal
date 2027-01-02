@@ -129,8 +129,15 @@ def download_database_backup() -> FileResponse:
 async def restore_database_backup(request: Request) -> dict[str, object]:
     max_size = 512 * 1024 * 1024
     content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > max_size:
-        raise HTTPException(status_code=413, detail="Backup file exceeds the 512 MiB limit.")
+    if content_length:
+        try:
+            declared_size = int(content_length)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid backup Content-Length header.") from exc
+        if declared_size < 0:
+            raise HTTPException(status_code=400, detail="Invalid backup Content-Length header.")
+        if declared_size > max_size:
+            raise HTTPException(status_code=413, detail="Backup file exceeds the 512 MiB limit.")
     payload = await request.body()
     if not payload:
         raise HTTPException(status_code=400, detail="Choose a database backup file.")
