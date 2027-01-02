@@ -314,7 +314,10 @@
         <div class="panel market-table-panel mod-table-panel"><div class="table-wrap"><table><thead><tr><th>ITEM BASE</th><th>MOD COMBINATION</th><th>MEDIAN VALUE</th><th>OBSERVED RANGE</th><th>SAMPLES</th><th>VS BASE ONLY</th><th>LEAGUE / SOURCE</th><th>RESEARCH</th></tr></thead><tbody id="mod-valuation-rows"><tr><td colspan="8" class="table-empty">No mod-combination observations yet. Add a real item price above to start building your database.</td></tr></tbody></table></div></div>
         <section class="panel research-queue-panel">
           <div class="panel-head"><div><div class="eyebrow">USER-REVIEW QUEUE</div><h3>Tablet &amp; Waystone research</h3><p>Queue exact family, base, tier and modifier combinations for manual review. The app does not query the official trade site in the background.</p></div><span class="muted-caption" id="research-queue-count">0 queued</span></div>
-          <div id="research-queue-rows" class="research-queue-rows"><p class="settings-help">No research tasks yet. Use “Queue” on a Tablet or Waystone combination above.</p></div>
+          <div class="panel-head compact-panel-head"><div><h4>Suggested research gaps</h4><p>Evidence-based prompts from stored data: stale, thin-sample or unpriced combinations. No market query is sent.</p></div><button class="button button-secondary" id="research-suggestions-refresh" type="button">Refresh suggestions</button></div>
+          <div id="research-suggestion-rows" class="research-queue-rows"><p class="settings-help">Loading research suggestions…</p></div>
+          <div class="panel-head compact-panel-head"><div><h4>Queued for manual review</h4></div></div>
+          <div id="research-queue-rows" class="research-queue-rows"><p class="settings-help">No research tasks yet. Use a suggestion or queue a Tablet / Waystone combination above.</p></div>
           <p class="settings-help" id="research-queue-feedback" role="status"></p>
         </section>
         <section class="panel farm-research-panel">
