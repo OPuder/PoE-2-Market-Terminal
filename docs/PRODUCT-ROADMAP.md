@@ -293,7 +293,7 @@ Implemented on `main`:
 - No background official trade-site query is sent; the user reviews and records any observed listing.
 
 Remaining:
-- Auto-suggest queue candidates based on stale/unpriced/low-sample data and watchlists.
+- Add watchlist-driven suggestions for exact Tablet/Waystone targets that have no stored market observations.
 - Generate fully prefilled official trade filters only if a documented and permitted query format is available.
 - Connect queue review to verified listing observations and freshness state.
 
@@ -1053,3 +1053,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Workflow [53323549166](https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53323549166) passed **347 Python tests at 88% coverage**, Ruff/format, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation.
 - Windows native EXE smoke test, portable/installer assembly, previous-version installation, in-place upgrade, uninstall and user-data preservation smoke tests all passed. Release **v0.1.110** is published: https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.110
 - Remaining manual acceptance is limited to host-dependent behavior: real Windows notification/audio delivery and click-through while minimized, a real user-data backup/restore walkthrough, and reviewing current live feed/Farm Research data in the packaged app. Cloud CI cannot truthfully certify those host/user-data conditions.
+
+
+## Verified increment — Evidence-driven Tablet/Waystone research suggestions (2027-01-02)
+
+- Added `GET /api/research-queue/suggestions` and a Mod Intelligence panel that proposes exact Tablet/Waystone combinations with stale observations, insufficient comparable samples or no trusted Divine normalization.
+- Candidate evaluation is isolated by league, source, price kind and quote currency. Exact family, base, tier and complete modifier sets remain distinct; estimates, future observations and missing tiers are excluded.
+- Existing queue tasks are suppressed from suggestions. The user explicitly adds a candidate to the manual-review queue; no trade-site request, listing scrape or automated trade is performed.
+- Suggestions show the reason, sample count, priced sample count, source, price kind, latest observation and age. Priority is an evidence-gap ordering, not a profit score.
+- Regression tests cover stale/low-sample/unpriced cases, source isolation, tier/modifier/league/price-kind boundaries, existing-task suppression, future data, missing tiers and API validation.
+- Workflow [53325549317](https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53325549317) passed **352 tests**; Ruff, formatting, frontend checks, dependency audit and Python distribution validation passed. Windows packaging/release publication is being checked separately.
+- Remaining: include exact Tablet/Waystone watchlist targets even when no observation exists, and verify the suggestion panel with real stored data in the packaged Windows app.
