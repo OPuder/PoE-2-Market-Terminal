@@ -86,6 +86,7 @@ def test_suggestions_keep_tier_mod_league_and_price_kind_boundaries():
             mods=["Expedition", "Bosses"],
             observed_at=now - timedelta(hours=50),
         ),
+        observation(tier=None, observed_at=now - timedelta(hours=50)),
     ]
 
     suggestions = suggest_research_candidates(
@@ -95,7 +96,7 @@ def test_suggestions_keep_tier_mod_league_and_price_kind_boundaries():
     assert {(row["tier"], tuple(row["mods"])) for row in suggestions} == {
         (10, ("Expedition",)),
         (15, ("Expedition",)),
-        (15, ("Expedition", "Bosses")),
+        (15, ("Bosses", "Expedition")),
     }
 
 
