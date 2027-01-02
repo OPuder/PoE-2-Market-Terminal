@@ -187,9 +187,7 @@ def test_restore_restarts_worker_when_validated_restore_fails(tmp_path, monkeypa
     assert store.get_player_profile()["divine_orbs"] == 42
 
 
-def test_restore_rejects_malformed_content_length_without_touching_database(
-    tmp_path, monkeypatch
-):
+def test_restore_rejects_malformed_content_length_without_touching_database(tmp_path, monkeypatch):
     store, client = _configure_backup_api(tmp_path, monkeypatch)
     store.save_player_profile(73, 0, 0)
 

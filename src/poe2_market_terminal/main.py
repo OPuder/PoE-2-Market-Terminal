@@ -133,7 +133,9 @@ async def restore_database_backup(request: Request) -> dict[str, object]:
         try:
             declared_size = int(content_length)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid backup Content-Length header.") from exc
+            raise HTTPException(
+                status_code=400, detail="Invalid backup Content-Length header."
+            ) from exc
         if declared_size < 0:
             raise HTTPException(status_code=400, detail="Invalid backup Content-Length header.")
         if declared_size > max_size:
