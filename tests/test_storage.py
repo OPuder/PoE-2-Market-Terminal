@@ -750,6 +750,7 @@ def test_paper_risk_settings_survive_store_restart_and_reject_invalid_values(tmp
             raise AssertionError(f"Invalid risk settings were accepted: {override}")
         assert reopened.get_paper_risk_settings() == baseline
 
+
 def test_retention_report_is_read_only_and_counts_only_observation_candidates(tmp_path):
     store = MarketStore(tmp_path / "retention.db")
     store.add_observation(
