@@ -46,8 +46,8 @@ from .price_check import (
     review_candidate,
 )
 from .price_scenarios import summarize_price_scenarios
-from .research_suggestions import suggest_research_candidates
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
+from .research_suggestions import suggest_research_candidates
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
 from .worker import MarketBackgroundWorker
