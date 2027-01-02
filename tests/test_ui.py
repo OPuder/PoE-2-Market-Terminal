@@ -374,13 +374,14 @@ def test_historical_price_scenarios_are_loaded_and_rendered_in_market_regime():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
     assert "Historical scenario ranges" in dashboard.text
-    assert 'id="price-scenarios-table"' in dashboard.text
+    assert 'id="scenario-rows"' in dashboard.text
+    assert 'id="scenario-method"' in dashboard.text
 
     script = client.get("/assets/app.js")
     assert script.status_code == 200
     source = script.text
-    assert 'fetch("/api/market/price-scenarios' in source
+    assert 'fetch("/api/market/price-scenarios")' in source
     assert "state.priceScenarios" in source
-    assert "renderPriceScenarios" in source
-    assert "scenario_basis" in source
-    assert "Historical evidence only" in source
+    assert "const scenarios = state.priceScenarios || {};" in source
+    assert "Not enough fresh, comparable observations" in source
+    assert "scenarios.method" in source
