@@ -373,3 +373,138 @@ def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end
     assert opportunity["current_price_divine"] == 6
     assert opportunity["historical_median_divine"] == 10
     assert opportunity["deviation_pct"] == -40
+
+
+
+def test_portfolio_risk_fx_and_league_settings_flow_across_workspaces(tmp_path, monkeypatch):
+    store = MarketStore(tmp_path / "portfolio-risk-fx-workspaces.db")
+    monkeypatch.setattr(main, "store", store)
+    store.save_app_settings(
+        league_selection="Standard",
+        game_mode="softcore",
+        hotkey="CTRL+SHIFT+D",
+        notifications_enabled=True,
+        sound_enabled=True,
+    )
+    client = TestClient(main.app)
+
+    # The real stash seeds the isolated paper wallet; the paper ledger never
+    # mutates the saved player profile.
+    profile = client.put(
+        "/api/profile",
+        json={"divine_orbs": 100, "exalted_orbs": 0, "chaos_orbs": 1000},
+    )
+    assert profile.status_code == 200
+    assert client.post("/api/paper/initialize").status_code == 200
+
+    now = datetime.now(UTC)
+    store.add_observation(
+        MarketObservation(
+            source="Standard completed-trade FX",
+            league="Standard",
+            item_name="Chaos Orb",
+            category=MarketCategory.CURRENCY,
+            price_amount=0.001,
+            price_currency="Divine",
+            divine_value=0.001,
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=now,
+        )
+    )
+    bought = client.post(
+        "/api/paper/trades",
+        json={
+            "action": "buy",
+            "item_name": "Cross-workspace Unique",
+            "quantity": 1,
+            "unit_price": 100,
+            "price_currency": "Chaos",
+        },
+    )
+    assert bought.status_code == 201
+    assert bought.json()["trade"]["total_divine"] == 0.1
+    assert bought.json()["portfolio"]["wallet"]["chaos_balance"] == 900
+
+    # A fresh quote in the selected league marks the paper position. The
+    # manual estimate is intentionally ignored by the portfolio.
+    store.add_observation(
+        MarketObservation(
+            source="Standard completed-trade item quote",
+            league="Standard",
+            item_name="Cross-workspace Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=0.2,
+            price_currency="Divine",
+            divine_value=0.2,
+            price_kind=PriceKind.COMPLETED_TRADE,
+            observed_at=now,
+        )
+    )
+    store.add_observation(
+        MarketObservation(
+            source="Manual estimate",
+            league="Standard",
+            item_name="Cross-workspace Unique",
+            category=MarketCategory.UNIQUE,
+            price_amount=99,
+            price_currency="Divine",
+            divine_value=99,
+            price_kind=PriceKind.ESTIMATE,
+            observed_at=now,
+        )
+    )
+
+    risk = client.put(
+        "/api/paper/risk-settings",
+        json={
+            "preset": "custom",
+            "reserve_mode": "amount",
+            "reserve_value": 1000,
+            "max_position_divine": 0.05,
+            "max_invested_divine": 0.05,
+            "max_loss_per_position_divine": 0.02,
+            "max_open_positions": 1,
+        },
+    )
+    assert risk.status_code == 200
+
+    standard = client.get("/api/paper").json()
+    assert standard["rates"]["chaos"] == 0.001
+    assert standard["fx_rate_evidence"]["chaos"]["source"] == "Standard completed-trade FX"
+    assert standard["positions"][0]["market_price_divine"] == 0.2
+    assert standard["positions"][0]["market_price_kind"] == "completed_trade"
+    assert standard["positions"][0]["unrealized_pnl_divine"] == 0.1
+    assert standard["summary"]["cash_divine"] == 100.9
+    assert standard["summary"]["deployed_divine"] == 0.1
+    assert any("invested-capital limit" in warning for warning in standard["risk_warnings"])
+    assert any("per-position limit" in warning for warning in standard["risk_warnings"])
+    assert any("protected reserve" in warning for warning in standard["risk_warnings"])
+
+    # Changing the app's active league must invalidate both the old FX rate
+    # and the old item mark; neither Standard quote may leak into Hardcore.
+    switched = client.put(
+        "/api/settings",
+        json={
+            "league_selection": "Hardcore",
+            "game_mode": "hardcore",
+            "hotkey": "CTRL+SHIFT+D",
+            "notifications_enabled": True,
+            "sound_enabled": True,
+            "experience_mode": "guided",
+            "league_start_guide_enabled": True,
+        },
+    )
+    assert switched.status_code == 200
+    assert switched.json()["active_league"] == "Hardcore"
+
+    hardcore = client.get("/api/paper").json()
+    assert hardcore["rates"] == {"divine": 1.0}
+    assert hardcore["summary"]["cash_divine"] is None
+    assert hardcore["positions"][0]["market_price_divine"] is None
+    assert hardcore["positions"][0]["unrealized_pnl_divine"] is None
+    assert hardcore["summary"]["unrealized_pnl_divine"] is None
+
+    # The paper ledger is persistent and separate from the real stash.
+    assert hardcore["wallet"]["chaos_balance"] == 900
+    assert hardcore["positions"][0]["item_name"] == "Cross-workspace Unique"
+    assert client.get("/api/profile").json()["chaos_orbs"] == 1000
