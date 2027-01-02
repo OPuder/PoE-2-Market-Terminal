@@ -1,6 +1,6 @@
 # Feature acceptance matrix
 
-Last source audit: 2027-01-01  
+Last source audit: 2027-01-02  
 Branch: `main`  
 Current app source commit: `ef79412c3037b1c805a3fcf9417d5023ca6d5d78`
 
@@ -122,3 +122,12 @@ The final user checklist will be a short guided walkthrough with exact workspace
 - Retention preview: read-only, selectable 30/90/180/365-day threshold; potential candidates are limited to market and Mod Intelligence observations; protected history is visible but excluded. Verified by API/storage regression tests and Settings source-contract tests.
 - Sync diagnostics: latest background snapshot status, selected league, per-category counts and errors, snapshot timestamp, inserted/duplicate counts and research-queue updates. Partial syncs are visibly distinguished from complete syncs; frontend source-contract coverage added.
 - Remaining acceptance: launch the packaged Windows app, trigger/await a real sync, confirm category diagnostics update, and verify partial provider failure is clearly surfaced. Destructive cleanup is not implemented.
+
+
+## Restore migration and retention reference safety — 2027-01-02
+
+| Area | Implemented behavior | Verification / remaining |
+|---|---|---|
+| Backup restore migration | API-level restore test uses a schema-v3 backup, checks migration to schema v5, and verifies player-profile and market-observation preservation plus recreation of the Farm Research table. | Workflow `53317694329`: 334 Python tests passed at 88% coverage, all quality checks passed. Windows package job for the exact latest commit is pending; manual restore on the installed app remains open. |
+| Retention reference audit | Read-only preview counts old market observations referenced by alert events and excludes those rows from the eligible count. All Mod Intelligence observations remain protected. | API regression covers an old alert-linked observation. No deletion endpoint exists; full cleanup safeguards and manual acceptance remain open. |
+| Arbitrage / forecast boundary | Scanner, Currency Pulse and Exchange Matrix remain evidence-based research signals. Exchange Matrix uses one-sided aggregate listing snapshots and marks rates non-executable; Market Regime is descriptive, not a forward forecast. | No executable arbitrage or predictive profit claim is made. A defensible forecast remains open until data supports it; manual completed-trade and live depth evidence are not inferred. |

@@ -1,6 +1,6 @@
 # Product Roadmap & Requirements — PoE 2 Market Terminal
 
-Last updated: 2027-01-01
+Last updated: 2027-01-02
 
 This is the central product and engineering backlog. It records the implemented baseline, known limitations, requested features, open decisions, dependencies, and acceptance criteria. Planned items are not implemented merely because they appear here.
 
@@ -992,7 +992,7 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Validation: workflow `53208597260` passed **316 Python tests** at **87% coverage**, Ruff, frontend checks, dependency audit and distribution validation. Windows v0.1.97 was published after native build and portable/installer smoke tests.
 - Interactive Windows acceptance remains open. This block does not enable automatic trading or move real currency.
 
-## Observation history and sync idempotency — implementation in progress (2027-01-02)
+## Observation history and sync idempotency — verified increment (2027-01-02)
 
 - Storage now exposes idempotent insert methods for market and Mod Intelligence observations. An identical serialized provider payload returns its existing row ID instead of inserting a second row; alert evaluation runs only for a newly inserted market observation.
 - The worker reports actual inserted and exact-duplicate counts separately for market observations and Mod Intelligence combinations. Existing observation timestamps and distinct payloads are preserved as history; same-price observations with different timestamps are not collapsed because they can be meaningful repeated samples.
@@ -1011,3 +1011,13 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - The worker's existing result contract is used directly; no provider categories or freshness values are fabricated. Partial failures are shown separately from a complete sync.
 - The preceding commit passed workflow `53228290175` and published `v0.1.102` with Windows installer and portable ZIP. The diagnostics UI change is committed separately and requires its own CI/package verification.
 - Safe cleanup remains blocked on a full reference audit and explicit confirmation/backup/rollback design. No automatic deletion is allowed.
+
+
+### Verified follow-up — restore migration and retention reference safety (2027-01-02)
+
+- The restore API now has an end-to-end regression that restores a schema-v3 backup, recreates the Farm Research table through the current additive initialization path, advances to schema v5 and preserves player-profile and market-observation data.
+- The retention preview now counts old market observations referenced by `price_alert_events` and reports them separately from candidates that pass this reference check. Mod Intelligence observations remain explicitly protected.
+- A dedicated API regression inserts an old market observation and an alert event that references it, then verifies that it is excluded from the eligible cleanup count.
+- Validation: workflow `53317694329` passed **334 Python tests** at **88% coverage**, plus Ruff, frontend checks, dependency audit and Python distribution validation. Windows package job for this exact commit is pending; no new release is claimed.
+- The previous published release remains `v0.1.104` with Windows installer and portable ZIP. Interactive migration/restore acceptance on the user's Windows installation remains open.
+- No deletion endpoint exists. Any future cleanup still requires explicit confirmation, a safety backup, worker pause, transaction/rollback and a final reference audit.

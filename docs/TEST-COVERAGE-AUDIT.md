@@ -1,6 +1,6 @@
 # Test Coverage Audit — PoE 2 Market Terminal
 
-Last audited: 2027-01-01  
+Last audited: 2027-01-02  
 Branch: `main`  
 Audit baseline commit: `29e1980befa543293d9c84d22167407a288d31fa`
 
@@ -249,3 +249,13 @@ The user has inspected the Windows application and considers its appearance broa
 - Sync diagnostics UI contract test verifies category counts/errors, partial status, market and Mod Intelligence inserted/duplicate accounting, and rendering from the worker status response.
 - Preceding baseline workflow `53228290175` passed the quality gate and Windows packaging and published `v0.1.102`. This diagnostics UI change still requires a fresh CI run and Windows package smoke tests.
 - Interactive acceptance is still required for real provider data and partial-failure presentation. No deletion behavior is covered or implemented.
+
+
+## Restore migration and retention reference regression — workflow 53317694329
+
+- Added an API-level legacy restore test for a schema-v3 backup. It verifies current schema-v5 migration, recreation of the Farm Research table and preservation of profile and market history.
+- Added a retention API regression with an old market observation referenced by a persisted alert event. The read-only preview reports it as protected and reduces the eligible market-observation count accordingly.
+- Mod Intelligence history is explicitly protected in the retention policy. No destructive cleanup API or automatic deletion was added.
+- Workflow `53317694329`: **334 Python tests passed**, **88% coverage**; Ruff, frontend utility checks, JavaScript syntax, dependency audit, Python distribution build and metadata validation all passed.
+- The Windows packaging job for the exact latest commit is pending. The last confirmed published release is v0.1.104; no later release is claimed.
+- Remaining acceptance: validate restore on a real Windows installation and, before any future deletion feature, test safety backup, worker pause/restart, transaction rollback and all reference paths.
