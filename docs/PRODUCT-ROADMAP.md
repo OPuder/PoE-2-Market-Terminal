@@ -1042,3 +1042,14 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Workflow [53320975154](https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53320975154) passed **342 Python tests at 88% coverage**, Ruff/format, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation.
 - This was a test-only follow-up to the already published application implementation in **v0.1.108**; release detection correctly skipped a redundant Windows version/package. The v0.1.108 Windows native build, installer/portable assembly and package smoke tests had passed in workflow **53320273244**.
 - Remaining acceptance: inspect scenario results against the user's live stored league data in the packaged app. Historical intervals remain descriptive, irregularly spaced observations, not fixed-horizon forecasts or executable liquidity.
+
+
+## Verified increment — portfolio/risk/FX integration and Windows runtime smoke tests (2027-01-02)
+
+- Added a cross-workspace API regression for paper portfolio, active-league FX, market mark-to-market, configurable risk limits and the separation between the real stash profile and paper wallet. It verifies that switching Standard → Hardcore invalidates Standard-only FX and market marks without losing the paper ledger.
+- Added a schema-v4 migration fixture. Existing player profile, settings, market history and paper transactions survive the additive migration to schema v5; newly added settings/FX provenance columns receive safe legacy defaults.
+- Added `--smoke-test` to the native desktop executable. It starts the real local API without requiring WebView2 or a GUI, checks the health endpoint, shuts the API down, and exits non-zero on startup/shutdown failure without opening a blocking message box.
+- The Windows workflow now executes the built native EXE in that mode and verifies its SQLite database is initialized. Packaging workflow changes are included in release detection so changes to the Windows acceptance pipeline receive a fresh packaged build.
+- Workflow [53323549166](https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53323549166) passed **347 Python tests at 88% coverage**, Ruff/format, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation.
+- Windows native EXE smoke test, portable/installer assembly, previous-version installation, in-place upgrade, uninstall and user-data preservation smoke tests all passed. Release **v0.1.110** is published: https://github.com/OPuder/PoE-2-Market-Terminal/releases/tag/v0.1.110
+- Remaining manual acceptance is limited to host-dependent behavior: real Windows notification/audio delivery and click-through while minimized, a real user-data backup/restore walkthrough, and reviewing current live feed/Farm Research data in the packaged app. Cloud CI cannot truthfully certify those host/user-data conditions.
