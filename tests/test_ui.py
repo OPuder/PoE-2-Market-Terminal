@@ -368,3 +368,19 @@ def test_settings_exposes_latest_market_sync_diagnostics_and_partial_failures():
     assert "mod_combinations_duplicate" in source
     assert "result.partial" in source
     assert "renderSyncDiagnostics(worker);" in source
+
+
+def test_historical_price_scenarios_are_loaded_and_rendered_in_market_regime():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert "Historical scenario ranges" in dashboard.text
+    assert 'id="price-scenarios-table"' in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    assert 'fetch("/api/market/price-scenarios' in source
+    assert "state.priceScenarios" in source
+    assert "renderPriceScenarios" in source
+    assert "scenario_basis" in source
+    assert "Historical evidence only" in source
