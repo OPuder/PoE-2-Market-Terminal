@@ -788,7 +788,6 @@ def test_retention_report_rejects_unsafe_age_values(tmp_path):
             raise AssertionError(f"Invalid retention age was accepted: {invalid_age!r}")
 
 
-
 def test_store_upgrades_v4_database_with_missing_settings_and_fx_columns(tmp_path):
     import sqlite3
 
