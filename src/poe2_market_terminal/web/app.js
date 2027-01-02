@@ -664,6 +664,67 @@ async function loadRetentionPreview() {
 $("#retention-refresh")?.addEventListener("click", loadRetentionPreview);
 $("#retention-age")?.addEventListener("change", loadRetentionPreview);
 
+function renderSyncDiagnostics(worker) {
+  const panel = $("#sync-diagnostics");
+  if (!panel) return;
+  const result = worker.last_result;
+  const state = $("#sync-diagnostics-state");
+  const summary = $("#sync-diagnostics-summary");
+  const categories = $("#sync-diagnostics-categories");
+  const errors = $("#sync-diagnostics-errors");
+  if (!result) {
+    if (state) state.textContent = worker.last_error ? "No completed snapshot" : "Waiting for first sync";
+    if (summary) summary.replaceChildren();
+    if (categories) categories.textContent = "No category results are available yet.";
+    if (errors) errors.textContent = worker.last_error || "A successful or partial snapshot will populate this panel.";
+    return;
+  }
+  const categoryCounts = result.categories || {};
+  const categoryErrors = result.category_errors || {};
+  const categoryNames = [...new Set([...Object.keys(categoryCounts), ...Object.keys(categoryErrors)])].sort();
+  const totalRows = Number(result.market_observations_added || 0) + Number(result.market_observations_duplicate || 0);
+  const totalMods = Number(result.mod_combinations_added || 0) + Number(result.mod_combinations_duplicate || 0);
+  const lastSync = worker.last_success_at ? niceDate(worker.last_success_at) : "unknown";
+  if (state) state.textContent = result.partial ? "PARTIAL · " + Object.keys(categoryErrors).length + " category failure(s)" : "COMPLETE · all collected categories succeeded";
+  if (summary) {
+    const metrics = [
+      ["Last snapshot", lastSync],
+      ["League", result.league || "unknown"],
+      ["Market rows", `${Number(result.market_observations_added || 0)} new · ${Number(result.market_observations_duplicate || 0)} duplicates · ${totalRows} seen`],
+      ["Mod combinations", `${Number(result.mod_combinations_added || 0)} new · ${Number(result.mod_combinations_duplicate || 0)} duplicates · ${totalMods} seen`],
+      ["Research queue", String(result.research_queue_updates ?? 0)],
+    ];
+    summary.replaceChildren(...metrics.map(([label, value]) => {
+      const item = document.createElement("div");
+      const heading = document.createElement("span");
+      const detail = document.createElement("strong");
+      heading.textContent = label;
+      detail.textContent = value;
+      item.append(heading, detail);
+      return item;
+    }));
+  }
+  if (categories) {
+    categories.replaceChildren(...categoryNames.map((name) => {
+      const row = document.createElement("div");
+      row.className = "sync-category-row";
+      const label = document.createElement("strong");
+      const count = document.createElement("span");
+      const issue = categoryErrors[name];
+      label.textContent = name;
+      count.textContent = issue ? "FAILED" : `${Number(categoryCounts[name] || 0)} observations`;
+      if (issue) row.classList.add("sync-category-failed");
+      row.append(label, count);
+      return row;
+    }));
+    if (!categoryNames.length) categories.textContent = "The provider returned no per-category counts.";
+  }
+  if (errors) {
+    errors.textContent = categoryNames.filter((name) => categoryErrors[name])
+      .map((name) => `${name}: ${categoryErrors[name]}`).join(" · ") ||
+      (result.partial ? "Partial sync reported without category details." : "No category failures reported.");
+  }
+}
 async function loadWorkerStatus() {
   const status = $("#poe-ninja-sync-status");
   if (!status) return;
@@ -678,6 +739,7 @@ async function loadWorkerStatus() {
     status.textContent = `BACKGROUND WORKER · ${state} · LAST ${last} · NEXT ${next}`;
     const categoryDetails = Object.entries(categoryErrors).map(([category, error]) => `${category}: ${error}`);
     status.title = [worker.last_error, ...categoryDetails, worker.scope].filter(Boolean).join("\n");
+    renderSyncDiagnostics(worker);
   } catch (error) {
     status.textContent = "BACKGROUND WORKER STATUS UNAVAILABLE";
     status.title = String(error?.message || "Worker status unavailable");

@@ -241,3 +241,11 @@ The user has inspected the Windows application and considers its appearance broa
 - Only market and Mod Intelligence observations are currently counted as potential age-based retention candidates. Protected business/history tables are reported for visibility but are not eligible for cleanup.
 - Added storage tests for old-observation candidate counts, non-candidate protected tables, no deletion side effects and invalid retention-age values. Added API tests for the response contract and 422 validation.
 - Follow-up CI verification is pending. No deletion mechanism or user-facing Settings UI has been added.
+
+
+## Settings retention and sync diagnostics — 2027-01-02
+
+- Retention-preview storage/API tests cover candidate counts, read-only behavior, protected tables and invalid thresholds. UI contract tests cover threshold controls and the read-only API integration.
+- Sync diagnostics UI contract test verifies category counts/errors, partial status, market and Mod Intelligence inserted/duplicate accounting, and rendering from the worker status response.
+- Preceding baseline workflow `53228290175` passed the quality gate and Windows packaging and published `v0.1.102`. This diagnostics UI change still requires a fresh CI run and Windows package smoke tests.
+- Interactive acceptance is still required for real provider data and partial-failure presentation. No deletion behavior is covered or implemented.

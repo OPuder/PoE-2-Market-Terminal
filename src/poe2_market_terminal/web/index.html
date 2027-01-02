@@ -525,6 +525,13 @@
                 <p class="form-feedback" id="database-restore-feedback" aria-live="polite"></p>
               </form>
             </div>
+            <div class="sync-diagnostics" id="sync-diagnostics">
+              <div class="setting-row"><strong>Market sync diagnostics</strong><span id="sync-diagnostics-state">Waiting for first sync</span></div>
+              <p class="settings-help">Provider category coverage, partial failures, freshness and duplicate accounting from the latest background snapshot.</p>
+              <div class="sync-diagnostics-grid" id="sync-diagnostics-summary"></div>
+              <div class="sync-diagnostics-categories" id="sync-diagnostics-categories"></div>
+              <p class="settings-help" id="sync-diagnostics-errors" aria-live="polite"></p>
+            </div>
             <div class="retention-preview" id="retention-preview">
               <div class="setting-row"><strong>Data retention preview</strong><button class="button button-secondary" id="retention-refresh" type="button">Refresh preview</button></div>
               <p class="settings-help">Read-only inventory of old market samples. Protected history is shown for transparency and is never marked for cleanup. Nothing is deleted here.</p>

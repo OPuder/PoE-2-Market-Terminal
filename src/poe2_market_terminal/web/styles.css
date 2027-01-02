@@ -361,3 +361,15 @@
 .farm-summary-group .panel-head p{margin:0}
 .farm-summary-group .crafting-ev-metrics{margin:0}
 @media(max-width:850px){.farm-summary-group .panel-head{align-items:flex-start;gap:10px;flex-direction:column}}
+
+.sync-diagnostics{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel-soft)}
+.sync-diagnostics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.sync-diagnostics-grid>div{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid #30372d;border-radius:6px}
+.sync-diagnostics-grid span,.sync-category-row span{font-size:9px;color:var(--muted)}
+.sync-diagnostics-grid strong{font-size:11px;color:var(--text);overflow-wrap:anywhere}
+.sync-diagnostics-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.sync-category-row{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #30372d;border-radius:5px;min-width:0}
+.sync-category-row strong{font-size:9px;color:var(--text);overflow-wrap:anywhere}
+.sync-category-failed{border-color:#79534b;background:#281a17}
+.sync-category-failed span{color:#e0a091}
+@media(max-width:560px){.sync-diagnostics-grid,.sync-diagnostics-categories{grid-template-columns:1fr}}

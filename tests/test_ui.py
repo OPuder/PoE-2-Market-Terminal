@@ -347,3 +347,24 @@ def test_settings_exposes_read_only_retention_preview_controls():
     assert 'fetch("/api/data/retention?older_than_days="' in script.text
     assert "Read-only preview" in script.text
     assert "no deletion performed" in script.text
+
+
+def test_settings_exposes_latest_market_sync_diagnostics_and_partial_failures():
+    dashboard = client.get("/")
+    assert dashboard.status_code == 200
+    assert 'id="sync-diagnostics"' in dashboard.text
+    assert 'id="sync-diagnostics-state"' in dashboard.text
+    assert 'id="sync-diagnostics-summary"' in dashboard.text
+    assert 'id="sync-diagnostics-categories"' in dashboard.text
+    assert 'id="sync-diagnostics-errors"' in dashboard.text
+
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    source = script.text
+    assert "function renderSyncDiagnostics(worker)" in source
+    assert "result.category_errors || {}" in source
+    assert "result.categories || {}" in source
+    assert "market_observations_duplicate" in source
+    assert "mod_combinations_duplicate" in source
+    assert "result.partial" in source
+    assert "renderSyncDiagnostics(worker);" in source

@@ -1002,3 +1002,12 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - User-facing Settings integration and any explicit cleanup operation remain open. Before cleanup is implemented, exact alert/reference relationships and research dependencies must be protected; no automatic deletion is permitted.
 - The duplicate-ingestion baseline passed workflow `53226723713` with 323 tests, 87% coverage, Ruff, frontend checks, dependency audit and distribution validation. Windows installer/portable smoke tests and release publication passed; latest release is `v0.1.101`.
 - Follow-up retention-preview regression tests are now committed; their CI verification is pending.
+
+
+### Verified increment — Settings retention and sync diagnostics (2027-01-02)
+
+- Settings includes a read-only retention preview for 30, 90, 180 and 365 days. Only market and Mod Intelligence observations are identified as potential candidates; business/history tables remain protected and nothing is deleted.
+- Settings now renders the latest worker snapshot with complete/partial status, league, category-level observation counts and failures, snapshot freshness, inserted/duplicate accounting for market and Mod Intelligence data, and research-queue updates.
+- The worker's existing result contract is used directly; no provider categories or freshness values are fabricated. Partial failures are shown separately from a complete sync.
+- The preceding commit passed workflow `53228290175` and published `v0.1.102` with Windows installer and portable ZIP. The diagnostics UI change is committed separately and requires its own CI/package verification.
+- Safe cleanup remains blocked on a full reference audit and explicit confirmation/backup/rollback design. No automatic deletion is allowed.

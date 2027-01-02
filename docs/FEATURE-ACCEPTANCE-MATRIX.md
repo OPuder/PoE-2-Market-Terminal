@@ -115,3 +115,10 @@ The final user checklist will be a short guided walkthrough with exact workspace
 | Duplicate observation persistence | Exact identical serialized market and Mod Intelligence payloads are idempotent; existing row ID is returned and no duplicate row is created. Alert matching is evaluated only for newly inserted market observations. Distinct timestamps remain separate historical samples. | Storage regressions and worker repeat-sync regression added; CI pending. |
 | Sync accounting | Worker reports inserted and exact-duplicate counts separately for market observations and Mod Intelligence combinations. | CI pending. |
 | Retention | `GET /api/data/retention?older_than_days=90` provides a read-only table/age/count preview. Only market and Mod Intelligence observations are flagged as potential candidates; alerts, Farm Research, paper transactions, research queue and crafting recipes are never candidates. | Storage/API regressions now cover counts, read-only behavior and invalid ages. No cleanup endpoint or Settings UI exists yet; exact reference preservation and explicit user confirmation remain required before deletion can be considered. |
+
+
+## Settings data stewardship and sync visibility — 2027-01-02
+
+- Retention preview: read-only, selectable 30/90/180/365-day threshold; potential candidates are limited to market and Mod Intelligence observations; protected history is visible but excluded. Verified by API/storage regression tests and Settings source-contract tests.
+- Sync diagnostics: latest background snapshot status, selected league, per-category counts and errors, snapshot timestamp, inserted/duplicate counts and research-queue updates. Partial syncs are visibly distinguished from complete syncs; frontend source-contract coverage added.
+- Remaining acceptance: launch the packaged Windows app, trigger/await a real sync, confirm category diagnostics update, and verify partial provider failure is clearly surfaced. Destructive cleanup is not implemented.
