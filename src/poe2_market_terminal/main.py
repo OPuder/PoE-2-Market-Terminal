@@ -46,6 +46,7 @@ from .price_check import (
     review_candidate,
 )
 from .price_scenarios import summarize_price_scenarios
+from .research_suggestions import suggest_research_candidates
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
@@ -804,6 +805,28 @@ def market_exchange_matrix(
             store.recent_observations(limit=10000),
             league=active_league,
             max_age_hours=max_age_hours,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/research-queue/suggestions")
+def get_research_queue_suggestions(
+    max_age_hours: int = 36,
+    min_samples: int = 3,
+    limit: int = 50,
+) -> list[dict[str, object]]:
+    active_league = str(_settings_response()["active_league"]).strip()
+    if not active_league or active_league == "Current league unavailable":
+        return []
+    try:
+        return suggest_research_candidates(
+            store.recent_mod_observations(limit=10000),
+            store.list_research_tasks(),
+            league=active_league,
+            max_age_hours=max_age_hours,
+            min_samples=min_samples,
             limit=limit,
         )
     except ValueError as exc:
