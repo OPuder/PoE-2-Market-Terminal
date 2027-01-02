@@ -193,9 +193,7 @@ def test_desktop_smoke_test_starts_api_without_webview_or_hotkey(monkeypatch, tm
 def test_desktop_smoke_test_returns_failure_without_gui_when_api_never_starts(
     monkeypatch, tmp_path
 ):
-    errors, windows, servers, threads = install_shell_mocks(
-        monkeypatch, tmp_path, health_ok=False
-    )
+    errors, windows, servers, threads = install_shell_mocks(monkeypatch, tmp_path, health_ok=False)
     monkeypatch.setattr(sys, "argv", ["poe2-market-terminal.exe", "--smoke-test"])
     clock = iter((0.0, 0.0, 31.0))
     monkeypatch.setattr(desktop_app.time, "monotonic", lambda: next(clock))
