@@ -65,6 +65,50 @@ def test_worker_persists_supported_market_snapshot(tmp_path):
     assert worker.status()["consecutive_failures"] == 0
 
 
+def test_worker_reports_duplicate_snapshots_without_growing_history(tmp_path):
+    observation = MarketObservation(
+        source="poe.ninja economy API",
+        league="Standard",
+        item_name="Dread Tablet",
+        category=MarketCategory.TABLET,
+        price_amount=2.0,
+        price_currency="Divine",
+        observed_at="2027-01-01T12:00:00+00:00",
+    )
+    combination = ModComboObservation(
+        source="poe.ninja economy API",
+        league="Standard",
+        item_base="Precursor Tablet",
+        item_name="Dread Tablet",
+        item_family="tablet",
+        mods=["Area contains an Expedition"],
+        price_amount=2.0,
+        price_currency="Divine",
+        observed_at="2027-01-01T12:00:00+00:00",
+    )
+
+    class RepeatedClient:
+        def collect(self, league):
+            return [observation], [combination], {"PrecursorTablets": 1}
+
+    store = MarketStore(tmp_path / "duplicate-sync.db")
+    worker = MarketBackgroundWorker(store, make_settings(tmp_path), RepeatedClient)
+
+    first = worker.run_once()
+    second = worker.run_once()
+
+    assert first["market_observations_added"] == 1
+    assert first["market_observations_duplicate"] == 0
+    assert first["mod_combinations_added"] == 1
+    assert first["mod_combinations_duplicate"] == 0
+    assert second["market_observations_added"] == 0
+    assert second["market_observations_duplicate"] == 1
+    assert second["mod_combinations_added"] == 0
+    assert second["mod_combinations_duplicate"] == 1
+    assert store.count() == 1
+    assert store.mod_observation_count() == 1
+
+
 def test_worker_reports_mixed_price_kinds_without_collapsing_estimates(tmp_path):
     from poe2_market_terminal.market import PriceKind
 
