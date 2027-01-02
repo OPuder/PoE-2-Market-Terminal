@@ -240,7 +240,7 @@ jobs:
 
       - name: Create draft release, upload packages, and publish
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
           DRAFT_EXISTS: ${{ steps.version.outputs.draft_exists }}
           EXISTING_TAG: ${{ steps.version.outputs.existing_tag }}
