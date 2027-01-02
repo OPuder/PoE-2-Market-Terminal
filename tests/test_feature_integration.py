@@ -375,7 +375,6 @@ def test_worker_snapshot_triggers_price_alert_and_scanner_opportunity_end_to_end
     assert opportunity["deviation_pct"] == -40
 
 
-
 def test_portfolio_risk_fx_and_league_settings_flow_across_workspaces(tmp_path, monkeypatch):
     store = MarketStore(tmp_path / "portfolio-risk-fx-workspaces.db")
     monkeypatch.setattr(main, "store", store)
