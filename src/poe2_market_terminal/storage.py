@@ -402,8 +402,19 @@ class MarketStore:
                     pass
 
     def add_observation(self, observation: MarketObservation) -> int:
+        observation_id, _ = self.add_observation_if_new(observation)
+        return observation_id
+
+    def add_observation_if_new(self, observation: MarketObservation) -> tuple[int, bool]:
+        """Persist a new payload once; identical repeated snapshots are idempotent."""
         payload = observation.model_dump_json()
         with self._connect() as connection:
+            existing = connection.execute(
+                "SELECT id FROM market_observations WHERE payload = ? ORDER BY id LIMIT 1",
+                (payload,),
+            ).fetchone()
+            if existing is not None:
+                return int(existing["id"]), False
             cursor = connection.execute(
                 """
                 INSERT INTO market_observations (
@@ -428,7 +439,7 @@ class MarketStore:
             )
             observation_id = int(cursor.lastrowid)
             self._evaluate_price_alerts(connection, observation_id, observation)
-            return observation_id
+            return observation_id, True
 
     @staticmethod
     def _evaluate_price_alerts(
@@ -815,8 +826,19 @@ class MarketStore:
         return [MarketObservation.model_validate_json(row["payload"]) for row in rows]
 
     def add_mod_observation(self, observation: ModComboObservation) -> int:
+        observation_id, _ = self.add_mod_observation_if_new(observation)
+        return observation_id
+
+    def add_mod_observation_if_new(self, observation: ModComboObservation) -> tuple[int, bool]:
+        """Persist a new mod-combination payload once across repeated syncs."""
         payload = observation.model_dump_json()
         with self._connect() as connection:
+            existing = connection.execute(
+                "SELECT id FROM mod_combo_observations WHERE payload = ? ORDER BY id LIMIT 1",
+                (payload,),
+            ).fetchone()
+            if existing is not None:
+                return int(existing["id"]), False
             cursor = connection.execute(
                 """
                 INSERT INTO mod_combo_observations (
@@ -836,7 +858,7 @@ class MarketStore:
                     payload,
                 ),
             )
-            return int(cursor.lastrowid)
+            return int(cursor.lastrowid), True
 
     def recent_mod_observations(self, limit: int = 500) -> list[ModComboObservation]:
         if not 1 <= limit <= 10_000:
