@@ -28,6 +28,7 @@ from .farm_research import (
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .market_regime import summarize_market_regime
+from .price_scenarios import summarize_price_scenarios
 from .mod_valuation import (
     ModComboObservation,
     RegexRequest,
@@ -747,6 +748,35 @@ def market_regime(
             league=active_league,
             max_age_hours=max_age_hours,
             min_samples=min_samples,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/market/price-scenarios")
+def market_price_scenarios(
+    league: str | None = None,
+    max_age_hours: int = 168,
+    min_samples: int = 6,
+    limit: int = 50,
+) -> dict[str, object]:
+    """Return empirical historical price-change ranges, never a forward forecast."""
+    active_league = (league or str(_settings_response()["active_league"])).strip()
+    if not active_league or active_league == "Current league unavailable":
+        return {
+            "league": active_league,
+            "scenario_count": 0,
+            "eligible_series": 0,
+            "scenarios": [],
+            "limitations": ["The active league could not be resolved; no scenarios were calculated."],
+        }
+    try:
+        return summarize_price_scenarios(
+            store.recent_observations(limit=10000),
+            league=active_league,
+            max_age_hours=max_age_hours,
+            min_samples=min_samples,
+            limit=limit,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
