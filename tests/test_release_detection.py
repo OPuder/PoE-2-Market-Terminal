@@ -18,16 +18,19 @@ def test_application_and_installer_changes_require_release():
     )
 
 
-def test_documentation_tests_and_ci_only_changes_do_not_require_release():
+def test_documentation_and_test_only_changes_do_not_require_release():
     assert not requires_release(
         [
             "README.md",
             "docs/PRODUCT-ROADMAP.md",
             "tests/test_worker.py",
-            ".github/workflows/ci.yml",
             "scripts/detect_release_changes.py",
         ]
     )
+
+
+def test_packaging_workflow_changes_require_release():
+    assert requires_release([".github/workflows/ci.yml"])
 
 
 def test_mixed_changes_require_release_if_any_shipped_file_changed():
