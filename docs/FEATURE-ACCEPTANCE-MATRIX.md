@@ -107,3 +107,11 @@ The final user checklist will be a short guided walkthrough with exact workspace
 - Queue status and notes survive database reopen. Workflow `53206475519` passed 314 Python tests at 87% coverage; Windows v0.1.96 package build and smoke tests passed.
 
 - Queue status is refreshed with the shared dashboard data cycle, including after a manual sync; no stale UI state is left until an app restart.
+
+## Observation history and sync quality (2027-01-02)
+
+| Area | Implemented behavior | Verification / remaining |
+|---|---|---|
+| Duplicate observation persistence | Exact identical serialized market and Mod Intelligence payloads are idempotent; existing row ID is returned and no duplicate row is created. Alert matching is evaluated only for newly inserted market observations. Distinct timestamps remain separate historical samples. | Storage regressions and worker repeat-sync regression added; CI pending. |
+| Sync accounting | Worker reports inserted and exact-duplicate counts separately for market observations and Mod Intelligence combinations. | CI pending. |
+| Retention | No automatic history deletion. Alert events, farm samples and mod research evidence must remain safe before any cleanup policy is enabled. | Retention preview, user-controlled cleanup, retention tests and packaged UI acceptance remain open. |
