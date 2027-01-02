@@ -335,6 +335,7 @@ def test_retention_preview_api_is_read_only_and_validates_age():
     invalid = client.get("/api/data/retention", params={"older_than_days": 0})
     assert invalid.status_code == 422
 
+
 def test_settings_exposes_read_only_retention_preview_controls():
     dashboard = client.get("/")
     assert dashboard.status_code == 200
