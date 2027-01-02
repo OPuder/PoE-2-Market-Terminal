@@ -267,3 +267,13 @@ The user has inspected the Windows application and considers its appearance broa
 - Workflow `53320975154`: **342 passed**, **88% coverage**, Ruff, frontend behavior/syntax, dependency audit and distribution checks passed.
 - The application implementation is in release `v0.1.108`; this test-only follow-up correctly skipped redundant Windows packaging.
 - Remaining: real stored-data review in the packaged app; no automated test can confirm the user's actual feed coverage or usefulness of the displayed scenario distribution.
+
+
+## Verified — portfolio/risk/FX and packaged Windows smoke (workflow 53323549166)
+
+- Added cross-workspace API coverage for the paper wallet, active-league FX, completed-trade market marks, risk warnings, Standard → Hardcore isolation and separation from the real stash profile.
+- Added schema-v4 → v5 migration regression preserving player profile, settings, market history and paper transaction history while applying safe defaults to new columns.
+- Added a packaged native EXE smoke mode and CI execution of the built Windows application. The test starts the API without WebView2, checks health, shuts down cleanly and verifies the SQLite database was initialized.
+- Workflow `53323549166`: **347 Python tests passed**, **88% coverage**, Ruff, frontend behavior/syntax, dependency audit and Python distribution validation passed.
+- Windows build, native API smoke, portable/installer assembly, previous-version installation, in-place upgrade, uninstall and user-data preservation all passed. Release **v0.1.110** is published.
+- Still requires interactive acceptance on the user's Windows session: actual notifications/audio/click-through while minimized, live feed diagnostics and one real backup/restore walkthrough.
