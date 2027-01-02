@@ -136,9 +136,7 @@ def test_research_suggestions_api_uses_active_league_and_returns_evidence(tmp_pa
 
 def test_research_suggestions_api_validates_limits(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "store", MarketStore(tmp_path / "research-limits.db"))
-    monkeypatch.setattr(
-        main, "_settings_response", lambda: {"active_league": "Standard"}
-    )
+    monkeypatch.setattr(main, "_settings_response", lambda: {"active_league": "Standard"})
 
     response = TestClient(main.app).get("/api/research-queue/suggestions?min_samples=0")
 
