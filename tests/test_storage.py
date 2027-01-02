@@ -786,3 +786,64 @@ def test_retention_report_rejects_unsafe_age_values(tmp_path):
             pass
         else:
             raise AssertionError(f"Invalid retention age was accepted: {invalid_age!r}")
+
+
+
+def test_store_upgrades_v4_database_with_missing_settings_and_fx_columns(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "v4-market.db"
+    store = MarketStore(database)
+    store.save_player_profile(21, 34, 567)
+    store.add_observation(
+        MarketObservation(
+            source="legacy v4",
+            league="Standard",
+            item_name="Divine Orb",
+            price_amount=1.25,
+            price_currency="Divine",
+        )
+    )
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            INSERT INTO app_settings (
+                id, league_selection, game_mode, hotkey,
+                notifications_enabled, sound_enabled
+            ) VALUES (1, 'Standard', 'hardcore', 'ALT+Q', 1, 0)
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO paper_transactions (
+                action, item_name, quantity, unit_price, price_currency,
+                divine_rate, total_divine
+            ) VALUES ('buy', 'Legacy item', 1, 2, 'Divine', 1, 2)
+            """
+        )
+        connection.execute("ALTER TABLE app_settings DROP COLUMN experience_mode")
+        connection.execute(
+            "ALTER TABLE app_settings DROP COLUMN league_start_guide_enabled"
+        )
+        for column in ("fx_source", "fx_price_kind", "fx_observed_at", "fx_league"):
+            connection.execute(f"ALTER TABLE paper_transactions DROP COLUMN {column}")
+        connection.execute("PRAGMA user_version = 4")
+
+    upgraded = MarketStore(database)
+
+    assert upgraded.get_player_profile()["divine_orbs"] == 21
+    assert upgraded.get_player_profile()["chaos_orbs"] == 567
+    assert upgraded.get_app_settings()["league_selection"] == "Standard"
+    assert upgraded.get_app_settings()["game_mode"] == "hardcore"
+    assert upgraded.get_app_settings()["hotkey"] == "ALT+Q"
+    assert upgraded.get_app_settings()["experience_mode"] == "guided"
+    assert upgraded.get_app_settings()["league_start_guide_enabled"] is True
+    transaction = upgraded.paper_transactions()[0]
+    assert transaction["item_name"] == "Legacy item"
+    assert transaction["fx_source"] == "legacy/unknown"
+    assert transaction["fx_price_kind"] == "unknown"
+    assert transaction["fx_observed_at"] is None
+    assert transaction["fx_league"] == ""
+    assert upgraded.recent_observations()[0].source == "legacy v4"
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
