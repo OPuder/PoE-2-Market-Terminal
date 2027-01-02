@@ -141,6 +141,11 @@
           <div class="panel-head"><div><div class="eyebrow">LARGEST MOVEMENTS</div><h3>Assets to inspect</h3><p>Sorted by absolute movement against each asset's own baseline.</p></div><span class="live-label" id="regime-asset-count">0 ASSETS</span></div>
           <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>CATEGORY</th><th>CHANGE</th><th>VOLATILITY</th><th>SAMPLES</th><th>QUOTE</th><th>AGE</th></tr></thead><tbody id="regime-asset-rows"><tr><td colspan="7" class="table-empty">No qualifying assets yet.</td></tr></tbody></table></div>
         </section>
+        <section class="panel regime-table-panel">
+          <div class="panel-head"><div><div class="eyebrow">EMPIRICAL PRICE MOVEMENTS</div><h3>Historical scenario ranges</h3><p>Observed adjacent price changes, grouped by source, quote currency and price type.</p></div><span class="live-label" id="scenario-count">WAITING FOR HISTORY</span></div>
+          <div class="table-wrap"><table><thead><tr><th>ASSET</th><th>PRICE TYPE</th><th>MEDIAN CHANGE</th><th>P10 – P90</th><th>OBSERVED EXTREMES</th><th>INTERVALS</th><th>HISTORY SPAN</th></tr></thead><tbody id="scenario-rows"><tr><td colspan="7" class="table-empty">Collect at least six comparable observations per series.</td></tr></tbody></table></div>
+          <p class="settings-help" id="scenario-method">Historical distribution only. No forward return, probability or fixed-time forecast is inferred.</p>
+        </section>
         <div class="notice-panel"><b>How to read this dashboard</b><p>Market breadth describes the tracked sample, not the whole PoE 2 economy. Volatility is median absolute deviation across prior listing snapshots. Listings are asking prices: this view does not prove completed demand, executable liquidity, arbitrage or profit. Stale and thin data are excluded rather than guessed.</p></div>
       </section>
 
