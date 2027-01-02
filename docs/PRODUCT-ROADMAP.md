@@ -992,3 +992,10 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - Validation: workflow `53208597260` passed **316 Python tests** at **87% coverage**, Ruff, frontend checks, dependency audit and distribution validation. Windows v0.1.97 was published after native build and portable/installer smoke tests.
 - Interactive Windows acceptance remains open. This block does not enable automatic trading or move real currency.
 
+## Observation history and sync idempotency — implementation in progress (2027-01-02)
+
+- Storage now exposes idempotent insert methods for market and Mod Intelligence observations. An identical serialized provider payload returns its existing row ID instead of inserting a second row; alert evaluation runs only for a newly inserted market observation.
+- The worker reports actual inserted and exact-duplicate counts separately for market observations and Mod Intelligence combinations. Existing observation timestamps and distinct payloads are preserved as history; same-price observations with different timestamps are not collapsed because they can be meaningful repeated samples.
+- Regression tests cover storage-level duplicate handling and repeated worker sync accounting.
+- Retention/deletion is deliberately not automatic: no observation history is pruned until a separately tested policy can preserve alert references, research evidence and useful historical samples. Retention preview, user-controlled cleanup and sync completeness diagnostics remain open.
+- CI and packaged Windows verification: pending for commits `c1f4b07`–`610585a`.
