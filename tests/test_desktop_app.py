@@ -169,3 +169,21 @@ def test_desktop_main_reports_missing_webview_runtime(monkeypatch, tmp_path):
 
     assert result == 1
     assert "runtime is missing" in errors[0][1]
+
+
+def test_desktop_smoke_test_starts_api_without_webview_or_hotkey(
+    monkeypatch, tmp_path
+):
+    errors, windows, servers, threads = install_shell_mocks(monkeypatch, tmp_path)
+    monkeypatch.setattr(sys, "argv", ["poe2-market-terminal.exe", "--smoke-test"])
+    monkeypatch.setitem(sys.modules, "webview", None)
+
+    result = desktop_app.main()
+
+    assert result == 0
+    assert errors == []
+    assert windows == []
+    assert servers[0].started is True
+    assert servers[0].should_exit is True
+    assert [thread.name for thread in threads] == ["poe2-api"]
+    assert threads[0].joined is True
