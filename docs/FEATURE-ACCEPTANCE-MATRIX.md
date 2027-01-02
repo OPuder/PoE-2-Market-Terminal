@@ -72,12 +72,12 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 
 ## Next implementation order
 
-1. Verify alert notifications, audio, click-through and minimized behavior in the packaged Windows app; CI verifies code paths but cannot prove host delivery.
-2. Diagnose the reported poe.ninja HTTP 500 using the exact endpoint, query, headers, response body and Windows environment; improve diagnostics without masking provider errors.
-3. Verify alerts/watchlists, league/settings propagation and portfolio guardrails across the full worker → storage → API → UI path.
-4. Verify repeated Farm Research summary in the packaged Windows app; statistics are batch-level descriptive evidence only.
-4. Complete historical migration fixtures, backup/restore and real packaged Windows startup/update acceptance.
-5. Only after the above is closed, perform the final visual UX overhaul and guided user review.
+1. Perform host-dependent Windows acceptance: notification permission, actual sound, notification click-through, and delivery while the app is minimized.
+2. Review a real background sync in the packaged app, including selected-league diagnostics and any current poe.ninja provider errors; verify Farm Research summaries against real saved batches.
+3. Run one backup → change data → restore → restart walkthrough on the existing Windows installation. Automated migration, integrity, safety-copy and preservation tests already pass.
+4. After those checks, complete the final visual UX overhaul and guided user review.
+
+Automated Windows startup, native API health, package assembly, upgrade, uninstall and user-data preservation are covered by workflow 53323549166 and release v0.1.110. These checks do not replace interactive notification/audio testing on the user's Windows session.
 
 ## Manual acceptance is not a substitute for tests
 
@@ -141,3 +141,13 @@ The final user checklist will be a short guided walkthrough with exact workspace
 - Dashboard contract coverage verifies that the Market Regime view loads and renders scenario data and an honest no-history state.
 - Workflow `53320975154`: 342 Python tests passed at 88% coverage. The app implementation shipped in v0.1.108; test-only follow-up correctly skipped a redundant release.
 - Remaining acceptance: inspect live data coverage and interpretation in the packaged app.
+
+
+## Verified — portfolio/risk/FX and packaged Windows smoke (workflow 53323549166)
+
+- Added cross-workspace API coverage for the paper wallet, active-league FX, completed-trade market marks, risk warnings, Standard → Hardcore isolation and separation from the real stash profile.
+- Added schema-v4 → v5 migration regression preserving player profile, settings, market history and paper transaction history while applying safe defaults to new columns.
+- Added a packaged native EXE smoke mode and CI execution of the built Windows application. The test starts the API without WebView2, checks health, shuts down cleanly and verifies the SQLite database was initialized.
+- Workflow `53323549166`: **347 Python tests passed**, **88% coverage**, Ruff, frontend behavior/syntax, dependency audit and Python distribution validation passed.
+- Windows build, native API smoke, portable/installer assembly, previous-version installation, in-place upgrade, uninstall and user-data preservation all passed. Release **v0.1.110** is published.
+- Still requires interactive acceptance on the user's Windows session: actual notifications/audio/click-through while minimized, live feed diagnostics and one real backup/restore walkthrough.
