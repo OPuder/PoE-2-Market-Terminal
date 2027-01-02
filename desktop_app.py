@@ -92,16 +92,17 @@ def main() -> int:
     if not ready:
         server.should_exit = True
         server_thread.join(timeout=10)
-        _error(
-            "PoE 2 Market Terminal",
-            "The local market service did not start. Please restart the app.",
-        )
+        if not smoke_test:
+            _error(
+                "PoE 2 Market Terminal",
+                "The local market service did not start. Please restart the app.",
+            )
         return 1
 
     if smoke_test:
         server.should_exit = True
         server_thread.join(timeout=10)
-        return 0
+        return 0 if not server_thread.is_alive() else 1
 
     try:
         webview.create_window(
