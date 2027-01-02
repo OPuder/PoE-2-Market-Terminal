@@ -2,7 +2,8 @@
 
 Last source audit: 2027-01-02  
 Branch: `main`  
-Current app source commit: `7d88d267e363606a0a7f402220ff08d45c17e7b5`
+Latest test verification: workflow `53320975154` — 342 tests, 88% coverage  
+Latest published application: `v0.1.108`
 
 This is a source-level acceptance inventory, not a claim that every feature has been manually verified in the packaged Windows application. Statuses distinguish code wiring, automated evidence and desktop acceptance.
 
@@ -25,6 +26,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 | Currency Pulse | `/api/market/currency-pulse` derives listing momentum from stored currency/exchange snapshots. | History is isolated by item, exchange type, quote currency, league and source; finite, fresh observations only. The response retains source, quote currency, sample count, baseline, momentum and age. Neutral results stay out of the Opportunity Cockpit. It is not an executable quote or profit forecast. Unit/API/frontend provenance tests passed in workflow `53206475519`. | Implemented; desktop verification open |
 | Exchange Matrix | `/api/market/exchange-matrix` derives indicative pairwise rates from comparable stored listing snapshots. | Rates are isolated by source, league and quote currency. Source, quote basis, sample count, timestamp, age and confidence flow into the cockpit. Invalid/non-finite rates are excluded. Aggregate one-sided snapshots do not prove executable arbitrage or guaranteed fills. Unit/API/frontend provenance tests passed in workflow `53206475519`. | Implemented; desktop verification open |
 | Market regime | UI loads `/api/market/regime`; backend derives per-asset movement and category breadth from comparable stored listing snapshots. | Per-asset series remain isolated by category, source, league and quote currency. It describes the tracked sample, not the whole economy or executable liquidity. | Implemented; desktop verification open |
+| Historical scenario ranges | Market Regime refresh loads `/api/market/price-scenarios`; backend summarizes persisted adjacent price changes and renders median, P10–P90, observed extremes, interval count and history span. | API integration tests cover persisted SQLite history, league/source/price-kind isolation, invalid query parameters and empty history. UI contract verifies the table and fallback. Ranges are irregularly spaced historical evidence, not forecasts or fixed-horizon probabilities. Workflow `53320975154`: 342 tests, 88% coverage. Live packaged-data review remains open. | Implemented; data acceptance open |
 | Market scanner | UI loads `/api/scanner/opportunities`; backend compares each exact item identity with its prior baseline, isolated by source, league and price kind, using Divine-normalized values only when conversion is known. | Estimates, non-finite prices and implausibly future-dated observations are excluded. Source changes cannot create artificial discounts. Exact base/family/tier/mod identity is retained; category labels alone do not split the same item. Mod Intelligence enrichment additionally requires the same source. Scanner is refreshed on every shared market refresh. Source-isolation and verified-listing regressions passed in workflow `53206475519`; source-matched Mod context regressions passed in `53206475519`. | Implemented; desktop verification open |
 | Mod intelligence | `mod-lab.js` loads `/api/mods/valuations`; item parsing uses `/api/mods/parse-item`; manual observations and regex use `/api/mods/observations` and `/api/mods/regex`. Tablet/Waystone combinations can enter research queue. | Statistics are partitioned by exact base, league, source, price kind, quote currency, family, tier and full modifier set. Base-premium comparisons use only the same source. Scanner context is attached only when source also matches; Crafting EV returns source-specific market rows. Thin samples remain weak evidence. Workflow `53206475519` passed source-isolation unit/API/scanner/crafting regressions. Windows v0.1.96 build and package smoke tests passed. | Implemented; desktop verification open |
 | Crafting EV | Form → `/api/crafting/ev`; dynamic outcome editor supports 2–10 mutually exclusive outcomes; strategies save/load/compare/delete through `/api/crafting/recipes` and SQLite. | Calculation uses user-entered outcome probabilities and expected sale values. It does **not** discover true affix odds or guarantee sale prices. Exact market context is reference-only and now keeps base/target comparisons within the same source, league, tier and price kind. Batch-size helper uses manually entered inventory dimensions. | Partially connected — probability source remains manual |
@@ -60,7 +62,7 @@ This is a source-level acceptance inventory, not a claim that every feature has 
 - Price check and candidate review: `tests/test_price_check.py`, `tests/test_candidate_review.py`.
 - Market provider and resilience: `tests/test_poe_ninja.py`, `tests/test_poe_ninja_resilience.py`.
 - Worker and storage: `tests/test_worker.py`, `tests/test_storage.py`, `tests/test_database_backup_api.py`.
-- Scanner and regime: `tests/test_scanner.py`, `tests/test_scanner_api.py`, `tests/test_market_regime.py`, `tests/test_market_regime_api.py`.
+- Scanner, regime and historical price scenarios: `tests/test_scanner.py`, `tests/test_scanner_api.py`, `tests/test_market_regime.py`, `tests/test_market_regime_api.py`, `tests/test_price_scenarios.py`, `tests/test_price_scenarios_api.py`.
 - Mod intelligence: `tests/test_mod_valuation.py`, `tests/test_mod_api.py`, `tests/test_mod_storage.py`.
 - Crafting: `tests/test_crafting_ev.py`, `tests/test_research_queue.py`.
 - Farm sample economics and history: `tests/test_farm_research.py`, `tests/test_farm_research_persistence.py`, `tests/test_storage.py`, `tests/test_database_backup_api.py`.
@@ -131,3 +133,11 @@ The final user checklist will be a short guided walkthrough with exact workspace
 | Backup restore migration | API-level restore test uses a schema-v3 backup, checks migration to schema v5, and verifies player-profile and market-observation preservation plus recreation of the Farm Research table. | Workflow `53317694329`: 334 Python tests passed at 88% coverage, all quality checks passed. Windows package job for the exact latest commit is pending; manual restore on the installed app remains open. |
 | Retention reference audit | Read-only preview counts old market observations referenced by alert events and excludes those rows from the eligible count. All Mod Intelligence observations remain protected. | API regression covers an old alert-linked observation. No deletion endpoint exists; full cleanup safeguards and manual acceptance remain open. |
 | Arbitrage / forecast boundary | Scanner, Currency Pulse and Exchange Matrix remain evidence-based research signals. Exchange Matrix uses one-sided aggregate listing snapshots and marks rates non-executable; Market Regime is descriptive, not a forward forecast. | No executable arbitrage or predictive profit claim is made. A defensible forecast remains open until data supports it; manual completed-trade and live depth evidence are not inferred. |
+
+
+## Historical price scenario integration — 2027-01-02
+
+- API integration coverage exercises persisted observations and verifies source/price-kind/league isolation, query validation and empty history.
+- Dashboard contract coverage verifies that the Market Regime view loads and renders scenario data and an honest no-history state.
+- Workflow `53320975154`: 342 Python tests passed at 88% coverage. The app implementation shipped in v0.1.108; test-only follow-up correctly skipped a redundant release.
+- Remaining acceptance: inspect live data coverage and interpretation in the packaged app.
