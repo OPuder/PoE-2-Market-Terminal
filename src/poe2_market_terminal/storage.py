@@ -1922,13 +1922,43 @@ class MarketStore:
                     "older_than_cutoff": old_count,
                     "retention_candidate": retention_candidate,
                 }
+        with self._connect() as connection:
+            referenced_old_market = int(
+                connection.execute(
+                    """
+                    SELECT COUNT(DISTINCT market.id)
+                    FROM market_observations AS market
+                    INNER JOIN price_alert_events AS events
+                        ON events.observation_id = market.id
+                    WHERE market.observed_at < ?
+                    """,
+                    (cutoff,),
+                ).fetchone()[0]
+            )
+        old_market = int(tables["market_observations"]["older_than_cutoff"])
+        tables["market_observations"]["referenced_by_alert_events"] = referenced_old_market
+        tables["market_observations"]["eligible_after_reference_check"] = max(
+            0, old_market - referenced_old_market
+        )
+        tables["mod_combo_observations"]["cleanup_policy"] = (
+            "Protected: historical Mod Intelligence valuation evidence is retained."
+        )
         return {
             "retention_days": older_than_days,
             "cutoff": cutoff,
             "total_rows": sum(int(value["rows"]) for value in tables.values()),
             "tables": tables,
+            "cleanup_safety": {
+                "old_market_observations": old_market,
+                "referenced_by_alert_events": referenced_old_market,
+                "eligible_market_observations": max(0, old_market - referenced_old_market),
+                "mod_combo_observations_policy": "protected",
+            },
             "deletion_performed": False,
-            "policy": "Read-only preview. No records are deleted automatically.",
+            "policy": (
+                "Read-only preview. Alert-referenced market observations and all Mod Intelligence "
+                "observations are protected; no records are deleted automatically."
+            ),
         }
 
     def count(self) -> int:

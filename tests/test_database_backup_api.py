@@ -1,4 +1,5 @@
 from dataclasses import replace
+import sqlite3
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -143,6 +144,9 @@ def test_retention_report_is_read_only_and_only_marks_market_observations_as_can
     assert report["tables"]["farm_research_runs"]["retention_candidate"] is False
     assert report["tables"]["market_observations"]["retention_candidate"] is True
     assert report["tables"]["mod_combo_observations"]["retention_candidate"] is True
+    assert report["tables"]["market_observations"]["referenced_by_alert_events"] == 0
+    assert report["tables"]["market_observations"]["eligible_after_reference_check"] == 0
+    assert report["cleanup_safety"]["mod_combo_observations_policy"] == "protected"
     assert store.list_farm_research_runs()[0]["activity_name"] == "Breachstone"
 
 
@@ -202,3 +206,46 @@ def test_restore_rejects_malformed_content_length_without_touching_database(tmp_
 
     assert response.status_code == 400
     assert store.get_player_profile()["divine_orbs"] == 73
+
+
+
+def test_restore_api_migrates_v3_backup_and_preserves_existing_data(tmp_path, monkeypatch):
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    store.save_player_profile(31, 42, 53)
+    store.add_observation(
+        main.MarketObservation(
+            source="legacy v3",
+            league="Standard",
+            item_name="Divine Orb",
+            price_amount=1.4,
+            price_currency="Divine",
+        )
+    )
+    backup = tmp_path / "legacy-v3.sqlite3"
+    store.backup_to(backup)
+    with sqlite3.connect(backup) as connection:
+        connection.execute("DROP TABLE farm_research_runs")
+        connection.execute("PRAGMA user_version = 3")
+
+    store.save_player_profile(1, 2, 3)
+    response = client.post(
+        "/api/data/restore",
+        content=backup.read_bytes(),
+        headers={"content-type": "application/octet-stream"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "restored"
+    assert store.get_player_profile()["divine_orbs"] == 31
+    assert store.get_player_profile()["chaos_orbs"] == 53
+    assert store.count() == 1
+    assert store.recent_observations()[0].source == "legacy v3"
+    with sqlite3.connect(store.database_path) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+    assert "farm_research_runs" in tables
