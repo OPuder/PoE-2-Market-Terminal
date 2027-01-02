@@ -636,6 +636,34 @@ async function refreshData() {
   } finally { button?.classList.remove("spinning"); }
   await loadWorkerStatus();
 }
+async function loadRetentionPreview() {
+  const feedback = $("#retention-feedback");
+  const list = $("#retention-tables");
+  if (!feedback || !list) return;
+  const age = Number($("#retention-age")?.value || 90);
+  feedback.textContent = "Refreshing read-only retention inventory…";
+  try {
+    const response = await fetch("/api/data/retention?older_than_days=" + encodeURIComponent(age));
+    const report = await readJsonResponse(response, "Retention preview");
+    if (!response.ok) throw new Error(report.detail || "Retention preview unavailable.");
+    const entries = Object.entries(report.tables || {});
+    list.innerHTML = entries.map(([name, row]) => {
+      const candidate = Boolean(row.retention_candidate);
+      return '<div class="setting-row retention-row"><span><strong>' + escapeHtml(titleCase(name.replaceAll("_", " "))) + '</strong><small>' +
+        Number(row.rows || 0).toLocaleString() + ' rows · oldest ' + escapeHtml(row.oldest ? niceDate(row.oldest) : "—") +
+        '</small></span><b>' + (candidate ? Number(row.older_than_cutoff || 0).toLocaleString() + ' candidates' : 'Protected') + '</b></div>';
+    }).join("");
+    feedback.textContent = 'Read-only preview · ' + Number(report.total_rows || 0).toLocaleString() +
+      ' rows across ' + entries.length + ' tables · cutoff ' + niceDate(report.cutoff) +
+      ' · no deletion performed.';
+  } catch (error) {
+    feedback.textContent = String(error.message || "Retention preview unavailable.");
+    list.innerHTML = "";
+  }
+}
+$("#retention-refresh")?.addEventListener("click", loadRetentionPreview);
+$("#retention-age")?.addEventListener("change", loadRetentionPreview);
+
 async function loadWorkerStatus() {
   const status = $("#poe-ninja-sync-status");
   if (!status) return;
