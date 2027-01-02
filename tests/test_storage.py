@@ -22,6 +22,50 @@ def test_store_round_trip(tmp_path):
     assert loaded.source == "test"
 
 
+def test_repeated_identical_market_observation_is_idempotent(tmp_path):
+    store = MarketStore(tmp_path / "market.db")
+    observation = MarketObservation(
+        source="test",
+        source_id="listing-123",
+        league="Standard",
+        item_name="Divine Orb",
+        price_amount=1.2,
+        price_currency="Divine",
+        observed_at="2027-01-01T12:00:00+00:00",
+    )
+
+    first_id, first_inserted = store.add_observation_if_new(observation)
+    second_id, second_inserted = store.add_observation_if_new(observation)
+
+    assert first_inserted is True
+    assert second_inserted is False
+    assert first_id == second_id
+    assert store.count() == 1
+
+
+def test_repeated_identical_mod_observation_is_idempotent(tmp_path):
+    store = MarketStore(tmp_path / "market.db")
+    observation = ModComboObservation(
+        source="test",
+        league="Standard",
+        item_base="Expert Crossbow",
+        item_name="Expert Crossbow",
+        item_family="equipment",
+        mods=["Attack Speed"],
+        price_amount=8,
+        price_currency="Divine",
+        observed_at="2027-01-01T12:00:00+00:00",
+    )
+
+    first_id, first_inserted = store.add_mod_observation_if_new(observation)
+    second_id, second_inserted = store.add_mod_observation_if_new(observation)
+
+    assert first_inserted is True
+    assert second_inserted is False
+    assert first_id == second_id
+    assert store.mod_observation_count() == 1
+
+
 def test_player_profile_starts_unconfigured_and_persists_inventory(tmp_path):
     store = MarketStore(tmp_path / "market.db")
 
