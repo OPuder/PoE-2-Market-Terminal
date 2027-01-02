@@ -234,3 +234,10 @@ The user has inspected the Windows application and considers its appearance broa
 - Worker sync results distinguish inserted records from exact duplicates for both market and Mod Intelligence observations.
 - Added storage tests for idempotent market/mod inserts and a worker regression that runs the same fixed snapshot twice and checks row counts and accounting.
 - CI status: pending for the implementation commits. No retention deletion has been introduced; safe retention policy and cleanup preview remain unimplemented and are not counted as covered.
+
+## Retention preview regression — 2027-01-02
+
+- The existing `/api/data/retention` endpoint is explicitly read-only. It reports row totals and oldest/newest timestamps across market observations, Mod Intelligence observations, alerts, Farm Research runs, paper transactions, research tasks and crafting recipes.
+- Only market and Mod Intelligence observations are currently counted as potential age-based retention candidates. Protected business/history tables are reported for visibility but are not eligible for cleanup.
+- Added storage tests for old-observation candidate counts, non-candidate protected tables, no deletion side effects and invalid retention-age values. Added API tests for the response contract and 422 validation.
+- Follow-up CI verification is pending. No deletion mechanism or user-facing Settings UI has been added.
