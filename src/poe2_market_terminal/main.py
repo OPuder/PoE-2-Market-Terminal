@@ -28,7 +28,6 @@ from .farm_research import (
 from .ingame_companion import normalize_hotkey
 from .item_import import ItemTextRequest, parse_item_text
 from .market_regime import summarize_market_regime
-from .price_scenarios import summarize_price_scenarios
 from .mod_valuation import (
     ModComboObservation,
     RegexRequest,
@@ -46,6 +45,7 @@ from .price_check import (
     prepare_price_check,
     review_candidate,
 )
+from .price_scenarios import summarize_price_scenarios
 from .profit_calculator import ProfitCalculationRequest, calculate_profit
 from .scanner import SUPPORTED_KINDS, scan_price_deviations
 from .storage import MarketStore
