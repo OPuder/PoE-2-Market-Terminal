@@ -138,6 +138,15 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed --onefile --name poe2-market-terminal --paths src --add-data "src/poe2_market_terminal/web;poe2_market_terminal/web" --collect-all fastapi --collect-all starlette --collect-all uvicorn --collect-all pydantic --collect-all pydantic_core --collect-all anyio --collect-all webview --collect-all bottle --collect-all proxy_tools --collect-all pythonnet --collect-all clr_loader desktop_app.py
           pyinstaller --noconfirm --clean --windowed --onefile --name PoE2MarketTerminalLauncher launcher.py
+      - name: Smoke-test packaged native app startup and API
+        shell: pwsh
+        run: |
+          $smokeData = Join-Path $env:RUNNER_TEMP "poe2-native-smoke-data"
+          New-Item -ItemType Directory -Force -Path $smokeData | Out-Null
+          $env:POE2_DATA_DIR = $smokeData
+          $smoke = Start-Process -FilePath "dist/poe2-market-terminal.exe" -ArgumentList @("--smoke-test") -Wait -PassThru
+          if ($smoke.ExitCode -ne 0) { throw "Packaged desktop smoke test exited with code $($smoke.ExitCode)." }
+          if (-not (Test-Path (Join-Path $smokeData "market.db"))) { throw "Packaged desktop smoke test did not initialize its SQLite database." }
       - name: Assemble portable and installer packages
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
