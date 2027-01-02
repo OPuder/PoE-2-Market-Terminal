@@ -104,10 +104,18 @@ class MarketBackgroundWorker:
                 else league_selection
             )
             observations, combinations, category_counts = client.collect(league)
+            market_added = 0
+            market_duplicates = 0
             for observation in observations:
-                self.store.add_observation(observation)
+                _, inserted = self.store.add_observation_if_new(observation)
+                market_added += int(inserted)
+                market_duplicates += int(not inserted)
+            mod_added = 0
+            mod_duplicates = 0
             for combination in combinations:
-                self.store.add_mod_observation(combination)
+                _, inserted = self.store.add_mod_observation_if_new(combination)
+                mod_added += int(inserted)
+                mod_duplicates += int(not inserted)
             category_errors = dict(getattr(client, "last_collection_errors", {}))
             research_queue_updates = self.store.refresh_research_tasks_from_observations(
                 combinations,
@@ -120,8 +128,10 @@ class MarketBackgroundWorker:
             result: dict[str, object] = {
                 "source": "poe.ninja economy API",
                 "league": league,
-                "market_observations_added": len(observations),
-                "mod_combinations_added": len(combinations),
+                "market_observations_added": market_added,
+                "market_observations_duplicate": market_duplicates,
+                "mod_combinations_added": mod_added,
+                "mod_combinations_duplicate": mod_duplicates,
                 "research_queue_updates": research_queue_updates,
                 "price_kind_counts": price_kind_counts,
                 "categories": category_counts,
