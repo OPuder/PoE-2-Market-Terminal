@@ -247,3 +247,53 @@ def test_restore_api_migrates_v3_backup_and_preserves_existing_data(tmp_path, mo
             for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
     assert "farm_research_runs" in tables
+
+
+def test_retention_report_protects_old_observations_referenced_by_alert_events(
+    tmp_path, monkeypatch
+):
+    from datetime import UTC, datetime, timedelta
+
+    store, client = _configure_backup_api(tmp_path, monkeypatch)
+    old_observation_id = store.add_observation(
+        MarketObservation(
+            source="test-feed",
+            league="Standard",
+            item_name="Referenced Unique",
+            price_amount=1.0,
+            price_currency="Divine",
+            observed_at=datetime.now(UTC) - timedelta(days=120),
+        )
+    )
+    alert = store.create_price_alert(
+        item_query="Referenced Unique",
+        league="Standard",
+        target_divine=1.0,
+    )
+    with store._connect() as connection:
+        connection.execute(
+            """
+            INSERT INTO price_alert_events (
+                alert_id, observation_id, item_name, league, price_divine,
+                price_kind, source, observed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                alert["id"],
+                old_observation_id,
+                "Referenced Unique",
+                "Standard",
+                1.0,
+                "listing",
+                "test-feed",
+                (datetime.now(UTC) - timedelta(days=120)).isoformat(),
+            ),
+        )
+
+    response = client.get("/api/data/retention?older_than_days=90")
+
+    assert response.status_code == 200
+    safety = response.json()["cleanup_safety"]
+    assert safety["old_market_observations"] == 1
+    assert safety["referenced_by_alert_events"] == 1
+    assert safety["eligible_market_observations"] == 0
