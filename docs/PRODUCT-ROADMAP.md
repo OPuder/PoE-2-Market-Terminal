@@ -1030,5 +1030,15 @@ Treat UX as a dedicated milestone after the core market data, persistence, scann
 - [x] Exclude stale/thin series and duplicate timestamps.
 - [x] Display the historical ranges in the Market Regime view.
 - [x] Explicitly label the output as historical evidence, not a forward forecast or fixed-horizon probability.
-- [ ] Validate the new feature in CI and publish the resulting Windows package after all release checks pass.
+- [x] Validate the feature in CI and publish the resulting Windows package after all release checks pass; v0.1.108 contains the application implementation.
 
+
+
+### Verified increment — Historical scenario API/UI integration (2027-01-02)
+
+- Added API integration coverage using persisted SQLite observations for listing, completed-trade and separate-source histories; verifies league isolation, provenance, sample counts and explicit historical-only limitations.
+- Added invalid-query and empty-qualified-history API regressions.
+- Added a dashboard contract test verifying the Market Regime scenario table, API refresh wiring and empty-history fallback.
+- Workflow [53320975154](https://github.com/OPuder/PoE-2-Market-Terminal/actions/runs/53320975154) passed **342 Python tests at 88% coverage**, Ruff/format, frontend utility tests, JavaScript syntax, dependency audit and Python distribution validation.
+- This was a test-only follow-up to the already published application implementation in **v0.1.108**; release detection correctly skipped a redundant Windows version/package. The v0.1.108 Windows native build, installer/portable assembly and package smoke tests had passed in workflow **53320273244**.
+- Remaining acceptance: inspect scenario results against the user's live stored league data in the packaged app. Historical intervals remain descriptive, irregularly spaced observations, not fixed-horizon forecasts or executable liquidity.
