@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-RELEASE_FILES = {"desktop_app.py", "launcher.py", "pyproject.toml"}
+RELEASE_FILES = {"desktop_app.py", "launcher.py", "pyproject.toml", ".github/workflows/ci.yml"}
 RELEASE_PREFIXES = ("src/poe2_market_terminal/", "installer/")
 RELEASE_TAG_PATTERN = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 
@@ -26,7 +26,7 @@ def latest_published_release_tag(releases: list[dict[str, object]]) -> str | Non
 
 
 def requires_release(paths: list[str]) -> bool:
-    """Return true only when shipped application or installer inputs changed."""
+    """Return true when shipped application, installer, or packaging workflow inputs changed."""
     return any(path in RELEASE_FILES or path.startswith(RELEASE_PREFIXES) for path in paths)
 
 
