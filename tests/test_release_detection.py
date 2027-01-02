@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from scripts.detect_release_changes import (
     changed_paths_since_release,
     latest_published_release_tag,
@@ -86,3 +88,9 @@ def test_changed_paths_are_compared_with_published_release_not_last_push(monkeyp
         ["git", "rev-list", "-n", "1", "v0.1.43"],
         ["git", "diff", "--name-only", "published-release-commit", "current-head"],
     ]
+
+
+def test_workflow_serializes_branch_runs_before_release_detection():
+    workflow = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+    assert "concurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: false" in workflow
