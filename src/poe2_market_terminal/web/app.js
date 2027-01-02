@@ -1,4 +1,4 @@
-const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, priceScenarios: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null, scannerError: null };
+const state = { observations: [], modValuations: [], scanner: [], currencyPulse: [], exchangeMatrix: null, marketRegime: null, priceScenarios: null, health: null, profile: null, paper: null, settings: null, savedCraftingRecipes: [], researchQueue: [], researchSuggestions: [], alerts: [], alertEvents: [], alertEventsLoaded: false, alertUnreadCount: 0, selectedObservation: null, comparison: [], activeView: "overview", lastSync: null, scannerError: null };
 const $ = (selector) => document.querySelector(selector);
 const { escapeHtml, niceDate, titleCase, freshnessLabel, observationKey, readJsonResponse, syncResultSummary, buildOpportunityFeed, portfolioGuardrailSummary, alertPriceLabel, workerStatusLabel, experiencePresentation } = window.PoeMarketUI;
 function toast(message) { const el = $("#toast"); if (!el) return; el.textContent = message; el.classList.add("show"); window.setTimeout(() => el.classList.remove("show"), 2600); }
@@ -315,12 +315,37 @@ async function loadPaper() {
     toast(error.message || "Could not load paper portfolio.");
   }
 }
+function renderResearchSuggestions() {
+  const target = $("#research-suggestion-rows");
+  if (!target) return;
+  const suggestions = state.researchSuggestions || [];
+  if (!suggestions.length) {
+    target.innerHTML = '<p class="settings-help">No research gaps found in the active league. This only reflects stored observations.</p>';
+    return;
+  }
+  target.innerHTML = suggestions.map((row, index) => `<article class="research-queue-row">
+    <div class="research-queue-main"><strong>${escapeHtml(row.item_base)} · Tier ${row.tier}</strong><span>${escapeHtml(titleCase(row.item_family))} · ${escapeHtml(row.league)} · Priority ${row.priority} · ${escapeHtml(row.reason.replaceAll("_", " "))}</span><div class="preview-mods">${row.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("") || "<span>Base only</span>"}</div><small>${row.sample_count} samples (${row.priced_sample_count} Divine-normalized) · ${escapeHtml(row.latest_source)} · ${escapeHtml(titleCase(row.price_kind))} · ${row.age_hours}h old</small><small>${escapeHtml(row.notes)}</small></div>
+    <div class="research-queue-actions"><button class="button button-secondary" type="button" data-research-suggestion-add="${index}">Add to queue</button></div>
+  </article>`).join("");
+}
+async function loadResearchSuggestions() {
+  const target = $("#research-suggestion-rows");
+  if (!target) return;
+  try {
+    const response = await fetch("/api/research-queue/suggestions?max_age_hours=36&min_samples=3&limit=50");
+    if (!response.ok) throw new Error("Could not load research suggestions.");
+    state.researchSuggestions = await response.json();
+    renderResearchSuggestions();
+  } catch (error) {
+    target.innerHTML = '<p class="settings-help">' + escapeHtml(error.message || "Research suggestions unavailable.") + '</p>';
+  }
+}
 function renderResearchQueue() {
   const target = $("#research-queue-rows");
   if (!target) return;
   const tasks = state.researchQueue || [];
   $("#research-queue-count").textContent = tasks.length + " tasks";
-  if (!tasks.length) { target.innerHTML = '<p class="settings-help">No research tasks yet. Use “Queue” on a Tablet or Waystone combination above.</p>'; return; }
+  if (!tasks.length) { target.innerHTML = '<p class="settings-help">No research tasks yet. Use a suggestion or queue a Tablet / Waystone combination above.</p>'; return; }
   target.innerHTML = tasks.map((task) => `<article class="research-queue-row">
     <div class="research-queue-main"><strong>${escapeHtml(task.item_base)} · Tier ${task.tier}</strong><span>${escapeHtml(titleCase(task.item_family))} · ${escapeHtml(task.league)} · Priority ${task.priority} · ${escapeHtml(task.reason)}</span><div class="preview-mods">${task.mods.map((mod) => `<span>${escapeHtml(mod)}</span>`).join("") || "<span>Base only</span>"}</div><small>${escapeHtml(titleCase(task.status))} · Updated ${escapeHtml(niceDate(task.updated_at))}</small></div>
     <div class="research-queue-actions"><button class="button button-secondary" type="button" data-research-open="${task.id}">Open league search</button><button class="button button-secondary" type="button" data-research-copy="${task.id}">Copy details</button><select data-research-status="${task.id}"><option value="queued" ${task.status === "queued" ? "selected" : ""}>Queued</option><option value="ready_for_review" ${task.status === "ready_for_review" ? "selected" : ""}>Ready for review</option><option value="observed" ${task.status === "observed" ? "selected" : ""}>Observed</option><option value="stale" ${task.status === "stale" ? "selected" : ""}>Stale</option><option value="failed" ${task.status === "failed" ? "selected" : ""}>Failed</option></select><button class="button button-secondary" type="button" data-research-save="${task.id}">Update</button><button class="icon-button" type="button" data-research-delete="${task.id}" aria-label="Remove research task">×</button></div>
@@ -332,6 +357,7 @@ async function loadResearchQueue() {
     if (!response.ok) throw new Error("Could not load research queue.");
     state.researchQueue = await response.json();
     renderResearchQueue();
+    await loadResearchSuggestions();
   } catch (error) { $("#research-queue-feedback").textContent = error.message || "Research queue unavailable."; }
 }
 function renderSettings() {
@@ -811,6 +837,22 @@ function openScannerCandidateReview(row) {
 }
 
 document.addEventListener("click", async (event) => {
+  const refreshSuggestions = event.target.closest("#research-suggestions-refresh");
+  if (refreshSuggestions) { await loadResearchSuggestions(); return; }
+  const addSuggestion = event.target.closest("[data-research-suggestion-add]");
+  if (addSuggestion) {
+    const suggestion = state.researchSuggestions[Number(addSuggestion.dataset.researchSuggestionAdd)];
+    if (!suggestion) return;
+    try {
+      const payload = {item_family:suggestion.item_family,item_base:suggestion.item_base,tier:suggestion.tier,mods:suggestion.mods,league:suggestion.league,priority:suggestion.priority,reason:suggestion.reason,notes:suggestion.notes};
+      const response = await fetch("/api/research-queue", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not add suggestion.");
+      $("#research-queue-feedback").textContent = "Added " + result.item_base + " · Tier " + result.tier + " to the review queue.";
+      await loadResearchQueue();
+    } catch (error) { $("#research-queue-feedback").textContent = String(error.message || "Could not add suggestion."); }
+    return;
+  }
   const queueButton = event.target.closest(".queue-combo-button");
   if (queueButton) {
     try {
