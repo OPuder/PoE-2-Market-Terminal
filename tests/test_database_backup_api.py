@@ -209,7 +209,6 @@ def test_restore_rejects_malformed_content_length_without_touching_database(tmp_
     assert store.get_player_profile()["divine_orbs"] == 73
 
 
-
 def test_restore_api_migrates_v3_backup_and_preserves_existing_data(tmp_path, monkeypatch):
     store, client = _configure_backup_api(tmp_path, monkeypatch)
     store.save_player_profile(31, 42, 53)
@@ -245,8 +244,6 @@ def test_restore_api_migrates_v3_backup_and_preserves_existing_data(tmp_path, mo
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 5
         tables = {
             row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            )
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
     assert "farm_research_runs" in tables
