@@ -319,6 +319,7 @@ def test_paper_fx_ui_displays_source_basis_and_transaction_provenance():
     assert "t.fx_source" in source
     assert "t.fx_observed_at" in source
 
+
 def test_retention_preview_api_is_read_only_and_validates_age():
     response = client.get("/api/data/retention", params={"older_than_days": 90})
 
